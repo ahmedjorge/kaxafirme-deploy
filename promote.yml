@@ -1,0 +1,24 @@
+stages:
+  - main
+  - dev
+  - test
+  - prod
+
+current_stage: main
+profile: build
+project: kaxafirme
+dist: deployment
+
+secrets:
+  JWT_SECRET:
+    type: secret
+    length: 64
+  ENCRYPTION_KEY:
+    type: key
+    length: 64
+  POSTGRES_PASSWORD:
+    type: password
+    length: 32
+  MINIO_SECRET_KEY:
+    type: password
+    length: 32

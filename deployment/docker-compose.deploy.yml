@@ -1,0 +1,8 @@
+include:
+  - docker-compose.services.yml
+  - docker-compose.infra.yml
+
+networks:
+  domains:
+  wnet: { external: true }
+  dbnet: { external: true }

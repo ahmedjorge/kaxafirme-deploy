@@ -1,0 +1,3 @@
+include:
+  - docker-compose.assets.build.yml
+  - docker-compose.deploy.yml

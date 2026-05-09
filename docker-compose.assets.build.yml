@@ -1,0 +1,22 @@
+include:
+  - docker-compose.services.yml
+
+services:
+  backend:
+    build:
+      context: ./services/server
+      dockerfile: Dockerfile
+
+  frontend:
+    build:
+      context: ./services/app
+      dockerfile: Dockerfile
+      args:
+        BUILD_MODE: ${BUILD_MODE:-production}
+        VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+
+networks:
+  domains:
+  wnet: { external: true }
+  dbnet: { external: true }

@@ -1,0 +1,9 @@
+[submodule "services/app"]
+	path = services/app
+	url = https://github.com/BrainsoftGIt/kaxafirme.git
+[submodule "services/server"]
+	path = services/server
+	url = https://github.com/BrainsoftGIt/kaxafirme-be.git
+[submodule "bin"]
+	path = bin
+	url = https://github.com/BrainsoftGIt/docker-cli
