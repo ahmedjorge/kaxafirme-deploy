@@ -5,12 +5,12 @@ services:
   backend:
     build:
       context: ./services/server
-      dockerfile: Dockerfile
+      dockerfile: ${DOCKERFILE:-Dockerfile}
 
   frontend:
     build:
       context: ./services/app
-      dockerfile: Dockerfile
+      dockerfile: ${DOCKERFILE:-Dockerfile}
       args:
         BUILD_MODE: ${BUILD_MODE:-production}
         VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
