@@ -45,6 +45,8 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
       RUN_DB_PUSH: ${RUN_DB_PUSH:-true}
       RUN_DB_SEED: ${RUN_DB_SEED:-true}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 
   frontend:
     image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-frontend-${STAGE:-main}-${VERSION:-v1.0.0}
