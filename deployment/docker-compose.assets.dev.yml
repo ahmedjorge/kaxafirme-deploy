@@ -5,6 +5,7 @@ services:
       VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
       VITE_DEV_API_TARGET: ${VITE_DEV_API_TARGET:-http://backend:3150}
+      VITE_DEV_WS_TARGET: ${VITE_DEV_WS_TARGET:-ws://backend:3150}
     develop:
       watch:
         - action: sync

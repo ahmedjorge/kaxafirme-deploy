@@ -47,6 +47,8 @@ services:
       RUN_DB_SEED: ${RUN_DB_SEED:-true}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   frontend:
     image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-frontend-${STAGE:-main}-${VERSION:-v1.0.0}

@@ -13,8 +13,8 @@ build-dev:
 	@./bin/promote build --dev
 
 run-dev:
-	@./bin/promote run +assets.ports --no-logs --dev
-	@DOCKERFILE=dev.dockerfile docker compose -p $(COMPOSE_PROJECT_NAME) --env-file $(ENV_FILE) $(DEV_COMPOSE_FILES) watch --no-up
+	@./bin/promote run +assets.dev +assets.ports --no-logs
+	@DOCKERFILE=dev.dockerfile docker compose -p $(COMPOSE_PROJECT_NAME) --env-file $(ENV_FILE) $(DEV_COMPOSE_FILES) watch
 
 watch-dev:
 	@$(MAKE) run-dev
