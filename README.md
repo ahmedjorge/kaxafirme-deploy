@@ -51,9 +51,9 @@ Serviços principais:
 
 Credenciais seed:
 
-- Admin: `admin@backupmaster.local` ou `admin`
+- Admin: `admin@kaxafirme.local` ou `admin`
 - Senha padrão: valor de `SEED_ADMIN_PASSWORD`, ou `admin` se não definido
-- Viewer demo: `viewer@backupmaster.local`
+- Viewer demo: `viewer@kaxafirme.local`
 
 Em ambientes reais, defina `SEED_ADMIN_PASSWORD` antes de rodar o seed e troque a senha inicial após o primeiro login.
 
