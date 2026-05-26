@@ -49,13 +49,10 @@ Serviços principais:
 - API: `http://127.0.0.1:3000/api`
 - MinIO console: `http://localhost:9001`
 
-Credenciais seed:
+Seed:
 
-- Admin: `admin@kaxafirme.local` ou `admin`
-- Senha padrão: valor de `SEED_ADMIN_PASSWORD`, ou `admin` se não definido
-- Viewer demo: `viewer@kaxafirme.local`
-
-Em ambientes reais, defina `SEED_ADMIN_PASSWORD` antes de rodar o seed e troque a senha inicial após o primeiro login.
+- Defina `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_EMAIL` e `SEED_VIEWER_PASSWORD` antes de rodar `npm run prisma:seed`.
+- Sem essas variaveis, o seed falha para evitar credenciais padrao em ambientes reais.
 
 ## Backend
 
