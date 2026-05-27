@@ -22,3 +22,34 @@ secrets:
   MINIO_SECRET_KEY:
     type: password
     length: 32
+
+compose_files:
+  - docker-compose.yml
+  - docker-compose.assets.build.yml
+
+dev:
+  dockerfile: dev.dockerfile
+  compose_files:
+    - docker-compose.assets.dev.yml
+    - docker-compose.assets.ports.yml
+  watch:
+    frontend:
+      - path: ./services/app/pnpm-lock.yaml
+        action: exec
+        exec:
+          - pnpm install --frozen-lockfile
+    backend:
+      - path: ./services/server/package.json
+        action: exec
+        exec:
+          - npm install
+          - npx prisma generate
+      - path: ./services/server/package-lock.json
+        action: exec
+        exec:
+          - npm install
+          - npx prisma generate
+      - path: ./services/server/prisma/schema.prisma
+        action: exec
+        exec:
+          - npx prisma generate

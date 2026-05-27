@@ -1,29 +1,40 @@
+# Development overlay.
+#
+# Strategy:
+#   - Source code bound from host, node_modules in named volumes.
+#   - Healthchecks override so depends_on: service_healthy passes immediately.
+
 services:
   frontend:
+    healthcheck:
+      test: ["CMD", "true"]
+      interval: 5s
+      timeout: 1s
+      retries: 1
+      start_period: 0s
     environment:
       NODE_ENV: development
       VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
       VITE_DEV_API_TARGET: ${VITE_DEV_API_TARGET:-http://backend:3150}
       VITE_DEV_WS_TARGET: ${VITE_DEV_WS_TARGET:-ws://backend:3150}
+    volumes:
+      - ./services/app/src:/app/src
+      - ./services/app/public:/app/public
+      - ./services/app/index.html:/app/index.html
+      - ./services/app/vite.config.ts:/app/vite.config.ts
+      - ./services/app/tailwind.config.ts:/app/tailwind.config.ts
+      - ./services/app/postcss.config.js:/app/postcss.config.js
+      - ./services/app/tsconfig.json:/app/tsconfig.json
+      - ./services/app/tsconfig.app.json:/app/tsconfig.app.json
+      - ./services/app/tsconfig.node.json:/app/tsconfig.node.json
+      - ./services/app/components.json:/app/components.json
+      - ./services/app/package.json:/app/package.json
+      - ./services/app/pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - kaxafirme_app_node_modules:/app/node_modules
+      - kaxafirme_app_pnpm_store:/root/.local/share/pnpm/store
     develop:
       watch:
-        - action: sync
-          path: ./services/app/src
-          target: /app/src
-        - action: sync
-          path: ./services/app/public
-          target: /app/public
-        - action: sync+restart
-          path: ./services/app/index.html
-          target: /app/index.html
-        - action: sync+restart
-          path: ./services/app/vite.config.ts
-          target: /app/vite.config.ts
-        - action: rebuild
-          path: ./services/app/package.json
-        - action: rebuild
-          path: ./services/app/pnpm-lock.yaml
         - action: rebuild
           path: ./services/app/dev.dockerfile
     dns:
@@ -31,6 +42,12 @@ services:
       - 1.1.1.1
 
   backend:
+    healthcheck:
+      test: ["CMD", "true"]
+      interval: 5s
+      timeout: 1s
+      retries: 1
+      start_period: 0s
     environment:
       NODE_ENV: development
       PORT: ${PORT:-3150}
@@ -48,20 +65,25 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me-kaxafirme-jwt}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+    volumes:
+      - ./services/server/src:/opt/app/src
+      - ./services/server/prisma:/opt/app/prisma
+      - ./services/server/bin:/opt/app/bin
+      - ./services/server/nest-cli.json:/opt/app/nest-cli.json
+      - ./services/server/tsconfig.json:/opt/app/tsconfig.json
+      - ./services/server/tsconfig.build.json:/opt/app/tsconfig.build.json
+      - ./services/server/package.json:/opt/app/package.json
+      - ./services/server/package-lock.json:/opt/app/package-lock.json
+      - kaxafirme_server_node_modules:/opt/app/node_modules
     develop:
       watch:
-        - action: sync
-          path: ./services/server/src
-          target: /opt/app/src
-        - action: sync
-          path: ./services/server/prisma
-          target: /opt/app/prisma
-        - action: rebuild
-          path: ./services/server/package.json
-        - action: rebuild
-          path: ./services/server/package-lock.json
         - action: rebuild
           path: ./services/server/dev.dockerfile
     dns:
       - 8.8.8.8
       - 1.1.1.1
+
+volumes:
+  kaxafirme_app_node_modules:
+  kaxafirme_app_pnpm_store:
+  kaxafirme_server_node_modules:

@@ -1,10 +1,6 @@
-.PHONY: build build-dev run run-dev watch-dev run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
+.PHONY: build build-dev run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
 
 .DEFAULT_GOAL := run
-
-ENV_FILE ?= $(shell test -f .env.main && echo .env.main || echo .env)
-COMPOSE_PROJECT_NAME ?= $(notdir $(CURDIR))
-DEV_COMPOSE_FILES := -f docker-compose.yml -f docker-compose.assets.dev.yml -f docker-compose.assets.ports.yml
 
 build:
 	@./bin/promote build
@@ -12,12 +8,19 @@ build:
 build-dev:
 	@./bin/promote build --dev
 
-run-dev:
-	@./bin/promote run +assets.dev +assets.ports --no-logs
-	@DOCKERFILE=dev.dockerfile docker compose -p $(COMPOSE_PROJECT_NAME) --env-file $(ENV_FILE) $(DEV_COMPOSE_FILES) watch
+run-dev: dev
 
-watch-dev:
-	@$(MAKE) run-dev
+dev:
+	@./bin/promote dev
+
+watch:
+	@./bin/promote watch
+
+watch-app:
+	@./bin/promote watch frontend
+
+watch-be:
+	@./bin/promote watch backend
 
 run:
 	@./bin/promote run
@@ -63,8 +66,11 @@ republish:
 
 help:
 	@echo "Available targets:"
-	@echo "  run-dev      - Build dev images, start dev stack and run docker compose watch"
-	@echo "  watch-dev    - Alias for run-dev"
+	@echo "  dev          - Start dev stack with fast named-volume mode"
+	@echo "  watch        - Watch all services (exec on file changes)"
+	@echo "  watch-app    - Watch frontend service only"
+	@echo "  watch-be     - Watch backend service only"
+	@echo "  run-dev      - Alias for dev"
 	@echo "  build-dev    - Build images using dev.dockerfile"
 	@echo "  run-local    - Run services with exposed local ports"
 	@echo "  run-infra    - Run PostgreSQL, Redis and MinIO"
@@ -75,7 +81,3 @@ help:
 	@echo "  publish      - Publish images through bin/promote"
 	@echo "  republish    - Republish images through bin/promote"
 	@echo "  stop-all     - Stop all compose groups"
-	@echo ""
-	@echo "Variables:"
-	@echo "  ENV_FILE=$(ENV_FILE)"
-	@echo "  COMPOSE_PROJECT_NAME=$(COMPOSE_PROJECT_NAME)"
