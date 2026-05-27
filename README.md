@@ -27,7 +27,7 @@ cp .env.example .env
 Variáveis importantes do backend:
 
 - `DATABASE_URL`: conexão PostgreSQL usada pelo Prisma.
-- `REDIS_HOST` e `REDIS_PORT`: fila BullMQ.
+- `REDIS_HOST`, `REDIS_PORT` e `REDIS_PASSWORD`: fila BullMQ.
 - `JWT_SECRET`: segredo para assinatura dos tokens.
 - `ENCRYPTION_KEY`: chave hexadecimal de 64 caracteres para criptografia de segredos.
 - `FRONTEND_URL`: origem CORS permitida.
