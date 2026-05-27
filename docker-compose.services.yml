@@ -76,6 +76,7 @@ services:
     environment:
       VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+      VITE_REALTIME_BASE_URL: ${VITE_REALTIME_BASE_URL:-}
       BACKEND_INTERNAL_URL: http://${STAGE:-main}.backend.kaxafirme.wnet:3150
 
 volumes:
