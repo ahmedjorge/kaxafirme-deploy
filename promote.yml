@@ -32,6 +32,67 @@ dev:
   compose_files:
     - docker-compose.assets.dev.yml
     - docker-compose.assets.ports.yml
+
+  # ── Service overrides for dev ──────────────────────────────────────────────
+  # Consumed by `bin/promote dev` which generates a temp Docker Compose overlay.
+  # docker-compose.assets.dev.yml is no longer used — this is the single source.
+  #
+  # Strategy:
+  #   - Source and manifests are bind-mounted so editors write directly into the
+  #     container filesystem (NestJS / Vite pick up changes via inotify / HMR).
+  #   - node_modules and caches live in named volumes (fast, persistent).
+  #   - Healthchecks use CMD true so depends_on: service_healthy passes instantly.
+  #   - `develop.watch` is intentionally absent — bin/promote watch handles
+  #     all watching without depending on docker compose watch.
+  # ──────────────────────────────────────────────────────────────────────────
+  services:
+    backend:
+      volumes:
+        # ── Source (hot-reload via inotify) ──────────────────────────────────
+        - ./services/server/src:/opt/app/src
+        - ./services/server/prisma:/opt/app/prisma
+        - ./services/server/bin:/opt/app/bin
+        - ./services/server/nest-cli.json:/opt/app/nest-cli.json
+        - ./services/server/tsconfig.json:/opt/app/tsconfig.json
+        - ./services/server/tsconfig.build.json:/opt/app/tsconfig.build.json
+        - ./services/server/eslint.config.mjs:/opt/app/eslint.config.mjs
+        - ./services/server/prisma.config.ts:/opt/app/prisma.config.ts
+        # ── Package manifests ────────────────────────────────────────────────
+        - ./services/server/package.json:/opt/app/package.json
+        - ./services/server/package-lock.json:/opt/app/package-lock.json
+        # ── Persistent volumes ───────────────────────────────────────────────
+        - develop_be_node_modules:/opt/app/node_modules
+
+    frontend:
+      volumes:
+        # ── Source ───────────────────────────────────────────────────────────
+        - ./services/app/bin:/app/bin
+        - ./services/app/src:/app/src
+        - ./services/app/public:/app/public
+        - ./services/app/index.html:/app/index.html
+        - ./services/app/vite.config.ts:/app/vite.config.ts
+        - ./services/app/tailwind.config.ts:/app/tailwind.config.ts
+        - ./services/app/postcss.config.js:/app/postcss.config.js
+        - ./services/app/tsconfig.json:/app/tsconfig.json
+        - ./services/app/tsconfig.app.json:/app/tsconfig.app.json
+        - ./services/app/tsconfig.node.json:/app/tsconfig.node.json
+        - ./services/app/components.json:/app/components.json
+        # ── Package manifests ────────────────────────────────────────────────
+        - ./services/app/package.json:/app/package.json
+        - ./services/app/pnpm-lock.yaml:/app/pnpm-lock.yaml
+        - ./services/app/pnpm-workspace.yaml:/app/pnpm-workspace.yaml
+        # ── Persistent volumes ───────────────────────────────────────────────
+        - develop_app_node_modules:/app/node_modules
+        - develop_app_watch_change:/app/src/.watch
+        - develop_app_pnpm_store:/root/.local/share/pnpm/store
+
+  # ── Named volumes (created before first run) ───────────────────────────────
+  volumes:
+    develop_be_node_modules:
+    develop_app_node_modules:
+    develop_app_pnpm_store:
+    develop_app_watch_change:
+
   watch:
     frontend:
       - path: ./services/app/pnpm-lock.yaml
