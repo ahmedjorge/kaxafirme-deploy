@@ -59,6 +59,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - KAXAFIRME_LOCAL_STACKS_DIR:/var/lib/kaxafirme/stacks
       - KAXAFIRME_LOCAL_STACKS_DIR:${KAXAFIRME_LOCAL_STACKS_DIR:-/var/lib/docker/volumes/KAXAFIRME_LOCAL_STACKS_DIR/_data}
+      - backend_config_data:/opt/app/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -89,5 +90,6 @@ services:
       CENTRIFUGO_INTERNAL_URL: http://${STAGE:-main}.centrifugo.kaxafirme.wnet:8000
 
 volumes:
+  backend_config_data:
   KAXAFIRME_LOCAL_STACKS_DIR:
     name: KAXAFIRME_LOCAL_STACKS_DIR
