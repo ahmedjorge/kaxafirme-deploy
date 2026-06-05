@@ -37,6 +37,7 @@ services:
       REDIS_HOST: ${STAGE:-main}.redis.kaxafirme.dbnet
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_USERNAME: ${REDIS_USERNAME:-default}
       MINIO_ENDPOINT: ${STAGE:-main}.minio.kaxafirme.wnet:9000
       MINIO_PORT: 9000
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
