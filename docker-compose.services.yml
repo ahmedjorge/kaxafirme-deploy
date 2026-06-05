@@ -9,6 +9,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      centrifugo:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3150/api/health || exit 1"]
       interval: 30s
@@ -31,10 +33,11 @@ services:
       PORT: ${PORT:-3150}
       API_PREFIX: ${API_PREFIX:-api}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3100}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:-kaxafirme_pass}@postgres:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
-      REDIS_HOST: redis
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:-kaxafirme_pass}@${STAGE:-main}.postgres.kaxafirme.dbnet:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
+      REDIS_HOST: ${STAGE:-main}.redis.kaxafirme.dbnet
       REDIS_PORT: 6379
-      MINIO_ENDPOINT: minio:9000
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      MINIO_ENDPOINT: ${STAGE:-main}.minio.kaxafirme.wnet:9000
       MINIO_PORT: 9000
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-kaxafirme_minio}
@@ -43,6 +46,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me-kaxafirme-jwt}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      CENTRIFUGO_API_URL: http://${STAGE:-main}.centrifugo.kaxafirme.wnet:8000/api
+      CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:-change-me-centrifugo-api-key}
+      CENTRIFUGO_TOKEN_HMAC_SECRET: ${CENTRIFUGO_TOKEN_HMAC_SECRET:-change-me-centrifugo-token-secret}
+      CENTRIFUGO_CHANNEL: ${CENTRIFUGO_CHANNEL:-realtime}
+      CENTRIFUGO_TOKEN_EXPIRES_IN: ${CENTRIFUGO_TOKEN_EXPIRES_IN:-10m}
+      CENTRIFUGO_TERMINAL_TOKEN_EXPIRES_IN: ${CENTRIFUGO_TERMINAL_TOKEN_EXPIRES_IN:-2h}
       RUN_DB_PUSH: ${RUN_DB_PUSH:-true}
       RUN_DB_SEED: ${RUN_DB_SEED:-true}
       KAXAFIRME_LOCAL_STACKS_DIR: ${KAXAFIRME_LOCAL_STACKS_DIR:-/var/lib/docker/volumes/KAXAFIRME_LOCAL_STACKS_DIR/_data}
@@ -75,6 +84,9 @@ services:
     environment:
       VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+      VITE_REALTIME_BASE_URL: ${VITE_REALTIME_BASE_URL:-/connection/websocket}
+      BACKEND_INTERNAL_URL: http://${STAGE:-main}.backend.kaxafirme.wnet:3150
+      CENTRIFUGO_INTERNAL_URL: http://${STAGE:-main}.centrifugo.kaxafirme.wnet:8000
 
 volumes:
   KAXAFIRME_LOCAL_STACKS_DIR:
