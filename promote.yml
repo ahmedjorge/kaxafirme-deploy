@@ -55,7 +55,7 @@ dev:
         - ./services/server/nest-cli.json:/opt/app/nest-cli.json
         - ./services/server/tsconfig.json:/opt/app/tsconfig.json
         - ./services/server/tsconfig.build.json:/opt/app/tsconfig.build.json
-        - ./services/server/eslint.config.mjs:/opt/app/eslint.config.mjs
+        #- ./services/server/eslint.config.mjs:/opt/app/eslint.config.mjs
         - ./services/server/prisma.config.ts:/opt/app/prisma.config.ts
         # ── Package manifests ────────────────────────────────────────────────
         - ./services/server/package.json:/opt/app/package.json
