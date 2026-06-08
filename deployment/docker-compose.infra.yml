@@ -88,3 +88,4 @@ volumes:
   pgdata_kaxafirme:
   redisdata_kaxafirme:
   miniodata_kaxafirme:
+  backend_config_data:
