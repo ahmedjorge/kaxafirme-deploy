@@ -80,8 +80,7 @@ dev:
         # ── Package manifests ────────────────────────────────────────────────
         - ./services/app/package.json:/app/package.json
         - ./services/app/pnpm-lock.yaml:/app/pnpm-lock.yaml
-        - ./services/app/pnpm-workspac
-        - e.yaml:/app/pnpm-workspace.yaml
+        - ./services/app/pnpm-workspace.yaml:/app/pnpm-workspace.yaml
         # ── Persistent volumes ───────────────────────────────────────────────
         - develop_app_node_modules:/app/node_modules
         - develop_app_watch_change:/app/src/.watch
