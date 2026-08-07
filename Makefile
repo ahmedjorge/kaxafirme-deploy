@@ -1,4 +1,4 @@
-.PHONY: build build-dev run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
+.PHONY: build build-dev check-minio-installer run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
 
 .DEFAULT_GOAL := run
 
@@ -7,6 +7,12 @@ build:
 
 build-dev:
 	@./bin/promote build --dev
+
+check-minio-installer:
+	@bash -n services/app/public/install-minio.sh
+	@! grep -q -- '--retry-all-errors' services/app/public/install-minio.sh
+	@cd services/app && pnpm exec eslint src/components/MinioInstallDialog.tsx src/pages/Storage.tsx
+	@echo "MinIO installer and UI checks passed"
 
 run-dev: dev
 
@@ -72,6 +78,7 @@ help:
 	@echo "  watch-be     - Watch backend service only"
 	@echo "  run-dev      - Alias for dev"
 	@echo "  build-dev    - Build images using dev.dockerfile"
+	@echo "  check-minio-installer - Validate MinIO installer and UI"
 	@echo "  run-local    - Run services with exposed local ports"
 	@echo "  run-infra    - Run PostgreSQL, Redis and MinIO"
 	@echo "  run-service  - Run frontend and backend services"

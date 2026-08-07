@@ -28,27 +28,37 @@ sudo journalctl -u minio -f
 sudo systemctl restart minio
 ```
 
-## 2. Servidor sem sudo, mas com Node/npm
+## 2. Servidor sem sudo
 
-Além de Node/npm, o alojamento precisa permitir binários Linux, portas TCP e
-processos persistentes. npm sozinho não implementa um servidor MinIO: o script
-descarrega o binário para o seu `HOME` e instala o PM2 localmente via npm.
+O modo leve não depende de Node/npm/PM2. Ele descarrega somente o binário MinIO
+e usa um supervisor Bash no `HOME`. O alojamento ainda precisa permitir binários
+Linux, portas TCP e processos persistentes.
 
-Envie a pasta `bin/minio` ao servidor (por Git, SCP/SFTP ou File Manager do
-cPanel), abra o terminal no diretório do projeto e execute:
+Na página **Armazenamento**, abra **Instalar MinIO externo**, selecione
+**Sem sudo (modo leve, apenas Bash)** e copie o comando apresentado. Ele baixa
+o instalador diretamente do frontend publicado:
 
 ```bash
-bin/minio/install-user.sh --env-file .env.main
+https://seu-kaxafirme/install-minio.sh
 ```
 
-O PM2 recupera falhas do processo. Quando `crontab` está disponível, o script
-também instala um watchdog de 5 minutos, útil quando o próprio PM2 ou o servidor
-reinicia.
+O comando gerado na interface inicia a instalação com `nohup` e grava o log em
+`~/.local/state/kaxafirme-minio-installer/install.log`, por isso a sessão do
+terminal pode ser fechada. Downloads parciais do MinIO ficam no cache do
+utilizador e são retomados na execução seguinte. O supervisor Bash recupera
+falhas do processo e, quando `crontab` está disponível, o script também instala
+um watchdog de 5 minutos.
 
 ```bash
 ~/.local/bin/minio-userctl status
 ~/.local/bin/minio-userctl logs
 ~/.local/bin/minio-userctl restart
+```
+
+Para acompanhar a instalação iniciada pela interface:
+
+```bash
+tail -n 100 -f ~/.local/state/kaxafirme-minio-installer/install.log
 ```
 
 No alojamento compartilhado da A2 Hosting/hosting.com, confirme com o suporte:
