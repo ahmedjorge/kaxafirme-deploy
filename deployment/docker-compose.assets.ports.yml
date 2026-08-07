@@ -1,29 +1,29 @@
 include:
   - docker-compose.infra.yml
 
-services:
-  frontend:
-    ports:
-      - "${WEB_PORT:-3100}:80"
-
-  backend:
-    ports:
-      - "${BACKEND_PORT:-3150}:3150"
-
-  postgres:
-    ports:
-      - "${POSTGRES_PORT:-3151}:5432"
-
-  redis:
-    ports:
-      - "${REDIS_PORT_PUBLIC:-3153}:6379"
-
-  minio:
-    ports:
-      - "${MINIO_PORT_PUBLIC:-3154}:9000"
-      - "${MINIO_CONSOLE_PORT:-3155}:9001"
-
-networks:
-  domains:
-  wnet: { external: true }
-  dbnet: { external: true }
+#services:
+#  frontend:
+#    ports:
+#      - "${WEB_PORT:-3100}:80"
+#
+#  backend:
+#    ports:
+#      - "${BACKEND_PORT:-3150}:3150"
+#
+#  postgres:
+#    ports:
+#      - "${POSTGRES_PORT:-3151}:5432"
+#
+#  redis:
+#    ports:
+#      - "${REDIS_PORT_PUBLIC:-3153}:6379"
+#
+#  minio:
+#    ports:
+#      - "${MINIO_PORT_PUBLIC:-3154}:9000"
+#      - "${MINIO_CONSOLE_PORT:-3155}:9001"
+#
+#networks:
+#  domains:
+#  wnet: { external: true }
+#  dbnet: { external: true }
