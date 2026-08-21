@@ -7,3 +7,6 @@
 [submodule "bin"]
 	path = bin
 	url = https://github.com/BrainsoftGIt/docker-cli
+[submodule "services/backup-agent"]
+	path = services/backup-agent
+	url = https://github.com/BrainsoftGIt/kaxafirme-backup-agent.git
