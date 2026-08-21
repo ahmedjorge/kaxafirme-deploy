@@ -4,6 +4,7 @@
     <mapping directory="" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/bin" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/services/app" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/services/backup-agent" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/services/server" vcs="Git" />
   </component>
 </project>
