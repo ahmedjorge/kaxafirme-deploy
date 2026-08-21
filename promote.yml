@@ -22,6 +22,9 @@ secrets:
   MINIO_SECRET_KEY:
     type: password
     length: 32
+  BACKUP_AGENT_TOKEN:
+    type: secret
+    length: 64
 
 compose_files:
   - docker-compose.yml

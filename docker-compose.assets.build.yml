@@ -2,6 +2,11 @@ include:
   - docker-compose.services.yml
 
 services:
+  backup-agent:
+    build:
+      context: ./services/backup-agent
+      dockerfile: Dockerfile
+
   backend:
     build:
       context: ./services/server

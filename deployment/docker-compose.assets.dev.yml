@@ -36,11 +36,11 @@ services:
       PORT: ${PORT:-3150}
       API_PREFIX: ${API_PREFIX:-api}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3100}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:-kaxafirme_pass}@postgres:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
-      REDIS_HOST: redis
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:-kaxafirme_pass}@${STAGE:-main}.postgres.kaxafirme.dbnet:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
+      REDIS_HOST: ${STAGE:-main}.redis.kaxafirme.dbnet
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
-      MINIO_ENDPOINT: minio:9000
+      MINIO_ENDPOINT: ${STAGE:-main}.minio.kaxafirme.wnet:9000
       MINIO_PORT: 9000
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-kaxafirme_minio}
