@@ -2,5 +2,6 @@
 .env.*
 !.env.example
 config.json
+.promote/
 contexts/
 .local-ssh/
