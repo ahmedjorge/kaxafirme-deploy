@@ -6,3 +6,6 @@ networks:
   domains:
   wnet: { external: true }
   dbnet: { external: true }
+
+
+#docker-compose.deploy.yml
