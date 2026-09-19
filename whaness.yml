@@ -1,0 +1,10 @@
+# Wharnex project configuration. Managed by Wharnex; safe to edit.
+version: 1
+project:
+  name: "kaxafirme-deploy"
+context:
+  auto_exclude: true
+  max_file_bytes: 2097152
+  include: []
+  include_overrides: []
+  exclude: []
