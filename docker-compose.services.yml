@@ -86,9 +86,22 @@ services:
       - KAXAFIRME_LOCAL_STACKS_DIR:${KAXAFIRME_LOCAL_STACKS_DIR:-/var/lib/docker/volumes/KAXAFIRME_LOCAL_STACKS_DIR/_data}
       - backend_config_data:/opt/app/data
       - backup_work_data:/var/lib/kaxafirme/worker
+      - backend_temp_data:/tmp
       - miniodata_kaxafirme:/var/lib/kaxafirme/minio:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  backend-temp-cleaner:
+    image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-backend-${STAGE:-main}-${VERSION:-v1.0.0}
+    restart: unless-stopped
+    network_mode: "none"
+    entrypoint: ["node", "bin/temp-cleanup.js"]
+    environment:
+      TEMP_CLEANUP_ROOT: /tmp
+      TEMP_CLEANUP_MAX_AGE_HOURS: ${BACKEND_TEMP_CLEANUP_MAX_AGE_HOURS:-24}
+      TEMP_CLEANUP_INTERVAL_MINUTES: ${BACKEND_TEMP_CLEANUP_INTERVAL_MINUTES:-30}
+    volumes:
+      - backend_temp_data:/tmp
 
   backup-agent:
     image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-backup-agent-${STAGE:-main}-${VERSION:-v1.0.0}
@@ -145,6 +158,7 @@ services:
 volumes:
   backend_config_data:
   backup_work_data:
+  backend_temp_data:
   miniodata_kaxafirme:
   KAXAFIRME_LOCAL_STACKS_DIR:
     name: KAXAFIRME_LOCAL_STACKS_DIR
