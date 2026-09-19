@@ -80,6 +80,9 @@ services:
       RUN_DB_PUSH: ${RUN_DB_PUSH:-true}
       RUN_DB_SEED: ${RUN_DB_SEED:-true}
       KAXAFIRME_LOCAL_STACKS_DIR: ${KAXAFIRME_LOCAL_STACKS_DIR:-/var/lib/docker/volumes/KAXAFIRME_LOCAL_STACKS_DIR/_data}
+      BACKEND_TEMP_CLEANUP_ROOT: /tmp
+      BACKEND_TEMP_CLEANUP_MAX_AGE_HOURS: ${BACKEND_TEMP_CLEANUP_MAX_AGE_HOURS:-24}
+      BACKEND_TEMP_CLEANUP_INTERVAL_MINUTES: ${BACKEND_TEMP_CLEANUP_INTERVAL_MINUTES:-30}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - KAXAFIRME_LOCAL_STACKS_DIR:/var/lib/kaxafirme/stacks
@@ -90,18 +93,6 @@ services:
       - miniodata_kaxafirme:/var/lib/kaxafirme/minio:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
-
-  backend-temp-cleaner:
-    image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-backend-${STAGE:-main}-${VERSION:-v1.0.0}
-    restart: unless-stopped
-    network_mode: "none"
-    entrypoint: ["node", "bin/temp-cleanup.js"]
-    environment:
-      TEMP_CLEANUP_ROOT: /tmp
-      TEMP_CLEANUP_MAX_AGE_HOURS: ${BACKEND_TEMP_CLEANUP_MAX_AGE_HOURS:-24}
-      TEMP_CLEANUP_INTERVAL_MINUTES: ${BACKEND_TEMP_CLEANUP_INTERVAL_MINUTES:-30}
-    volumes:
-      - backend_temp_data:/tmp
 
   backup-agent:
     image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-backup-agent-${STAGE:-main}-${VERSION:-v1.0.0}
