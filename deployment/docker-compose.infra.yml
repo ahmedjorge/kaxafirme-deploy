@@ -1,7 +1,15 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+    compress: "true"
+
 services:
   postgres:
     image: postgres:15
     restart: unless-stopped
+    logging: *default-logging
     volumes:
       - pgdata_kaxafirme:/var/lib/postgresql/data
     healthcheck:
@@ -18,15 +26,16 @@ services:
           - "${STAGE}.postgres.kaxafirme.dbnet"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-kaxafirme}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kaxafirme_pass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-kaxafirme}
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: sh -c 'if [ -n "$$REDIS_PASSWORD" ]; then exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --appendfsync everysec; else exec redis-server --appendonly yes --appendfsync everysec; fi'
+    logging: *default-logging
+    command: sh -c 'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --appendfsync everysec'
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
     volumes:
       - redisdata_kaxafirme:/data
     healthcheck:
@@ -43,8 +52,9 @@ services:
           - "${STAGE}.redis.kaxafirme.dbnet"
 
   minio:
-    image: minio/minio:latest
+    image: ${MINIO_IMAGE:?Set MINIO_IMAGE to a pinned image or digest}
     restart: unless-stopped
+    logging: *default-logging
     command: server /data --console-address ":9001"
     volumes:
       - miniodata_kaxafirme:/data
@@ -61,16 +71,17 @@ services:
         aliases:
           - "${STAGE}.minio.kaxafirme.wnet"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-kaxafirme_minio}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-kaxafirme_minio_pass}
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
 
   centrifugo:
     image: centrifugo/centrifugo:v6
     restart: unless-stopped
+    logging: *default-logging
     command: centrifugo
     environment:
-      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_TOKEN_HMAC_SECRET:-change-me-centrifugo-token-secret}
-      CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:-change-me-centrifugo-api-key}
+      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_TOKEN_HMAC_SECRET:?Set CENTRIFUGO_TOKEN_HMAC_SECRET in .env}
+      CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?Set CENTRIFUGO_API_KEY in .env}
       CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${CENTRIFUGO_CLIENT_ALLOWED_ORIGINS:-https://kaxafirme.brainsoftstp.com http://localhost:3100 http://localhost:8080}
       CENTRIFUGO_HTTP_STREAM_ENABLED: "true"
       CENTRIFUGO_SSE_ENABLED: "true"

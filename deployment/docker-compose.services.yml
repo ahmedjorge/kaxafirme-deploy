@@ -1,7 +1,15 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+    compress: "true"
+
 services:
   backend:
     image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-backend-${STAGE:-main}-${VERSION:-v1.0.0}
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       postgres:
         condition: service_healthy
@@ -35,10 +43,10 @@ services:
       PORT: ${PORT:-3150}
       API_PREFIX: ${API_PREFIX:-api}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3100}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:-kaxafirme_pass}@${STAGE:-main}.postgres.kaxafirme.dbnet:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@${STAGE:-main}.postgres.kaxafirme.dbnet:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
       REDIS_HOST: ${STAGE:-main}.redis.kaxafirme.dbnet
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       REDIS_USERNAME: ${REDIS_USERNAME:-default}
       BACKUP_WORKER_CONCURRENCY: ${BACKUP_WORKER_CONCURRENCY:-3}
       BACKUP_JOB_ATTEMPTS: ${BACKUP_JOB_ATTEMPTS:-1}
@@ -47,7 +55,7 @@ services:
       BACKUP_JOBS_LIST_LIMIT: ${BACKUP_JOBS_LIST_LIMIT:-200}
       BACKUP_AGENT_ENABLED: ${BACKUP_AGENT_ENABLED:-true}
       BACKUP_AGENT_URL: http://${STAGE:-main}.backup-agent.kaxafirme.dbnet:3160
-      BACKUP_AGENT_TOKEN: ${BACKUP_AGENT_TOKEN:-change-me-backup-agent-token}
+      BACKUP_AGENT_TOKEN: ${BACKUP_AGENT_TOKEN:?Set BACKUP_AGENT_TOKEN in .env}
       BACKUP_AGENT_FALLBACK_ENABLED: ${BACKUP_AGENT_FALLBACK_ENABLED:-true}
       BACKUP_WORK_ROOT: /var/lib/kaxafirme/worker
       MONITORING_ENABLED: ${MONITORING_ENABLED:-true}
@@ -64,25 +72,32 @@ services:
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-${STAGE:-main}.minio.kaxafirme.wnet:9000}
       MINIO_PORT: ${MINIO_PORT:-9000}
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-kaxafirme_minio}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-kaxafirme_minio_pass}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       MINIO_BUCKET: ${MINIO_BUCKET:-kaxafirme}
       MINIO_DATA_PATH: /var/lib/kaxafirme/minio
-      JWT_SECRET: ${JWT_SECRET:-change-me-kaxafirme-jwt}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env}
       CENTRIFUGO_API_URL: http://${STAGE:-main}.centrifugo.kaxafirme.wnet:8000/api
-      CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:-change-me-centrifugo-api-key}
-      CENTRIFUGO_TOKEN_HMAC_SECRET: ${CENTRIFUGO_TOKEN_HMAC_SECRET:-change-me-centrifugo-token-secret}
+      CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:?Set CENTRIFUGO_API_KEY in .env}
+      CENTRIFUGO_TOKEN_HMAC_SECRET: ${CENTRIFUGO_TOKEN_HMAC_SECRET:?Set CENTRIFUGO_TOKEN_HMAC_SECRET in .env}
       CENTRIFUGO_CHANNEL: ${CENTRIFUGO_CHANNEL:-realtime}
       CENTRIFUGO_TOKEN_EXPIRES_IN: ${CENTRIFUGO_TOKEN_EXPIRES_IN:-10m}
       CENTRIFUGO_TERMINAL_TOKEN_EXPIRES_IN: ${CENTRIFUGO_TERMINAL_TOKEN_EXPIRES_IN:-2h}
-      RUN_DB_PUSH: ${RUN_DB_PUSH:-true}
-      RUN_DB_SEED: ${RUN_DB_SEED:-true}
+      RUN_DB_PUSH: ${RUN_DB_PUSH:-false}
       KAXAFIRME_LOCAL_STACKS_DIR: ${KAXAFIRME_LOCAL_STACKS_DIR:-/var/lib/docker/volumes/KAXAFIRME_LOCAL_STACKS_DIR/_data}
       BACKEND_TEMP_CLEANUP_ROOT: /tmp
       BACKEND_TEMP_CLEANUP_MAX_AGE_HOURS: ${BACKEND_TEMP_CLEANUP_MAX_AGE_HOURS:-24}
       BACKEND_TEMP_CLEANUP_INTERVAL_MINUTES: ${BACKEND_TEMP_CLEANUP_INTERVAL_MINUTES:-30}
+      BACKEND_TEMP_CLEANUP_PRESSURE_BYTES: ${BACKEND_TEMP_CLEANUP_PRESSURE_BYTES:-268435456}
+      BACKUP_RESTORE_CONCURRENCY: ${BACKUP_RESTORE_CONCURRENCY:-2}
+      BACKUP_RESTORE_UPLOAD_MAX_BYTES: ${BACKUP_RESTORE_UPLOAD_MAX_BYTES:-10737418240}
+      BACKUP_RESTORE_URL_TIMEOUT_MS: ${BACKUP_RESTORE_URL_TIMEOUT_MS:-21600000}
+      BACKUP_RESTORE_URL_IDLE_TIMEOUT_MS: ${BACKUP_RESTORE_URL_IDLE_TIMEOUT_MS:-300000}
+      BACKUP_TEMP_MIN_FREE_BYTES: ${BACKUP_TEMP_MIN_FREE_BYTES:-1073741824}
+      BACKUP_RESTORE_ALLOWED_HOSTS: ${BACKUP_RESTORE_ALLOWED_HOSTS:-}
+      SSH_KNOWN_HOSTS_FILE: ${SSH_KNOWN_HOSTS_FILE:-/opt/app/data/ssh_known_hosts}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - KAXAFIRME_LOCAL_STACKS_DIR:/var/lib/kaxafirme/stacks
@@ -97,6 +112,7 @@ services:
   backup-agent:
     image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-backup-agent-${STAGE:-main}-${VERSION:-v1.0.0}
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:3160/health >/dev/null || exit 1"]
       interval: 10s
@@ -109,9 +125,12 @@ services:
           - "${STAGE:-main}.backup-agent.kaxafirme.dbnet"
     environment:
       PORT: 3160
-      BACKUP_AGENT_TOKEN: ${BACKUP_AGENT_TOKEN:-change-me-backup-agent-token}
+      BACKUP_AGENT_TOKEN: ${BACKUP_AGENT_TOKEN:?Set BACKUP_AGENT_TOKEN in .env}
       BACKUP_AGENT_CONCURRENCY: ${BACKUP_AGENT_CONCURRENCY:-3}
       BACKUP_WORK_ROOT: /var/lib/kaxafirme/worker
+      BACKUP_WORK_CLEANUP_MAX_AGE_HOURS: ${BACKUP_WORK_CLEANUP_MAX_AGE_HOURS:-168}
+      BACKUP_WORK_CLEANUP_PRESSURE_BYTES: ${BACKUP_WORK_CLEANUP_PRESSURE_BYTES:-268435456}
+      BACKUP_WORK_MIN_FREE_BYTES: ${BACKUP_WORK_MIN_FREE_BYTES:-1073741824}
       DOCKER_VOLUMES_ROOT: /var/lib/docker/volumes
       DOCKER_BACKUP_HELPER_IMAGE: ${DOCKER_BACKUP_HELPER_IMAGE:-alpine:3.20}
     volumes:
@@ -123,6 +142,7 @@ services:
   frontend:
     image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-frontend-${STAGE:-main}-${VERSION:-v1.0.0}
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       backend:
         condition: service_started

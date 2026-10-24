@@ -5,3 +5,4 @@ config.json
 .promote/
 contexts/
 .local-ssh/
+/.harness/
