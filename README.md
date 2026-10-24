@@ -24,6 +24,10 @@ Copie o exemplo de ambiente e ajuste os segredos:
 cp .env.example .env
 ```
 
+Gere um valor diferente para cada segredo com `openssl rand -hex 32`. Para `MINIO_ACCESS_KEY`, use no máximo 20 caracteres (por exemplo, `openssl rand -hex 10`). Preencha pelo menos `JWT_SECRET`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `BACKUP_AGENT_TOKEN`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `CENTRIFUGO_API_KEY` e `CENTRIFUGO_TOKEN_HMAC_SECRET`. `ENCRYPTION_KEY` deve ter 64 caracteres hexadecimais. O Compose falha cedo se um segredo obrigatório estiver vazio; os valores de exemplo não são credenciais válidas. Numa instalação existente, preserve a `ENCRYPTION_KEY` atual: trocá-la sem migrar os dados torna ilegíveis as credenciais já guardadas.
+
+Antes de atualizar uma instalação existente, mantenha no `.env` os valores que os serviços já usam para PostgreSQL, Redis e MinIO. Não substitua esse arquivo pelo exemplo nem gere novas credenciais para esses serviços sem fazer uma rotação coordenada; credenciais diferentes podem impedir a aplicação de acessar os dados persistidos.
+
 Variáveis importantes do backend:
 
 - `DATABASE_URL`: conexão PostgreSQL usada pelo Prisma.
@@ -31,6 +35,7 @@ Variáveis importantes do backend:
 - `JWT_SECRET`: segredo para assinatura dos tokens.
 - `ENCRYPTION_KEY`: chave hexadecimal de 64 caracteres para criptografia de segredos.
 - `FRONTEND_URL`: origem CORS permitida.
+- `SSH_KNOWN_HOSTS_FILE`: opcional fora do Compose; vazio usa `~/.local/state/kaxafirme/ssh_known_hosts`. O Compose define o caminho persistente em `/opt/app/data`.
 
 Variáveis do frontend:
 
@@ -49,10 +54,13 @@ Serviços principais:
 - API: `http://127.0.0.1:3000/api`
 - MinIO console: `http://localhost:9001`
 
-Seed:
+O restore por URL aceita ficheiros HTTP/HTTPS em endereços públicos, segue até cinco redirecionamentos e bloqueia endereços privados/reservados. Para um host interno conhecido, adicione apenas o nome exato a `BACKUP_RESTORE_ALLOWED_HOSTS` (lista separada por vírgulas). As impressões de URL nos logs omitem query strings.
 
-- Defina `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_EMAIL` e `SEED_VIEWER_PASSWORD` antes de rodar `npm run prisma:seed`.
-- Sem essas variaveis, o seed falha para evitar credenciais padrao em ambientes reais.
+Para acompanhar os temporários, consulte `GET /api/temp-storage`. `filesystemTotalBytes`, `filesystemAvailableBytes` e `filesystemUsedBytes` descrevem o disco Docker que contém `/tmp` (o volume local partilha o filesystem do host); `totalBytes` mede os ficheiros dentro de `/tmp`, e `managedBytes` mede os artefactos reconhecidos pelo backend. Os campos `backupWorkBytes` e `backupWorkFilesystemAvailableBytes` mostram o volume separado usado pelo agente Go. `POST /api/temp-storage/cleanup` remove entradas antigas de toda a raiz temporária privada do backend, incluindo ficheiros com nomes desconhecidos; mesmo com `force=true`, operações ativas e ficheiros alterados nos últimos 30 minutos são preservados. Quando o espaço livre cai abaixo da reserva mais `BACKEND_TEMP_CLEANUP_PRESSURE_BYTES`, a limpeza ignora a retenção normal e remove tudo o que esteja inativo há pelo menos 30 minutos.
+
+O backend e o agente de backup interrompem novas gravações antes de deixar menos de 1 GiB livre por padrão. Snapshots e restores por shell verificam também o espaço do diretório temporário durante a criação ou extração dos arquivos. Diretórios remotos órfãos de snapshots de stack são removidos após 24 horas; sob pressão, também são removidos os inativos mais recentes. Ajuste `BACKUP_TEMP_MIN_FREE_BYTES` e `BACKUP_WORK_MIN_FREE_BYTES` se os volumes tiverem outra capacidade. Restauros reservam espaço antes do download quando o tamanho é conhecido; uploads e downloads por URL verificam o espaço durante a gravação e libertam a reserva à medida que os bytes são persistidos. As reservas de espaço e o limite de concorrência de restore são partilhados entre instâncias do backend através do Redis. O agente limpa artefactos antigos após `BACKUP_WORK_CLEANUP_MAX_AGE_HOURS` e, sob pressão, elimina os inativos até recuperar a reserva e a margem definidas por `BACKUP_WORK_CLEANUP_PRESSURE_BYTES`. O heartbeat e a atividade recente dos ficheiros preservam artefactos ainda em geração ou transferência, mesmo se um marcador falhar. Reduza `BACKUP_RESTORE_UPLOAD_MAX_BYTES` para limitar o tamanho máximo de ficheiros recebidos. Downloads por URL têm um limite total (`BACKUP_RESTORE_URL_TIMEOUT_MS`) e um limite por inatividade (`BACKUP_RESTORE_URL_IDLE_TIMEOUT_MS`), ambos configuráveis. Restauros de volumes Docker usam staging e rollback temporários para proteger os dados existentes durante a substituição; o volume Docker precisa de espaço adicional enquanto o restore decorre.
+
+Segredos existentes continuam aceites para permitir atualizações sem invalidar sessões ou dados cifrados; valores com menos de 32 bytes ou repetitivos geram um aviso no arranque para facilitar a rotação planeada.
 
 ## Backend
 
@@ -61,7 +69,6 @@ cd services/server
 npm install
 npm run prisma:generate
 npm run prisma:migrate
-npm run prisma:seed
 npm run start:dev
 ```
 
@@ -99,6 +106,7 @@ O modo `mock` usa dados locais para prototipagem. O modo `api` consome o backend
 
 - Autenticação JWT e RBAC para rotas administrativas.
 - CRUD de servidores, storages, targets, stacks, contas Docker Hub e usuários.
+- Stacks Git com ação de atualização que sincroniza a branch, usa o `VERSION` do repositório quando existe, faz pull das imagens e reaplica o Compose; os detalhes mostram a tag e o ID da imagem em cada container.
 - Descoberta remota via SSH de containers, stacks Compose e volumes.
 - Agendamento e execução de backups via BullMQ.
 - Backups remotos de `docker`, `container`, `postgres`, `mysql` e `server_snapshot`.

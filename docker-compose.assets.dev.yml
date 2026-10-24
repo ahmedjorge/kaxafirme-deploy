@@ -36,19 +36,19 @@ services:
       PORT: ${PORT:-3150}
       API_PREFIX: ${API_PREFIX:-api}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3100}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:-kaxafirme_pass}@${STAGE:-main}.postgres.kaxafirme.dbnet:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@${STAGE:-main}.postgres.kaxafirme.dbnet:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
       REDIS_HOST: ${STAGE:-main}.redis.kaxafirme.dbnet
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       MINIO_ENDPOINT: ${STAGE:-main}.minio.kaxafirme.wnet:9000
       MINIO_PORT: 9000
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-kaxafirme_minio}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-kaxafirme_minio_pass}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       MINIO_BUCKET: ${MINIO_BUCKET:-kaxafirme}
-      JWT_SECRET: ${JWT_SECRET:-change-me-kaxafirme-jwt}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env}
     develop:
       watch:
         - action: sync
