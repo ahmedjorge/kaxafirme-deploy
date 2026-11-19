@@ -23,7 +23,7 @@ services:
         condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3150/api/health || exit 1"]
-      interval: 30s
+      interval: 5s
       timeout: 5s
       retries: 3
       start_period: 30s
@@ -61,7 +61,8 @@ services:
       MONITORING_ENABLED: ${MONITORING_ENABLED:-true}
       MONITORING_INTERVAL_SECONDS: ${MONITORING_INTERVAL_SECONDS:-60}
       MONITORING_MEMORY_ALERT_PERCENT: ${MONITORING_MEMORY_ALERT_PERCENT:-90}
-      MONITORING_ALERT_EMAILS: ${MONITORING_ALERT_EMAILS:-}
+      MONITORING_DISK_ALERT_PERCENT: ${MONITORING_DISK_ALERT_PERCENT:-90}
+      WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
@@ -145,7 +146,7 @@ services:
     logging: *default-logging
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
       interval: 30s
