@@ -1,11 +1,34 @@
-# Instalação do MinIO
+# Armazenamento S3
 
-O projeto suporta três cenários. Em produção, mantenha os dados do MinIO fora
-do disco temporário da aplicação e faça cópias de segurança noutro servidor ou
-região. Um MinIO de nó e disco únicos reinicia automaticamente, mas continua a
-ser um ponto único de falha.
+## Migrar o armazenamento Docker para Silo
 
-## 1. Ubuntu com sudo
+O Compose usa uma versão fixa da imagem pública do PGSTY Silo. `SILO_IMAGE`
+permite selecionar outra tag ou digest. O serviço `minio` mantém o mesmo
+endereço interno, as variáveis `MINIO_*` e o volume `miniodata_kaxafirme`.
+Use o mesmo nome de projeto Compose, inclusive o mesmo `-p` se já o usava, para
+montar o volume com os dados existentes.
+
+1. Descarregue a imagem com `docker compose --env-file .env.main pull minio`.
+2. Pare os clientes que escrevem no armazenamento e o serviço `minio`. Faça e
+   valide uma cópia offline do volume inteiro, incluindo `.minio.sys`. Confira
+   o campo `format` em `.minio.sys/format.json`. Os formatos `xl` e `xl-single`
+   permitem a troca de imagem. Instalações antigas em modo `fs` ou gateway
+   precisam exportar os objetos antes da migração.
+3. Inicie o Silo com `docker compose --env-file .env.main up -d --no-deps --wait minio`.
+   Confirme o volume montado, os buckets esperados e a leitura de objetos antes
+   de voltar a iniciar os clientes. Para reverter, use o Compose anterior com
+   o backup do volume tirado antes da migração.
+
+[Guia de migração do PGSTY Silo](https://silo.pgsty.com/compatibility/migration/)
+
+## Instalações externas de MinIO/S3
+
+O projeto também suporta três cenários de instalação externa. Em produção,
+mantenha os dados fora do disco temporário da aplicação e faça cópias de
+segurança noutro servidor ou região. Um MinIO de nó e disco únicos reinicia
+automaticamente, mas continua a ser um ponto único de falha.
+
+### 1. Ubuntu com sudo
 
 O instalador usa o binário oficial, valida SHA-256, cria o utilizador
 `minio-user` e ativa um serviço systemd com `Restart=always`.
@@ -28,7 +51,7 @@ sudo journalctl -u minio -f
 sudo systemctl restart minio
 ```
 
-## 2. Servidor sem sudo
+### 2. Servidor sem sudo
 
 O modo leve não depende de Node/npm/PM2. Ele descarrega somente o binário MinIO
 e usa um supervisor Bash no `HOME`. O alojamento ainda precisa permitir binários
@@ -71,7 +94,7 @@ No alojamento compartilhado da A2 Hosting/hosting.com, confirme com o suporte:
 Se qualquer um destes recursos for bloqueado, não é possível tornar MinIO
 confiável apenas com npm ou SSH. Nesse caso use o cenário externo.
 
-## 3. MinIO/S3 externo
+### 3. MinIO/S3 externo
 
 Pode usar MinIO noutro VPS ou um fornecedor S3 compatível. O backend aceita URL
 externa por `MINIO_ENDPOINT`. O configurador cria um backup e altera somente as

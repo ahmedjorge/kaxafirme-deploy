@@ -52,14 +52,14 @@ services:
           - "${STAGE}.redis.kaxafirme.dbnet"
 
   minio:
-    image: ${MINIO_IMAGE:?Set MINIO_IMAGE to a pinned image or digest}
+    image: ${SILO_IMAGE:-docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z}
     restart: unless-stopped
     logging: *default-logging
     command: server /data --console-address ":9001"
     volumes:
       - miniodata_kaxafirme:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD", "silo", "healthcheck", "ready"]
       interval: 5s
       timeout: 5s
       retries: 20
