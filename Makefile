@@ -80,7 +80,7 @@ help:
 	@echo "  build-dev    - Build images using dev.dockerfile"
 	@echo "  check-minio-installer - Validate MinIO installer and UI"
 	@echo "  run-local    - Run services with exposed local ports"
-	@echo "  run-infra    - Run PostgreSQL, Redis and MinIO"
+	@echo "  run-infra    - Run PostgreSQL, Redis and Silo"
 	@echo "  run-service  - Run frontend and backend services"
 	@echo "  run-deploy   - Run deploy compose group"
 	@echo "  run-all      - Run all compose groups"

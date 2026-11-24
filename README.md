@@ -1,6 +1,6 @@
 # kaxafirme-deploy
 
-Plataforma de backup e restore para stacks Docker, bancos de dados e snapshots de servidores. O projeto combina uma API NestJS, frontend React/Vite, PostgreSQL, Redis/BullMQ e armazenamento S3/MinIO.
+Plataforma de backup e restore para stacks Docker, bancos de dados e snapshots de servidores. O projeto combina uma API NestJS, frontend React/Vite, PostgreSQL, Redis/BullMQ e armazenamento S3 com PGSTY Silo.
 
 ## Estrutura
 
@@ -26,7 +26,7 @@ cp .env.example .env
 
 Gere um valor diferente para cada segredo com `openssl rand -hex 32`. Para `MINIO_ACCESS_KEY`, use no máximo 20 caracteres (por exemplo, `openssl rand -hex 10`). Preencha pelo menos `JWT_SECRET`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `BACKUP_AGENT_TOKEN`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `CENTRIFUGO_API_KEY` e `CENTRIFUGO_TOKEN_HMAC_SECRET`. `ENCRYPTION_KEY` deve ter 64 caracteres hexadecimais. O Compose falha cedo se um segredo obrigatório estiver vazio; os valores de exemplo não são credenciais válidas. Numa instalação existente, preserve a `ENCRYPTION_KEY` atual: trocá-la sem migrar os dados torna ilegíveis as credenciais já guardadas.
 
-Antes de atualizar uma instalação existente, mantenha no `.env` os valores que os serviços já usam para PostgreSQL, Redis e MinIO. Não substitua esse arquivo pelo exemplo nem gere novas credenciais para esses serviços sem fazer uma rotação coordenada; credenciais diferentes podem impedir a aplicação de acessar os dados persistidos.
+Antes de atualizar uma instalação existente, mantenha no `.env` as credenciais em uso pelo PostgreSQL, pelo Redis e pelo armazenamento S3. Para trocar o MinIO local pelo Silo, siga o [procedimento de migração do volume](docs/minio-deployment.md#migrar-o-armazenamento-docker-para-silo).
 
 Variáveis importantes do backend:
 
@@ -52,7 +52,7 @@ Serviços principais:
 
 - Frontend: `http://localhost:8080`
 - API: `http://127.0.0.1:3000/api`
-- MinIO console: `http://localhost:9001`
+- Silo: API S3 na porta interna `9000` e consola na porta interna `9001`.
 
 O restore por URL aceita ficheiros HTTP/HTTPS em endereços públicos, segue até cinco redirecionamentos e bloqueia endereços privados/reservados. Para um host interno conhecido, adicione apenas o nome exato a `BACKUP_RESTORE_ALLOWED_HOSTS` (lista separada por vírgulas). As impressões de URL nos logs omitem query strings.
 
