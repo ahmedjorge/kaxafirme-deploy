@@ -1,3 +1,10 @@
 include:
-  - docker-compose.assets.build.yml
-  - docker-compose.deploy.yml
+  - path:
+      - docker-compose.services.yml
+      - docker-compose.infra.yml
+      - docker-compose.assets.build.yml
+
+networks:
+  domains:
+  wnet: { external: true }
+  dbnet: { external: true }

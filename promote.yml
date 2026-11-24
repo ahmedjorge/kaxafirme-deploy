@@ -27,7 +27,6 @@ secrets:
 
 compose_files:
   - docker-compose.yml
-  - docker-compose.assets.build.yml
 
 dev:
   dockerfile: dev.dockerfile

@@ -1,11 +1,11 @@
 include:
-  - docker-compose.services.yml
-  - docker-compose.infra.yml
+  - path:
+      - docker-compose.services.yml
+      - docker-compose.infra.yml
 
 networks:
   domains:
   wnet: { external: true }
   dbnet: { external: true }
-
 
 #docker-compose.deploy.yml
