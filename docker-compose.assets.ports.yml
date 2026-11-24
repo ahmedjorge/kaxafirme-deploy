@@ -1,10 +1,10 @@
 include:
   - docker-compose.infra.yml
 
-#services:
-#  frontend:
-#    ports:
-#      - "${WEB_PORT:-3100}:80"
+services:
+  frontend:
+    ports:
+      - "${WEB_PORT:-3100}:80"
 #
 #  backend:
 #    ports:
