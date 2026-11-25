@@ -23,7 +23,7 @@ services:
         - action: rebuild
           path: ./services/app/package.json
         - action: rebuild
-          path: ./services/app/pnpm-lock.yaml
+          path: ./services/app/package-lock.json
         - action: rebuild
           path: ./services/app/dev.dockerfile
     dns:
