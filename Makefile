@@ -11,7 +11,7 @@ build-dev:
 check-minio-installer:
 	@bash -n services/app/public/install-minio.sh
 	@! grep -q -- '--retry-all-errors' services/app/public/install-minio.sh
-	@cd services/app && pnpm exec eslint src/components/MinioInstallDialog.tsx src/pages/Storage.tsx
+	@cd services/app && npm exec -- eslint src/components/MinioInstallDialog.tsx src/pages/Storage.tsx
 	@echo "MinIO installer and UI checks passed"
 
 run-dev: dev

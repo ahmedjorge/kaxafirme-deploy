@@ -4,6 +4,9 @@ services:
     build:
       context: ./services/server
       dockerfile: ${DOCKERFILE:-Dockerfile}
+      network: host
+      entitlements:
+        - network.host
 
   backup-agent:
     build:
@@ -14,6 +17,9 @@ services:
     build:
       context: ./services/app
       dockerfile: ${DOCKERFILE:-Dockerfile}
+      network: host
+      entitlements:
+        - network.host
       args:
         BUILD_MODE: ${BUILD_MODE:-production}
         VITE_DATA_MODE: ${VITE_DATA_MODE:-api}
