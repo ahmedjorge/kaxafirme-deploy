@@ -1,13 +1,14 @@
 services:
-  backup-agent:
-    build:
-      context: ./services/backup-agent
-      dockerfile: Dockerfile
 
   backend:
     build:
       context: ./services/server
       dockerfile: ${DOCKERFILE:-Dockerfile}
+
+  backup-agent:
+    build:
+      context: ./services/backup-agent
+      dockerfile: Dockerfile
 
   frontend:
     build:

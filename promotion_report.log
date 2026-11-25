@@ -1,7 +1,9 @@
-Promotion Report - Wed May 20 12:31:48 PM GMT 2026
+Promotion Report - Wed Aug 26 11:12:40 AM GMT 2026
 -------------------------------------------
-[SUCCESS] backend: brainsoftstp/private:kaxafirme-backend-test-v1.0.0 -> brainsoftstp/private:kaxafirme-backend-prod-v1.0.0
-[SUCCESS] backend (latest): brainsoftstp/private:kaxafirme-backend-test-latest -> brainsoftstp/private:kaxafirme-backend-prod-latest
-[SUCCESS] frontend: brainsoftstp/private:kaxafirme-frontend-test-v1.0.0 -> brainsoftstp/private:kaxafirme-frontend-prod-v1.0.0
-[SUCCESS] frontend (latest): brainsoftstp/private:kaxafirme-frontend-test-latest -> brainsoftstp/private:kaxafirme-frontend-prod-latest
+[SUCCESS] backend: ditei/private:kaxafirme-backend-test-v1.0.10 -> ditei/private:kaxafirme-backend-prod-v1.0.10
+[SUCCESS] backend (latest): ditei/private:kaxafirme-backend-test-latest -> ditei/private:kaxafirme-backend-prod-latest
+[SUCCESS] backup-agent: ditei/private:kaxafirme-backup-agent-test-v1.0.10 -> ditei/private:kaxafirme-backup-agent-prod-v1.0.10
+[SUCCESS] backup-agent (latest): ditei/private:kaxafirme-backup-agent-test-latest -> ditei/private:kaxafirme-backup-agent-prod-latest
+[SUCCESS] frontend: ditei/private:kaxafirme-frontend-test-v1.0.10 -> ditei/private:kaxafirme-frontend-prod-v1.0.10
+[SUCCESS] frontend (latest): ditei/private:kaxafirme-frontend-test-latest -> ditei/private:kaxafirme-frontend-prod-latest
 -------------------------------------------

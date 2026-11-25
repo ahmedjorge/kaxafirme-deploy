@@ -1,0 +1,15 @@
+Nesse momento, tenho dois servidores viculados no meu kaxafirme.
+#A - Servidor "Local"
+#B - Servidor "BrainsoftSTP"
+
+Problema: A funcionalidade de duplicar stacke não tem funcionado como esperado.
+Objetivo: Clonar a stack "stp24-dev" do Servidor B para servidor A
+Estrategia e Metodologia: 
+#1 - Clonar usando a funcionalidade duplicar do caixa firme
+#2 - Enquanto clonas a stack, deves monitorar cada etapa do processo, cada rota, cada resposta cada falha, cada sucesso
+#3 - A medida que for detentado as falhas no processo deves corrigir e continuar apartir dai
+#4 - O Travalho só estara completo quando a stack estiver disponivel no servidor A com todos os volumes com os respectivos dados e todos os container a rodar as as suas envs
+
+Informação Auxiliar:
+#1 - A stack stp24-dev foi deployado com portainer atravez do GIT, talves deve incluir isso no processo de clonagem para identificar se a stack foi deployido com portianer para tentar recuperar os sources ou ou ainda se foi atravez do git para identificar o repositorio e recoperar o mesmo repositorio no destino
+#2 - Outro ponto é que atualmente esta esta tentando adivinhar os valores de envs lendo cada container da stack... a melhor estrategia seria identificar como foi feito o deploy (portainer, repositorio git, pasta normal) e recuperar os compose.yml utilizado e os valores de envs enviados...
