@@ -125,3 +125,19 @@ independente de alguém estar a olhar para a tela: é necessária para estados e
 | Preparação antecipada | Entrar ou passar no menu podia pedir todos os servidores acessíveis | Mantida, com pedidos explícitos e a mesma expiração de cinco minutos |
 | Inventário em fundo | Podia preparar tipos de dados sem novos pedidos do utilizador | Só os tipos e servidores consultados nos últimos cinco minutos |
 | Envio de gráficos | Fluxo geral de todos os containers do servidor | Apenas os containers pedidos por aquela ligação; saúde não se repete em cada pacote |
+
+## Processos do host
+
+O agente inclui a consulta `/agent processes`, acessível apenas por `docker exec`
+e pelo socket Unix privado. Lê os PIDs em `/host/proc` e mantém uma amostra
+partilhada durante dez segundos, recolhida apenas quando pedida. O backend
+partilha também pedidos simultâneos. A CPU usa diferenças entre amostras e pode
+ultrapassar 100% quando um processo ocupa vários núcleos; a primeira amostra tem
+CPU zero. A memória usa RSS, pelo que somar processos pode contar páginas
+partilhadas mais de uma vez. As ações de sinalização continuam por SSH.
+
+Novas instalações recebem o label `io.kaxafirme.agent.processes=1`. Um agente v1
+anterior sem este label continua a servir métricas e usa o fallback `ps` para
+processos. Atualizar apenas o backend não substitui contentores partilhados já
+instalados: é necessário atualizar/recriar esse agente numa janela acordada entre
+as instalações ligadas. Não adicione o label manualmente a um executável antigo.
