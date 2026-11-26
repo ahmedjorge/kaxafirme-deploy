@@ -53,6 +53,7 @@ dev:
         - ./services/server/src:/opt/app/src
         - ./services/server/prisma:/opt/app/prisma
         - ./services/server/bin:/opt/app/bin
+        - ./services/server/agent:/opt/app/agent
         - ./services/server/nest-cli.json:/opt/app/nest-cli.json
         - ./services/server/tsconfig.json:/opt/app/tsconfig.json
         - ./services/server/tsconfig.build.json:/opt/app/tsconfig.build.json
