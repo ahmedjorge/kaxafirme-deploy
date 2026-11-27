@@ -1,4 +1,4 @@
-.PHONY: build build-dev check-minio-installer run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
+.PHONY: build build-dev check-minio-installer check-i18n run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
 
 .DEFAULT_GOAL := run
 
@@ -13,6 +13,9 @@ check-minio-installer:
 	@! grep -q -- '--retry-all-errors' services/app/public/install-minio.sh
 	@cd services/app && npm exec -- eslint src/components/MinioInstallDialog.tsx src/pages/Storage.tsx
 	@echo "MinIO installer and UI checks passed"
+
+check-i18n:
+	@cd services/app && npm run i18n:check
 
 run-dev: dev
 
@@ -79,6 +82,7 @@ help:
 	@echo "  run-dev      - Alias for dev"
 	@echo "  build-dev    - Build images using dev.dockerfile"
 	@echo "  check-minio-installer - Validate MinIO installer and UI"
+	@echo "  check-i18n   - Require bilingual text for changed frontend and API source"
 	@echo "  run-local    - Run services with exposed local ports"
 	@echo "  run-infra    - Run PostgreSQL, Redis and Silo"
 	@echo "  run-service  - Run frontend and backend services"
