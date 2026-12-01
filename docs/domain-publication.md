@@ -54,6 +54,11 @@ aparece apenas quando há publicação concluída e lista todos os domínios e e
 A remoção desativa e elimina o site; os certificados ficam disponíveis para gestão
 no Nginx UI/Bindnet, sem revogação implícita.
 
+Uma publicação concluída ou falhada pode ser editada sem criar um segundo registo.
+O nome da configuração e o container permanecem fixos; domínios, upstream, SSL,
+redirecionamento HTTPS e opções Nginx podem ser atualizados. A configuração anterior
+é reposta se a atualização falhar. Publicações em curso não podem ser editadas.
+
 ## API KaxaFirme
 
 - GET `/edge-integrations`; POST `/edge-integrations/:serverId`
@@ -62,6 +67,7 @@ no Nginx UI/Bindnet, sem revogação implícita.
 - GET `/resources/containers/:serverId/:container/publication-target`
 - GET `/domain-publications/:serverId?container=...`
 - POST `/domain-publications/:serverId/:container`
+- PATCH `/domain-publications/:id`
 - POST `/domain-publications/retry/:id`; DELETE `/domain-publications/:id`
 
 Leitura exige `servers.view`, publicação exige `servers.manage` e configuração
