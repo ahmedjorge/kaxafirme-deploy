@@ -48,3 +48,34 @@ O job instantâneo mantém os metadados necessários ao restauro. Dumps de bases
 A lista usa uma descoberta atualizada em todos os servidores e ambientes acessíveis ao utilizador. A classificação determina as origens compatíveis. As origens do mesmo servidor e ambiente do destino aparecem primeiro; seguem-se as restantes, sem restringir a escolha ao ambiente de trabalho atual.
 
 Containers parados aparecem desativados, com indicação de que precisam de ser iniciados. O próprio container de destino fica excluído. Falhas de descoberta ou classificação identificam os servidores afetados, e **Atualizar origens** permite repetir a consulta.
+
+
+## Download e restauro de dados
+
+Em **Descarregar dados → Backup (dump)**, a opção **Várias bases de dados** permite selecionar e filtrar bases. Cada base gera um ficheiro independente com as mesmas opções de conteúdo, gzip e, em PostgreSQL, formato personalizado. O navegador pode pedir autorização para vários downloads. Se uma exportação falhar, só as bases pendentes continuam selecionadas.
+
+**Incluir utilizadores e permissões** guarda também contas:
+
+- PostgreSQL: pacote `.tar`/`.tar.gz` com `manifest.json`, `dump.sql` ou `dump.dump`, `users.sql` e `grants.sql`. Os roles são globais ao cluster, incluindo hashes de credenciais, memberships e atributos. Owners e privilégios dos objetos permanecem no dump. Contas já existentes são mantidas e os seus atributos podem ser atualizados.
+- MySQL/MariaDB: o mesmo pacote usa `SHOW CREATE USER` para contas e `SHOW GRANTS` para privilégios. No restauro, cria as contas antes dos dados e aplica os grants depois. Inclui contas de todo o servidor, exceto contas internas do motor; no modo de todas as bases, os schemas de sistema ficam fora do dump de dados.
+- MongoDB: um dump de uma base usa `--dumpDbUsersAndRoles`; um arquivo de toda a instância já inclui contas. A seleção de coleções exporta apenas dados, sem esta opção.
+
+Os pacotes contêm credenciais e exigem privilégios suficientes na origem. As contas dos motores SQL pertencem ao servidor, mesmo quando se descarrega apenas uma base. A opção não se aplica a CSV/JSON.
+
+Em **Restaurar container → Ficheiro descarregado**, carregue um dos seguintes formatos:
+
+| Ficheiro | Restauro |
+| --- | --- |
+| `.sql` / `.sql.gz` | `psql` ou cliente MySQL/MariaDB; o SQL pode mudar de base e aplicar contas incluídas no próprio script |
+| `.dump` / `.dump.gz` | `pg_restore`, para uma base existente indicada no formulário |
+| `.archive` / `.archive.gz` | `mongorestore`; para utilizadores de uma base, indique o nome original e ative o restauro de contas |
+| `.tar` / `.tar.gz` | Lê o manifesto, valida o motor e aplica opcionalmente as contas; usa a base do manifesto se não indicar outra |
+| `.csv` / `.json` | Acrescenta linhas à tabela/coleção indicada; em PostgreSQL/MySQL, base, tabela e colunas devem existir |
+
+Para substituir objetos de um dump personalizado, ative **Apagar objetos existentes antes do restauro**. Um SQL simples executa os DROP que o próprio ficheiro contém. Ao omitir as contas de um pacote SQL, os roles referenciados por owners/grants devem já existir. Arquivos completos MongoDB podem aplicar contas automaticamente.
+
+Nos motores SQL, CSV usa cabeçalhos e distingue `NULL` (campo vazio sem aspas) de texto vazio (`""`). Exportações MySQL antigas podiam perder essa distinção. JSON usa um array de objetos; o PostgreSQL converte os valores para os tipos das colunas, incluindo arrays e JSONB. Tabelas com colunas calculadas exigem retirar essas colunas do ficheiro antes da importação. CSV/JSON não repõe automaticamente sequências; ajuste-as quando importar identificadores explícitos.
+
+O endpoint `POST /api/database-export/restore` recebe `multipart/form-data` (`file`, `serverId`, `containerName`, `spec` JSON), exige permissões de gestão de backups e servidores e valida o acesso ao servidor. O upload é guardado em disco, com o limite `BACKUP_RESTORE_UPLOAD_MAX_BYTES`, e é removido no fim. O restauro corre durante o pedido HTTP; o diálogo fica aberto até terminar. A extração de pacotes só aceita os ficheiros regulares conhecidos e recusa caminhos externos, links, entradas repetidas e conteúdo acima do limite. Requer Python 3.12 ou superior para importar CSV preservando campos vazios.
+
+Validação de integração em containers descartáveis: `RUN_DATABASE_ROUNDTRIP=1 node --import tsx --test src/modules/jobs/services/database-roundtrip.integration.spec.ts` dentro de `services/server`.

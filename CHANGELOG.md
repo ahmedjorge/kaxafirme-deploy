@@ -3,7 +3,8 @@
 ## Unreleased
 ### Chat e9bc8f79-f600-480b-ba05-f0e47e6799b9 (2026-12-02)
 
-_(reserved — no entries yet)_
+- Download de dumps permite selecionar várias bases de dados e descarregar um ficheiro por base, com opções partilhadas e repetição apenas das exportações pendentes em caso de erro.
+- Exportação opcional de utilizadores/permissões em pacotes SQL ou arquivos MongoDB e restauro por upload de SQL, pg_dump personalizado, arquivos nativos, pacotes TAR e CSV/JSON, com traduções pt-PT/en-US e validação de integração.
 
 
 ### Chat 0b5842ff-0324-48ff-b8df-9c7873a6a984 (2026-12-02)
