@@ -3,6 +3,9 @@
 ## Unreleased
 ### Chat 0b5842ff-0324-48ff-b8df-9c7873a6a984 (2026-12-02)
 
+- Backup instantâneo e configuração de recursos selecionados reutilizam os formulários de regras e planos, com modalidade e opções por alvo, confirmação antes da execução e suporte a recursos independentes.
+- Painel de operações mantém-se abaixo dos diálogos para permitir configurar novos backups enquanto existem jobs em execução.
+
 - Backend de backup instantâneo com regras configuráveis sem targets/agendas permanentes, preservação de modalidades e destinos, e restauro de dumps únicos entre servidores.
 
 - Restauro ao vivo com descoberta atualizada em todos os servidores e ambientes, prioridade ao contexto do destino e indicação de origens paradas ou servidores indisponíveis.
