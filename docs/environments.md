@@ -42,3 +42,13 @@ A conta da ligação precisa de permissão para criar bases de dados. O teste pa
 Na validação desta alteração, os 392 testes normais do backend passaram (o teste PostgreSQL condicionado é executado separadamente), assim como os 9 testes de integração dos ambientes. O percurso de criação de subambiente, associação de servidor, seleção rápida, visão global de recursos e migração de stack foi também verificado num navegador com respostas de API de teste. O build, a verificação TypeScript e o controlo de traduções passaram.
 
 A execução final da suite completa do frontend passou 157 de 162 testes. As cinco falhas anteriores à funcionalidade foram reproduzidas no commit `455f999`: três em `ContainerRestoreDialog.test.tsx` e duas em `resources/list-kit.render.test.tsx`. O teste de `resources/ClassifyDialog.test.tsx` também apresentou uma falha intermitente na versão anterior. Os testes dos formulários alterados e da árvore de ambientes passam.
+
+## Cores e identificação no cabeçalho
+
+Cada ambiente tem uma cor hexadecimal (`#RRGGBB`). O ambiente atual aparece destacado no cabeçalho, onde também pode ser alterado rapidamente. A mesma cor identifica o ambiente no seletor da barra lateral, nas definições e nas listas de recursos.
+
+Ao criar um ambiente, o formulário sugere uma cor viva. **Gerar outra cor** pede uma nova sugestão; o seletor de cor permite uma escolha manual. As sugestões comparam centenas de candidatos saturados em OKLab e escolhem o que maximiza a distância ao ambiente existente mais próximo. A grelha de candidatos roda aleatoriamente em cada sugestão. Com muitos ambientes, cores próximas podem ser inevitáveis; o nome do ambiente continua sempre visível.
+
+`GET /api/environments/suggested-color` exige `settings.manage` e devolve `{ color }`. A criação/edição aceita `color` opcional; uma criação sem cor gera-a no backend dentro da transação de ambientes, enquanto uma edição sem cor preserva a anterior. Valores fora do formato hexadecimal são rejeitados.
+
+A migração `20261204140000_environment_colors` adiciona o campo e atribui cores aos ambientes existentes, preservando o verde de Geral. Aplique-a antes de iniciar o backend atualizado.
