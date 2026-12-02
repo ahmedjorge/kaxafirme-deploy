@@ -1,0 +1,44 @@
+# Ambientes de trabalho
+
+Em **Definições → Ambientes**, crie ambientes na raiz ou como filhos de outro ambiente. Ao editar, pode alterar o nome, o ambiente principal e os servidores vinculados. Um servidor pode estar em vários ambientes. Os filhos têm vínculos próprios: não herdam automaticamente os servidores do pai.
+
+O seletor no canto inferior esquerdo guarda o ambiente de trabalho neste navegador. As páginas de stacks e servidores apresentam o ambiente selecionado. A página **Recursos** mantém a visão global de todos os servidores e stacks a que o utilizador tem acesso, com uma coluna que identifica o ambiente de cada stack.
+
+Cada stack em gestão tem exatamente um ambiente. Nos formulários de criação, importação e duplicação, escolha o ambiente e um dos seus servidores. A opção **Migrar stack de ambiente**, disponível nas ações da stack e na lista global de recursos, muda apenas a associação: o servidor, os containers e os dados permanecem no lugar. O servidor tem de estar vinculado ao destino.
+
+Um ambiente só pode ser eliminado quando não tiver stacks nem subambientes. Para desvincular um servidor, migre primeiro as stacks desse servidor para outro ambiente. Não é possível mover um ambiente para dentro de si próprio ou de um dos seus descendentes.
+
+## Dados existentes e instalação
+
+A migração `20261202113000_environments` cria o ambiente inicial **Geral**, vincula os servidores existentes e atribui-lhe todas as stacks existentes. Novos servidores também são vinculados a Geral. Este ambiente permanece na raiz e não pode ser eliminado.
+
+Aplique as migrações com `npm run prisma:deploy` em `services/server` antes de iniciar a versão nova do backend. Regere o cliente Prisma com `npm run prisma:generate`. O fluxo de arranque do container de produção já executa as migrações. Não substitua esta migração por `prisma db push`: há dados iniciais e um trigger de associação de servidores que fazem parte da migração SQL.
+
+Os ambientes organizam o trabalho; as permissões existentes de utilizador, proprietário e grupo continuam a controlar o acesso. A lista de recursos e a API de stacks continuam globais dentro dessas permissões. `environmentId` acompanha as stacks nas respostas da API e nas atualizações em tempo real.
+
+## API
+
+- `GET /api/environments`: árvore representada por uma lista com `parentId`, `serverIds` e `stackCount`.
+- `POST /api/environments`: criar com `{ name, parentId?, serverIds }`.
+- `PATCH /api/environments/:id`: editar nome, pai e vínculos de servidores.
+- `DELETE /api/environments/:id`: eliminar um ambiente vazio.
+- `PATCH /api/stacks/:id/environment`: migrar com `{ environmentId }`.
+
+A gestão de ambientes exige `settings.manage`. A migração de stacks exige `stacks.manage`, acesso à stack e ao servidor. As alterações à árvore, aos vínculos e às atribuições de stacks usam uma transação com lock PostgreSQL partilhado entre instâncias do backend.
+
+## Verificação
+
+Execute `make check-i18n`, o build do frontend e do backend e os testes de ambos os serviços.
+
+O teste de integração com PostgreSQL cria e elimina uma base de dados temporária. Nunca limpa tabelas da base indicada na ligação:
+
+```sh
+cd services/server
+ENVIRONMENT_TEST_ADMIN_URL='postgresql://USER:PASSWORD@HOST:5432/postgres' npm run test:environments
+```
+
+A conta da ligação precisa de permissão para criar bases de dados. O teste parte do schema anterior à funcionalidade, insere uma stack antiga e aplica a migração real antes de verificar a preservação dos dados, a árvore, os servidores partilhados, as permissões e a migração de stacks.
+
+Na validação desta alteração, os 392 testes normais do backend passaram (o teste PostgreSQL condicionado é executado separadamente), assim como os 9 testes de integração dos ambientes. O percurso de criação de subambiente, associação de servidor, seleção rápida, visão global de recursos e migração de stack foi também verificado num navegador com respostas de API de teste. O build, a verificação TypeScript e o controlo de traduções passaram.
+
+A execução final da suite completa do frontend passou 157 de 162 testes. As cinco falhas anteriores à funcionalidade foram reproduzidas no commit `455f999`: três em `ContainerRestoreDialog.test.tsx` e duas em `resources/list-kit.render.test.tsx`. O teste de `resources/ClassifyDialog.test.tsx` também apresentou uma falha intermitente na versão anterior. Os testes dos formulários alterados e da árvore de ambientes passam.
