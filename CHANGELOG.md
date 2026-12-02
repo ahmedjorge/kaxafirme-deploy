@@ -3,6 +3,8 @@
 ## Unreleased
 ### Chat 0b5842ff-0324-48ff-b8df-9c7873a6a984 (2026-12-02)
 
+- Ambiente atual destacado no cabeçalho, com cores configuráveis e sugestões automáticas de cores vivas por distância visual; cores mantidas nos seletores e listas, com migração dos ambientes existentes.
+
 - Integradas na `main` todas as branches locais e remotas do projeto e dos submódulos, preservando as funcionalidades atuais nos conflitos.
 - Gestão de ambientes em árvore nas definições, com criação, edição, eliminação e associação de um servidor a vários ambientes.
 - Seletor rápido do ambiente de trabalho na barra lateral; listas de stacks e servidores por ambiente e vista global de recursos com identificação do ambiente.
