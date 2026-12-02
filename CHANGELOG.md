@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat e9bc8f79-f600-480b-ba05-f0e47e6799b9 (2026-12-02)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 0b5842ff-0324-48ff-b8df-9c7873a6a984 (2026-12-02)
 
 - Backup instantâneo e configuração de recursos selecionados reutilizam os formulários de regras e planos, com modalidade e opções por alvo, confirmação antes da execução e suporte a recursos independentes.
