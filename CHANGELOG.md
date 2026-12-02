@@ -3,6 +3,8 @@
 ## Unreleased
 ### Chat 0b5842ff-0324-48ff-b8df-9c7873a6a984 (2026-12-02)
 
+- Restauro ao vivo com descoberta atualizada em todos os servidores e ambientes, prioridade ao contexto do destino e indicação de origens paradas ou servidores indisponíveis.
+
 - Ambiente atual destacado no cabeçalho, com cores configuráveis e sugestões automáticas de cores vivas por distância visual; cores mantidas nos seletores e listas, com migração dos ambientes existentes.
 
 - Integradas na `main` todas as branches locais e remotas do projeto e dos submódulos, preservando as funcionalidades atuais nos conflitos.
