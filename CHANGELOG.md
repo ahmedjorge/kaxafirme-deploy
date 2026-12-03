@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 5a4a621c-437c-46b2-9f01-e95f3c0cc400 (2026-12-03)
+
+_(reserved — no entries yet)_
+
+
 ### Chat e9bc8f79-f600-480b-ba05-f0e47e6799b9 (2026-12-02)
 
 - Download de dumps permite selecionar várias bases de dados e descarregar um ficheiro por base, com opções partilhadas e repetição apenas das exportações pendentes em caso de erro.
