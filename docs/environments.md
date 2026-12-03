@@ -2,9 +2,9 @@
 
 Em **Definições → Ambientes**, crie ambientes na raiz ou como filhos de outro ambiente. Ao editar, pode alterar o nome, o ambiente principal e os servidores vinculados. Um servidor pode estar em vários ambientes. Os filhos têm vínculos próprios: não herdam automaticamente os servidores do pai.
 
-O seletor no canto inferior esquerdo guarda o ambiente de trabalho neste navegador. As páginas de stacks e servidores apresentam o ambiente selecionado. A página **Recursos** mantém a visão global de todos os servidores e stacks a que o utilizador tem acesso, com uma coluna que identifica o ambiente de cada stack.
+O seletor no canto inferior esquerdo guarda o ambiente de trabalho neste navegador. As páginas de stacks e servidores apresentam o ambiente selecionado. A página **Recursos** apresenta o inventário dos servidores vinculados ao ambiente selecionado e identifica o ambiente de cada stack numa coluna.
 
-Cada stack em gestão tem exatamente um ambiente. Nos formulários de criação, importação e duplicação, escolha o ambiente e um dos seus servidores. A opção **Migrar stack de ambiente**, disponível nas ações da stack e na lista global de recursos, muda apenas a associação: o servidor, os containers e os dados permanecem no lugar. O servidor tem de estar vinculado ao destino.
+Cada stack em gestão tem exatamente um ambiente. Nos formulários de criação, importação e duplicação, escolha o ambiente e um dos seus servidores. A opção **Migrar stack de ambiente**, disponível nas ações da stack e na lista de recursos, muda apenas a associação: o servidor, os containers e os dados permanecem no lugar. O servidor tem de estar vinculado ao destino.
 
 Um ambiente só pode ser eliminado quando não tiver stacks nem subambientes. Para desvincular um servidor, migre primeiro as stacks desse servidor para outro ambiente. Não é possível mover um ambiente para dentro de si próprio ou de um dos seus descendentes.
 
@@ -14,7 +14,7 @@ A migração `20261202113000_environments` cria o ambiente inicial **Geral**, vi
 
 Aplique as migrações com `npm run prisma:deploy` em `services/server` antes de iniciar a versão nova do backend. Regere o cliente Prisma com `npm run prisma:generate`. O fluxo de arranque do container de produção já executa as migrações. Não substitua esta migração por `prisma db push`: há dados iniciais e um trigger de associação de servidores que fazem parte da migração SQL.
 
-Os ambientes organizam o trabalho; as permissões existentes de utilizador, proprietário e grupo continuam a controlar o acesso. A lista de recursos e a API de stacks continuam globais dentro dessas permissões. `environmentId` acompanha as stacks nas respostas da API e nas atualizações em tempo real.
+Os ambientes organizam o trabalho; as permissões existentes de utilizador, proprietário e grupo continuam a controlar o acesso. As APIs de recursos e de stacks continuam disponíveis dentro dessas permissões. `environmentId` acompanha as stacks nas respostas da API e nas atualizações em tempo real.
 
 ## API
 
