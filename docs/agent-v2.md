@@ -78,6 +78,7 @@ Antes de injetar, o KaxaFirme verifica sempre o que já existe:
 | `GET /v2/clients` | sim | Instalações KaxaFirme que conhecem este servidor. |
 | `GET /v2/config/{ns}` · `GET/PUT/DELETE /v2/config/{ns}/{key}` | sim | Configuração partilhada com revisão (`If-Match`). |
 | `GET /v2/audit` | sim | Registo de auditoria. |
+| `/v2/cicd/...` | sim | CI/CD de stacks: pipelines, verificação, webhooks e execuções (ver [cicd.md](cicd.md)). |
 | `POST /v2/artifacts`, `POST /v2/docker/command`, `GET /v2/docker/usage`, `GET /v2/docker/volumes/{name}/size`, `POST /v2/docker/volumes/clone`, `POST /v2/restores/{kind}/{target}`, `GET /v2/system/memory`, `GET /v2/system/disk` | sim | Operações herdadas do backup-agent, com os mesmos contratos. |
 
 ## Fases

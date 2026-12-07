@@ -3,7 +3,9 @@
 ## Unreleased
 ### Chat 5599805a-6db8-4445-84e7-708f155a8de4 (2026-12-07)
 
-_(reserved — no entries yet)_
+- CI/CD de stacks executado pelo agente v2 do servidor (agente 2.5.0): o agente segue a branch Git (ou as imagens no registry) por verificação periódica, valida webhooks GitHub/GitLab/Gitea/Forgejo ou de qualquer CI com o segredo da stack e faz o redeploy num container auxiliar, mesmo sem o KaxaFirme aberto.
+- O backend materializa no servidor o mesmo script de "Git pull + puxar imagens" (verificado por SHA-256 pelo agente antes de cada execução), atualiza-o quando a stack muda e reencaminha os webhooks públicos (`POST /api/cicd/hooks/:stackId`) pelo túnel SSH.
+- Separador CI/CD nos detalhes da stack (ativar, pausar, intervalo de verificação, URL e segredo do webhook, deploy e verificação manuais, histórico com registo), em pt-PT e en-US; documentação em `docs/cicd.md`.
 
 
 ### Chat 5a4a621c-437c-46b2-9f01-e95f3c0cc400 (2026-12-03)
