@@ -60,6 +60,8 @@ services:
       BACKUP_WORK_ROOT: /var/lib/kaxafirme/worker
       SERVER_AGENT_ENABLED: ${SERVER_AGENT_ENABLED:-true}
       AGENT_V2_ENABLED: ${AGENT_V2_ENABLED:-true}
+      # Version of this KaxaFirme: the agents it installs refuse older KaxaFirmes.
+      KAXAFIRME_VERSION: ${KAXAFIRME_VERSION:-${VERSION:-}}
       CICD_PUBLIC_URL: ${CICD_PUBLIC_URL:-}
       ORIGIN_PREWARM_ENABLED: ${ORIGIN_PREWARM_ENABLED:-true}
       MONITORING_ENABLED: ${MONITORING_ENABLED:-true}
