@@ -141,6 +141,82 @@ Os contadores do modo Proteger contam linhas do log de erros do nginx: um pedido
 limitado e recusado ao mesmo tempo (o `error_page 503` da configuração por omissão é redirecionado
 internamente e passa pelo `deny`).
 
+## Zonas de acesso das portas (firewall do host)
+
+As zonas de acesso dos sites (nginx, página Domínios) só cobrem HTTP/HTTPS. As restantes portas TCP
+(SSH primeiro, depois qualquer porta à escuta escolhida na UI: bases de dados, MinIO, ...) têm as
+suas próprias zonas, aplicadas na firewall do servidor (pacote `agent/firewall`, API `/v2/firewall`,
+secção **Zonas de acesso das portas (firewall)** da página Domínios).
+
+- **Modelo**: por porta, os países permitidos (ISO alpha-2, as mesmas redes por país enviadas pelo
+  KaxaFirme a partir da base iptoasn); zona padrão com a mesma semântica dos sites (`nil` = CPLP,
+  `[]` = abertas), aplicada automaticamente às novas portas públicas só se a opção estiver ligada
+  (nunca às portas SSH). Portas publicadas pelo `kaxafirme-nginx` (80/443) são recusadas: usam as
+  zonas dos sites.
+- **Regras**: `ipset` (`kxf-c-<PAÍS>-4/6` hash:net, `kxf-allow-4/6`) e `iptables` em cadeias
+  próprias: `KXF-ZONES` saltada em primeiro lugar a partir de `INPUT` (portas do host) e
+  `KXF-ZONES-FWD` a partir de `DOCKER-USER` (portas publicadas pelo Docker, que nunca passam por
+  `INPUT`; a porta original é lida com `-m conntrack --ctorigdstport`), mais uma cadeia `KXF-P<porta>`
+  por porta. Aplicação atómica: conjuntos preenchidos num temporário e trocados (`ipset swap`),
+  `iptables-restore --noflush` por família (IPv4 e IPv6). O primeiro rule de `KXF-ZONES` leva o hash
+  do plano (`kxf:<hash>`) para detetar desvios.
+- **Quem aplica**: o agente continua sem privilégios. Um contentor auxiliar de vida curta
+  (`kaxafirme/helper:firewall-alpine-3.20`, criado na primeira utilização a partir de `alpine:3.20`
+  com `iptables`/`ipset`; `--network host --cap-drop ALL --cap-add NET_ADMIN --cap-add NET_RAW
+  --security-opt no-new-privileges`) é lançado pelo socket Docker. O vigilante Docker reconhece-o
+  (selfexec) e não gera alertas.
+- **Persistência**: no arranque do agente e a cada minuto o auxiliar lê as regras (`iptables-save -c`,
+  `ipset list`); se faltarem (reinício, Docker, alteração manual) ou não forem as do plano, são
+  reaplicadas (alerta `fw.drift`). Com as zonas desligadas nenhum auxiliar corre.
+
+### Segurança (não fechar a porta a ninguém)
+
+- Passam sempre: `ESTABLISHED,RELATED`, loopback, redes privadas (10/8, 172.16/12, 192.168/16,
+  100.64/10, 169.254/16, fc00::/7, fe80::/10), as exceções temporárias das zonas dos sites, os
+  endereços extra permanentes (administradores), o endereço da ligação do KaxaFirme (`$SSH_CLIENT`
+  de uma sessão SSH nova, 30 dias), os endereços com login SSH aceite nas últimas 24 h (log de
+  autenticação) e os pares SSH ligados há mais de 3 minutos (24 h).
+- Uma zona numa porta SSH que não deixe entrar a ligação atual do KaxaFirme (pelos países, rede
+  privada, exceção ou endereço extra — os "pins" não contam) é **recusada** (`lockout`).
+- **Interruptor de homem-morto**: qualquer alteração com uma porta SSH com zona arma primeiro um
+  contentor auxiliar destacado (`kaxafirme-helper-firewall-deadman-*`) que, ao fim de N minutos (1 a
+  30, por omissão 5), remove todas as regras do KaxaFirme — mesmo que o agente pare. Se o arranque
+  desse contentor falhar, nada é aplicado. O KaxaFirme confirma de imediato por uma **nova** ligação
+  SSH (`ssh ... docker exec kaxafirme-agent-v2 /agent firewall confirm <código>`); a confirmação
+  remove o contentor. Sem confirmação, o agente volta à última configuração confirmada (alerta
+  `fw.reverted`). O código só é devolvido ao KaxaFirme que aplicou; a UI mostra a contagem
+  decrescente e o botão **Confirmar agora**.
+- **Pré-visualização** (`POST /v2/firewall/preview`): as regras exatas IPv4/IPv6, os conjuntos e
+  quantas entradas têm, o veredicto de segurança e se vai ser pedida confirmação — sem aplicar nada.
+- **Remover todas as regras** (`DELETE /v2/firewall`, botão na UI): apaga os saltos, todas as cadeias
+  `KXF-*` e todos os conjuntos `kxf-*`; as escolhas ficam guardadas.
+
+### Monitorização
+
+- `fw.zone-blocked`: pacotes bloqueados por porta no último minuto, com as origens principais (o
+  KaxaFirme junta o país de cada IP e a contagem por país). Cada porta com zona tem um conjunto
+  `kxf-s<porta>` com contadores por origem (1 h).
+- `net.port-scan`: um endereço tentou 6 ou mais portas TCP diferentes do host em 10 minutos
+  (conjunto `kxf-scan`, só com as zonas ativas).
+- `net.new-port`: uma porta TCP passou a estar à escuta num endereço público (fonte `network`, não
+  precisa da firewall; a primeira amostra só cria a lista de portas conhecidas).
+- `fw.apply-failed`, `fw.reverted`, `fw.drift`; fonte **Firewall (zonas das portas)** no estado.
+
+### Primeira ativação recomendada (BrainsoftSTP)
+
+1. Publicar o agente novo e o KaxaFirme; abrir Domínios → Zonas de acesso das portas e confirmar que
+   a lista mostra 22 (sshd), 3154/3155 (MinIO), 9532, 40568, 49786.
+2. Em **Endereços extra permitidos** pôr os IPs atuais dos administradores.
+3. Selecionar só a porta 22, zona CPLP, prazo 5 min, **Pré-visualizar regras** e rever.
+4. **Aplicar na firewall** e confirmar que chega "confirmadas por uma nova ligação SSH"; abrir uma
+   sessão SSH nova de um administrador antes de fechar a atual.
+5. Acompanhar `fw.zone-blocked` alguns dias antes de zonar outras portas. Em caso de dúvida:
+   **Remover todas as regras**, ou num shell do host `docker exec kaxafirme-agent-v2 /agent firewall
+   remove`. Sem agente: `docker run --rm --network host --cap-add NET_ADMIN
+   kaxafirme/helper:firewall-alpine-3.20 sh -c 'for t in iptables ip6tables; do while $t -D INPUT -p
+   tcp -j KXF-ZONES; do :; done; while $t -D DOCKER-USER -p tcp -j KXF-ZONES-FWD; do :; done; done'`
+   (sem os saltos, as cadeias e conjuntos que sobram não filtram nada).
+
 ## Por fazer
 
 - Subir a `VERSION` do agente para que os servidores instalados atualizem.
