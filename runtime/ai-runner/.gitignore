@@ -1,0 +1,4 @@
+# Discovery directory of the KaxaFirme AI runner (runner.json with its URL and token,
+# written by the host runner and mounted read-only into the backend). Never committed.
+*
+!.gitignore

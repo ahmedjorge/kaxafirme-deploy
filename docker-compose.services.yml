@@ -113,6 +113,8 @@ services:
       - backup_work_data:/var/lib/kaxafirme/worker
       - backend_temp_data:/tmp
       - miniodata_kaxafirme:/var/lib/kaxafirme/minio:ro
+      # Host AI runner discovery (runner.json, written by `make ai-runner`), read-only.
+      - ./runtime/ai-runner:/var/lib/kaxafirme/ai-runner:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

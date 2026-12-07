@@ -1,4 +1,4 @@
-.PHONY: build build-dev check-minio-installer check-i18n run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
+.PHONY: build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
 
 .DEFAULT_GOAL := run
 
@@ -16,6 +16,23 @@ check-minio-installer:
 
 check-i18n:
 	@cd services/app && npm run i18n:check
+
+# Host AI runner for "Resolve with AI" (Codex / Claude Code CLIs of this machine): a
+# systemd --user service of the user signed in to the CLIs, bound to docker0 and
+# token-protected; it writes runner.json to runtime/ai-runner, which the backend mounts.
+AI_RUNNER := node services/server/ai-runner/kaxafirme-ai-runner.mjs
+
+ai-runner:
+	@$(AI_RUNNER) install --discovery-dir "$(CURDIR)/runtime/ai-runner"
+
+ai-runner-status:
+	@$(AI_RUNNER) status
+
+# Started with the stack; a host without node/systemd only loses the local AI agent.
+ai-runner-auto:
+	@$(AI_RUNNER) install --discovery-dir "$(CURDIR)/runtime/ai-runner" || echo "warning: the local AI runner was not started (make ai-runner)" >&2
+
+run dev run-service run-local run-all: ai-runner-auto
 
 run-dev: dev
 
@@ -83,6 +100,7 @@ help:
 	@echo "  build-dev    - Build images using dev.dockerfile"
 	@echo "  check-minio-installer - Validate MinIO installer and UI"
 	@echo "  check-i18n   - Require bilingual text for changed frontend and API source"
+	@echo "  ai-runner    - Install/start the host AI runner (codex/claude) used by Resolve with AI"
 	@echo "  run-local    - Run services with exposed local ports"
 	@echo "  run-infra    - Run PostgreSQL, Redis and Silo"
 	@echo "  run-service  - Run frontend and backend services"
