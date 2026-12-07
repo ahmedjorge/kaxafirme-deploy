@@ -1,74 +1,80 @@
 # Integrações e publicação de domínios
 
-Em **Definições → Integrações**, a lista reúne contas Git/Docker Hub, Portainer,
-Nginx UI e Bindnet. **Adicionar integração** abre o formulário; cada ligação pode
-ser testada e removida. Nginx UI e Bindnet permitem substituir credenciais sem
-revelar as anteriores. Os segredos são cifrados no banco.
+Em **Definições → Integrações**, a lista reúne contas Git/Docker Hub, Portainer e
+Bindnet. **Adicionar integração** abre o formulário; cada ligação pode ser testada
+e removida. Os segredos são cifrados no banco.
+
+A **integração Nginx UI foi descontinuada**. A publicação de serviços usa agora o
+motor de domínios do KaxaFirme: o nginx gerido de cada servidor (`kaxafirme-nginx`),
+controlado pelo agente v2 (a mesma API da página **Domínios**). A página de
+definições mostra um aviso com ligação para a página Domínios. As colunas
+`nginxUrl`/`nginxUsername`/`nginx*Encrypted` de `EdgeIntegration` ficam no banco,
+sem uso (nenhuma migração destrutiva); a API recusa guardar uma integração `nginx`.
 
 O **Ambiente da instalação** é uma definição explícita no banco, independente de
 NODE_ENV. O padrão é Produção. Selecione Desenvolvimento para habilitar Bindnet
-no servidor Docker `local`. O serviço Bindnet continua visível no formulário,
-com uma explicação quando não está disponível. Teste e Produção não oferecem
-Bindnet SSL. A integração Nginx UI está disponível para servidores locais e remotos.
-O Nginx configurado precisa conseguir resolver os aliases da `wnet` desse servidor;
-um Nginx local não resolve automaticamente a rede Docker de um servidor remoto.
-
-## Configuração
-
-- **Nginx UI**: URL da API, utilizador e senha. O KaxaFirme obtém a chave pública temporária, cifra as credenciais com RSA-PKCS1 e troca-as por uma sessão da API. A senha é guardada cifrada. Contas que exigem OTP precisam de autenticação interativa; o login automático apenas com utilizador/senha segue o mesmo contrato usado pelo Bindnet. A ligação é testada por consulta de sites.
-- **Bindnet**: URL e token emitido em **Bindnet → Integrações**. Cada token é mostrado
-  uma vez; podem existir vários tokens com revogação individual. Não use a chave Nginx no campo Bindnet.
-- Alterar a URL Nginx com publicações associadas exige primeiro remover essas
-  publicações, para não deixar sites órfãos na instância anterior.
+no servidor Docker `local`. As publicações já não usam o Bindnet SSL: o agente só
+emite certificados ACME (Let's Encrypt) ou autoassinados.
 
 ## Publicação
 
 Na listagem de containers em Recursos e nos detalhes da stack, **Publicar domínios**
-fica no menu de ações/contexto do serviço e está disponível para containers com porta TCP exposta e ligação à `wnet`.
-O backend confirma novamente os dados diretamente no Docker antes de publicar.
-Escolha nome da configuração, vários domínios, alias da wnet e porta de upstream.
+fica no menu de ações/contexto do serviço e está disponível para containers com porta
+TCP exposta e ligação à `wnet`. Requer um servidor remoto com o agente v2 e o nginx
+gerido instalado. O backend confirma novamente o alias e a porta no Docker.
 
-| Modo | Emissor/gestor |
-| --- | --- |
-| Sem SSL | Nginx UI publica HTTP |
-| Let's Encrypt | Nginx UI emite por ACME HTTP-01 e mantém renovação automática |
-| Bindnet SSL | CA Bindnet emite; KaxaFirme importa o material no Nginx UI |
-| Autoassinado | O próprio Nginx UI gera e regista o certificado |
+1. **Domínios permitidos**: um ou mais nomes públicos (validados). Só esses nomes
+   chegam ao serviço (`server_name`). **Verificar DNS** mostra, por domínio, se aponta
+   para este servidor, para outro, ou se não tem registo (comparado com os endereços
+   do servidor e os endereços públicos das definições de certificados). Um domínio
+   já servido por outro site do nginx, ou por outra publicação, é recusado.
+2. **Segurança**: Sem SSL, Let's Encrypt (ACME HTTP-01, renovação automática pelo
+   agente) ou Autoassinado; HTTPS pode redirecionar HTTP com 308.
+3. **Zonas de acesso**: por omissão o site novo recebe as zonas por omissão do
+   servidor (por exemplo a CPLP, definidas na página Domínios). Pode abrir a todos os
+   países ou escolher países/zonas globais. Numa edição, "Manter as zonas atuais"
+   não lhes toca.
 
-HTTPS permite obrigar redirecionamento HTTP 308. A rota ACME no servidor HTTP
-continua disponível mesmo com redirecionamento. Let's Encrypt requer DNS público,
-porta 80 alcançável e conta ACME configurada no Nginx UI. O certificado autoassinado
-não se torna confiável automaticamente nos clientes; Bindnet depende da confiança
-na sua CA local. A renovação/reemissão de certificados Bindnet é gerida no Bindnet.
+O site é o ficheiro `sites-available/<nome>` com a primeira linha
+`# kaxafirme-publication:<id>`. O proxy usa `resolver 127.0.0.11` e uma variável
+(`$upstream_<alias>_<porta>`, o padrão da reparação): um container parado só faz
+este site responder 502; o nginx continua a arrancar e a recarregar. O servidor da
+porta 80 inclui `snippets/acme.conf`.
 
-Todos os proxies usam variável `$upstream_frontend`, resolvedor Docker
-`127.0.0.11 valid=10s ipv6=off` e timeout de 5s. A indisponibilidade do upstream
-não provoca resolução DNS durante a leitura global das configurações. Há suporte
-para WebSocket, cabeçalhos de proxy, limites de corpo e timeouts de ligação.
+Passos (assíncronos, com progresso nas operações): verificar o nginx; escrever o site
+(o agente testa com `nginx -t` e repõe a versão anterior se falhar); ativar; para
+Let's Encrypt, emitir o certificado depois de o site responder na porta 80 e
+reescrever com o servidor HTTPS. Um certificado válido (mais de 14 dias) que já
+cubra todos os domínios é reutilizado e importado para renovação automática. Se algo
+falhar, o site volta ao estado anterior (ou é removido, se era novo) e a publicação
+fica falhada, com a causa e a saída do nginx; pode ser retomada. Sites externos com o
+mesmo nome nunca são sobrescritos.
 
-A publicação é assíncrona e tem estado persistido. Falhas mostram a causa e permitem
-retomar. A operação tenta repor a configuração anterior em caso de erro. Nomes/sites
-externos não são sobrescritos. Publicações interrompidas há mais de 15 minutos
-passam a falhadas ao serem consultadas e podem ser retomadas. O badge de domínios
-aparece apenas quando há publicação concluída e lista todos os domínios e esquemas.
-A remoção desativa e elimina o site; os certificados ficam disponíveis para gestão
-no Nginx UI/Bindnet, sem revogação implícita.
+Editar uma publicação reescreve o site com os novos domínios e emite o certificado
+para os novos nomes; as zonas existentes do site mantêm-se. Remover desativa e apaga
+o site; os certificados ficam na página Domínios.
 
-Uma publicação concluída ou falhada pode ser editada sem criar um segundo registo.
-O nome da configuração e o container permanecem fixos; domínios, upstream, SSL,
-redirecionamento HTTPS e opções Nginx podem ser atualizados. A configuração anterior
-é reposta se a atualização falhar. Publicações em curso não podem ser editadas.
+### Publicações anteriores (Nginx UI)
+
+Quando o Nginx UI usava o mesmo `/etc/nginx` do nginx gerido (volume `nginx-etc`), os
+sites das publicações estão em `sites-available/<nome>` com a mesma linha de
+identificação, por isso continuam visíveis, editáveis e removíveis. Os certificados emitidos pelo Nginx UI são reutilizados e
+importados quando a publicação é editada. Na aba Domínios da stack, os sites proxy do
+nginx sem publicação cujo destino é um alias/porta de um container da stack aparecem
+em "Sites existentes"; **Associar** cria a publicação e só acrescenta a linha de
+identificação ao ficheiro.
 
 ## API KaxaFirme
 
-- GET `/edge-integrations`; POST `/edge-integrations/:serverId`
+- GET `/edge-integrations`; POST `/edge-integrations/:serverId` (só Bindnet)
 - POST `/edge-integrations/:serverId/:type/test`; DELETE `/edge-integrations/:serverId/:type`
 - GET/PATCH `/application-environment`
 - GET `/resources/containers/:serverId/:container/publication-target`
 - GET `/domain-publications/:serverId?container=...`
-- POST `/domain-publications/:serverId/:container`
-- PATCH `/domain-publications/:id`
-- POST `/domain-publications/retry/:id`; DELETE `/domain-publications/:id`
+- POST `/domain-publications/:serverId/:container` (`zones` opcional: lista de países; `[]` abre a todos)
+- PATCH `/domain-publications/:id`; POST `/domain-publications/:id/retry`; DELETE `/domain-publications/:id`
+- POST `/domain-publications/:serverId/dns` `{ domains }`
+- GET `/domain-publications/:serverId/detected`; POST `/domain-publications/:serverId/adopt` `{ name, container }`
 
 Leitura exige `servers.view`, publicação exige `servers.manage` e configuração
 exige `settings.manage`, sempre com acesso ao servidor associado.
@@ -88,7 +94,7 @@ restritos exclusivamente a papéis administrativos exigem sessão interativa.
 
 Aplicar as migrations Prisma do backend KaxaFirme antes de usar a funcionalidade:
 `npm run prisma:deploy` com o DATABASE_URL da instalação. Depois atualizar backend
-e frontend dos dois produtos. No Bindnet, aplicar também a migration `integration_tokens`; ela preserva a chave única anterior como token legado. A implementação usa os contratos do Nginx UI 2.4.0.
+e frontend dos dois produtos. No Bindnet, aplicar também a migration `integration_tokens`; ela preserva a chave única anterior como token legado.
 
 ## Deteção de segredos em commits
 
@@ -105,8 +111,7 @@ na conta. Os prefixos não fazem parte automaticamente do catálogo de fornecedo
 
 ## Confiança HTTPS das APIs
 
-As integrações Nginx UI e Bindnet aceitam um certificado público CA em PEM.
-É guardado por integração e usado apenas nas ligações HTTPS dessa API, incluindo
-WebSocket ACME. A verificação TLS não é desativada. Para o Bindnet, o certificado
+A integração Bindnet aceita um certificado público CA em PEM.
+É guardado por integração e usado apenas nas ligações HTTPS dessa API. A verificação TLS não é desativada. Para o Bindnet, o certificado
 público pode ser obtido em `/api/mesh/ca`. Um erro de confiança HTTPS exige
 configurar a CA correta; não se deve inserir a chave privada neste campo.
