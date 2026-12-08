@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+### Desk nativo (2026-12-08)
+
+- Migrada para `desk/` a distribuição nativa (sem Docker) do antigo repositório `kaxafirme-desk`: supervisor, launcher com atualizador por releases GitHub, shell Electron com assistente de setup, instaladores Linux/Windows e scripts de build/release/assinatura. Reutiliza os submódulos de `services/` e o `VERSION` do deploy; a stack Docker não foi alterada. As releases passam a usar por omissão o repositório `BrainsoftGIt/kaxafirme-deploy` (projetos `kaxafirme-desk-linux` e `kaxafirme-desk-win32`).
+
 ### Chat 5599805a-6db8-4445-84e7-708f155a8de4 (2026-12-07)
 
 - CI/CD de stacks executado pelo agente v2 do servidor (agente 2.5.0): o agente segue a branch Git (ou as imagens no registry) por verificação periódica, valida webhooks GitHub/GitLab/Gitea/Forgejo ou de qualquer CI com o segredo da stack e faz o redeploy num container auxiliar, mesmo sem o KaxaFirme aberto.

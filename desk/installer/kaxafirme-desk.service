@@ -1,0 +1,22 @@
+# Serviços do KaxaFirme Desk (PostgreSQL, Redis, MinIO/Silo, Centrifugo, backend, gateway) — apenas 127.0.0.1.
+# @MODE_COMMENT@
+[Unit]
+Description=KaxaFirme Desk (serviços nativos)
+After=network.target
+
+[Service]
+Type=simple
+@SERVICE_USER@
+Environment=KAXAFIRME_ROOT=@ROOT@
+Environment=KAXAFIRME_STATE=@STATE@
+ExecStart=@ROOT@/kaxafirme-desk --services
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=90
+KillMode=control-group
+NoNewPrivileges=yes
+PrivateTmp=yes
+@HARDENING@
+
+[Install]
+WantedBy=@WANTED_BY@

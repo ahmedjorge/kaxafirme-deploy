@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  html,body{margin:0;height:100%;background:#0f172a;color:#e2e8f0;font:14px system-ui,Segoe UI,sans-serif;-webkit-app-region:drag}
+  main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 28px;box-sizing:border-box;text-align:center}
+  h1{margin:0;font-size:26px;letter-spacing:.5px}
+  .bar{width:220px;height:4px;border-radius:2px;background:#1e293b;overflow:hidden}
+  .bar i{display:block;width:40%;height:100%;background:#38bdf8;animation:m 1.2s ease-in-out infinite}
+  @keyframes m{0%{margin-left:-40%}100%{margin-left:100%}}
+  #msg{min-height:3em;white-space:pre-wrap;color:#94a3b8}
+  .failed #msg{color:#fca5a5}.failed .bar{display:none}
+  button{display:none;-webkit-app-region:no-drag;background:#334155;color:#e2e8f0;border:0;border-radius:6px;padding:8px 18px;cursor:pointer}
+  .failed button{display:inline-block}
+</style></head>
+<body><main id="m"><h1>KaxaFirme Desk</h1><div class="bar"><i></i></div><div id="msg">A iniciar…</div><button onclick="window.close()">Fechar</button></main>
+<script>window.render=(t,f)=>{document.getElementById('msg').textContent=t||'A iniciar…';document.getElementById('m').className=f?'failed':''}</script>
+</body></html>
