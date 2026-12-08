@@ -106,7 +106,12 @@ func launch(p Paths, withDesktop bool) int {
 		}
 	}
 
-	updateBeforeStart(p, sp)
+	// Depois de atualizar, o launcher reinicia-se com os ficheiros novos: o arranque (dependências, serviços,
+	// Desktop) corre com a lógica da versão instalada e não com a que estava em memória. O marcador evita ciclos.
+	if updateBeforeStart(p, sp) && os.Getenv("KAXAFIRME_UPDATED") == "" {
+		sp.close()
+		reexecSelf("KAXAFIRME_UPDATED")
+	}
 
 	if healthy() {
 		log.Print("serviços já em execução")

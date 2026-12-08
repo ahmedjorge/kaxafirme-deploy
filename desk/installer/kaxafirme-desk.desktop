@@ -1,10 +1,11 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=KaxaFirme Desk
+Name=KaxaFirme Desk (nativo)
 Comment=Backup e restore de stacks, bancos de dados e servidores (versão desktop, sem Docker)
 Exec=@ROOT@/kaxafirme-desk
 Icon=@ICON@
 Terminal=false
 Categories=Utility;System;
-StartupWMClass=KaxaFirme
+StartupWMClass=kaxafirme-desk-desktop
+StartupNotify=true

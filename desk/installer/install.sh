@@ -38,7 +38,7 @@ fi
 
 # 2) ficheiros (preserva deps/ existentes; substitui o resto)
 mkdir -p "$ROOT"
-for item in bin backend web desktop installer config kaxafirme-desk version.json; do
+for item in bin backend web desktop installer config kaxafirme-desk kaxafirme-uninstall version.json; do
   [ -e "$PAYLOAD/$item" ] || continue
   rm -rf "${ROOT:?}/$item.new"; cp -a "$PAYLOAD/$item" "$ROOT/$item.new"
   rm -rf "${ROOT:?}/$item"; mv "$ROOT/$item.new" "$ROOT/$item"

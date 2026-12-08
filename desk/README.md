@@ -18,7 +18,7 @@ Parte do [`kaxafirme-deploy`](https://github.com/BrainsoftGIt/kaxafirme-deploy) 
 | `centrifugo:v6` | Centrifugo 6 (`deps/centrifugo`) | 3156 |
 | `backend` (NestJS) | Node 22 empacotado (`deps/node`) + `backend/` (compilado, `node_modules` de produção, Prisma, agentes Go para servidores remotos) · migrações por `backend/desk/migrate.cjs` | 3150 |
 | `backup-agent` (Go) | `bin/kaxafirme-backup-agent` (patch de build para escutar só em 127.0.0.1) — **só Linux, e só arranca com a monitorização Docker ativada**; em Windows o agente não compila (usa `syscall.Statfs`) e o backend usa o caminho de reserva (`BACKUP_AGENT_FALLBACK_ENABLED=true`) | 3160 |
-| `frontend` (nginx) | `web/` estático servido pelo gateway do supervisor (SPA, proxy `/api/`, `/connection/`, `/emulation`) | **3100** |
+| `frontend` (nginx) | `web/` estático servido pelo gateway do supervisor (SPA, proxy `/api/`, `/connection/`, `/emulation`) | **3190** |
 
 | Pasta | Conteúdo |
 |---|---|
@@ -91,3 +91,28 @@ Tudo escuta em `127.0.0.1` (o backend escuta em `0.0.0.0` no código original; `
 - `migrate.cjs` não reproduz as reconciliações manuais de migrações históricas falhadas do `entrypoint.sh` (só relevantes em instalações Docker antigas).
 - Só `amd64`. O Electron usa o ícone predefinido (sem ícone próprio). O instalador `.exe` e o `install.ps1` não estão assinados.
 - Os submódulos apontam para repositórios privados da organização BrainsoftGIt: é preciso acesso para os clonar.
+
+## Coexistência com o Docker e desinstalação
+
+- O gateway do desk usa a porta **3190** (a stack Docker publica a **3100** em `WEB_PORT`), por isso as duas versões correm ao mesmo tempo. Instalações antigas que gravaram `FRONTEND_URL=http://localhost:3100` no `setup.env` devem passar a `3190` no assistente.
+- No launcher do SO aparecem duas entradas distintas: **KaxaFirme Desk (nativo)** (ícone azul) e **KaxaFirme (Docker)** (ícone âmbar, registada por `docker-launcher/install.sh`).
+- Fechar a janela do desktop pára também os serviços (`kaxafirme-desk --stop`).
+- `kaxafirme-uninstall` (na raiz da instalação): `--app` remove a aplicação e os atalhos e mantém o estado/dados; `--all` remove também o estado e os dados (pede `APAGAR`); `--system` para instalações em `/opt`; `--yes`, `--dry-run`. No Windows use o desinstalador do instalador.
+
+## Comandos `make` (todas as plataformas)
+
+```bash
+make publish    # compila tudo e PUBLICA: imagens no Docker Hub (bin/promote publish --build) + release no GitHub
+                # (pacotes Linux/Windows) + compose.yml e compose.env.example anexados à(s) release(s) (BrainsoftGIt/kaxafirme-deploy)
+make release    # publica o build disponível (mesma VERSION; imagens locais já construídas); se faltar, compila o que falta e publica
+```
+
+`make build` constrói as imagens Docker e, no fim, o desk para todas as plataformas (reutiliza o build se as fontes não mudaram; `DESK_FORCE=1` força). `DRY_RUN=1 make release` mostra o que faria sem executar nem publicar (gera o `compose.yml` em `desk/dist/release/docker` para revisão). O orquestrador é `desk/scripts/desk-build.sh`; o passo Docker é `desk/scripts/release-docker.sh`; as variáveis dos scripts de build/release (`SIGN=off`, `SKIP_DESKTOP=1`, `SKIP_WEB=1`, `GPG_KEY`, `RELEASE_REPO`) passam inalteradas. `release` só reutiliza um build cujo `version.json` tem a `VERSION` atual (dist/linux e dist/win32). O `compose.yml` publicado fixa as imagens exatas do Docker Hub, não tem blocos `build` nem segredos (as variáveis ficam como `${...}`; ver `compose.env.example`). Publicar é uma ação do operador; é preciso `docker login` e `gh auth login`.
+
+**Incrementar a versão antes de publicar:** `make publish INCREMENT=1` ou `make release INCREMENT=1` (também `make publish incremente`) somam 1 ao último número da `VERSION` (ex.: `v1.3.44.12` → `v1.3.44.13`) antes de compilar e publicar; sem isto, publicar uma versão cujos assets já existem falha (os assets nunca se sobrescrevem). `DRY_RUN=1` mostra a nova versão sem a gravar. O `make` recusa `--incremente` (rejeita opções que não conhece antes de ler o Makefile), por isso use `INCREMENT=1`, a palavra `incremente` ou os atalhos `make publish-increment` / `make release-increment`.
+
+**Windows e antivírus:** os `.exe` próprios levam recurso de versão e manifest `asInvoker`, não são empacotados (sem UPX nem `-s -w`) e são assinados (Authenticode + carimbo de tempo). `scripts/verify-windows.py` audita-os no fim do build (`VERIFY=off` salta). Um certificado autoassinado não evita avisos do SmartScreen/Defender: use `SIGN_PFX` com um certificado de CA pública (OV/EV) e submeta os binários em https://www.microsoft.com/wdsi/filesubmission.
+
+**Credenciais do Docker Hub:** `make publish`/`make release` usam o perfil copiado com `./bin/promote auth copy <utilizador>` (fica em `.promote/<utilizador>/`, fora do git). Com um só perfil usam-no; com vários perguntam em qual publicar; sem terminal exigem `DOCKERHUB_PROFILE=<utilizador>`. Sem perfis usam a sessão normal do docker.
+
+**Limpeza:** depois de publicar com sucesso, `make publish`/`make release` apagam sozinhos os artefactos de build do desk (pacotes, builds por plataforma, cópias de trabalho; tudo ignorado pelo git) para poupar espaço; `KEEP_DIST=1` mantém-nos. `make clean` faz essa limpeza à mão (no wharnex, `make clean` também pára a stack e limpa o resto, e `make desk-clean` limpa só o desk). Não apaga `node_modules`; o build seguinte volta a compilar tudo.

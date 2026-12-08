@@ -29,5 +29,7 @@ if [ -z "${SKIP_DESKTOP:-}" ]; then
 fi
 # Assinatura Authenticode (por omissão sempre; ver scripts/sign-windows.sh)
 ./scripts/sign-windows.sh "$OUT"
+# Auditoria anti falsos positivos (versão, manifest, sem empacotadores, assinatura); VERIFY=off salta
+[ "${VERIFY:-on}" = off ] || python3 -I ./scripts/verify-windows.py "$OUT"
 echo "Binários em $OUT"
 [ -n "${NO_PACKAGE:-}" ] || ./scripts/release.sh windows

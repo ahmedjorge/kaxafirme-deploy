@@ -47,6 +47,6 @@ test('save recusa valores inválidos', () => {
 
 test('setup incompleto (sem marca) não conta como configurado', () => {
   const d = tmp();
-  fs.writeFileSync(path.join(d, 'setup.env'), 'FRONTEND_URL=http://localhost:3100\n');
+  fs.writeFileSync(path.join(d, 'setup.env'), 'FRONTEND_URL=http://localhost:3190\n');
   assert.strictEqual(setup.isConfigured(d), false);
 });

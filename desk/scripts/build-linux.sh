@@ -13,6 +13,7 @@ OUT=dist/linux; rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/config"
 
 go_bin linux "$ROOT_DIR/supervisor" "$ROOT_DIR/$OUT/bin/kaxafirme-supervisor" .
 go_bin linux "$ROOT_DIR/launcher"   "$ROOT_DIR/$OUT/kaxafirme-desk" . "-X main.version=$VER"
+go_bin linux "$ROOT_DIR/uninstaller" "$ROOT_DIR/$OUT/kaxafirme-uninstall" .
 build_backup_agent linux "$ROOT_DIR/$OUT/bin"
 build_web "$ROOT_DIR/$OUT/web"
 build_backend linux "$ROOT_DIR/$OUT/backend"

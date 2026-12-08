@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"log"
 	"os"
 	"os/exec"
 	"strings"
@@ -83,3 +84,10 @@ func desktopArgs(p Paths) []string {
 
 // restrictFile: modo 0600 já aplicado na criação; nada a fazer em Unix.
 func restrictFile(string) {}
+
+// reexecSelf substitui este processo pelo launcher (já atualizado em disco), com o marcador definido.
+func reexecSelf(marker string) {
+	if err := syscall.Exec(exePath(), os.Args, append(os.Environ(), marker+"=1")); err != nil {
+		log.Printf("não foi possível reiniciar o launcher atualizado (a continuar com este): %v", err)
+	}
+}
