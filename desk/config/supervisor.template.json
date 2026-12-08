@@ -1,0 +1,187 @@
+{
+  "root": "${ROOT}",
+  "mkdirs": [
+    "${DATA}/backend",
+    "${DATA}/worker",
+    "${DATA}/stacks",
+    "${DATA}/minio",
+    "${STATE}/logs"
+  ],
+  "procs": [
+    {
+      "name": "postgres-init",
+      "cmd": "${ROOT}/deps/postgres/bin/initdb${EXE}",
+      "args": [
+        "-D",
+        "${DATA}/postgres",
+        "-U",
+        "${POSTGRES_USER:-kaxafirme}",
+        "-A",
+        "scram-sha-256",
+        "--pwfile=${STATE}/config/pg-init.pw",
+        "-E",
+        "UTF8",
+        "--no-locale"
+      ],
+      "oneShot": true,
+      "skipIfExists": "${DATA}/postgres/PG_VERSION",
+      "cleanup": [
+        "${STATE}/config/pg-init.pw"
+      ]
+    },
+    {
+      "name": "postgres",
+      "cmd": "${ROOT}/deps/postgres/bin/pg_ctl${EXE}",
+      "args": [
+        "start",
+        "-w",
+        "-t",
+        "90",
+        "-D",
+        "${DATA}/postgres",
+        "-l",
+        "${STATE}/logs/postgres.log",
+        "-o",
+        "-p 3151 -c listen_addresses=127.0.0.1 -k ${DATA}"
+      ],
+      "stop": [
+        "${ROOT}/deps/postgres/bin/pg_ctl${EXE}",
+        "stop",
+        "-D",
+        "${DATA}/postgres",
+        "-m",
+        "fast",
+        "-t",
+        "60"
+      ],
+      "oneShot": true,
+      "skipIfTcp": "127.0.0.1:3151",
+      "waitTcp": "127.0.0.1:3151"
+    },
+    {
+      "name": "redis",
+      "cmd": "${ROOT}/deps/redis/redis-server${EXE}",
+      "args": [
+        "${STATE}/config/redis.conf"
+      ],
+      "waitTcp": "127.0.0.1:3153"
+    },
+    {
+      "name": "minio",
+      "cmd": "${ROOT}/deps/silo/silo${EXE}",
+      "args": [
+        "server",
+        "${DATA}/minio",
+        "--address",
+        "127.0.0.1:3154",
+        "--console-address",
+        "127.0.0.1:3155"
+      ],
+      "env": {
+        "MINIO_ROOT_USER": "${MINIO_ACCESS_KEY}",
+        "MINIO_ROOT_PASSWORD": "${MINIO_SECRET_KEY}"
+      },
+      "waitTcp": "127.0.0.1:3154"
+    },
+    {
+      "name": "centrifugo",
+      "cmd": "${ROOT}/deps/centrifugo/centrifugo${EXE}",
+      "args": [],
+      "env": {
+        "CENTRIFUGO_HTTP_SERVER_ADDRESS": "127.0.0.1",
+        "CENTRIFUGO_HTTP_SERVER_PORT": "3156",
+        "CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY": "${CENTRIFUGO_TOKEN_HMAC_SECRET}",
+        "CENTRIFUGO_HTTP_API_KEY": "${CENTRIFUGO_API_KEY}",
+        "CENTRIFUGO_CLIENT_ALLOWED_ORIGINS": "http://localhost:3100 http://127.0.0.1:3100 ${FRONTEND_URL}",
+        "CENTRIFUGO_HTTP_STREAM_ENABLED": "true",
+        "CENTRIFUGO_SSE_ENABLED": "true",
+        "CENTRIFUGO_CHANNEL_WITHOUT_NAMESPACE_ALLOW_SUBSCRIBE_FOR_CLIENT": "true",
+        "CENTRIFUGO_CHANNEL_WITHOUT_NAMESPACE_ALLOW_PUBLISH_FOR_CLIENT": "true"
+      },
+      "waitTcp": "127.0.0.1:3156"
+    },
+    {
+      "name": "backup-agent",
+      "cmd": "${ROOT}/bin/kaxafirme-backup-agent${EXE}",
+      "inherit": true,
+      "env": {
+        "PORT": "3160",
+        "BACKUP_WORK_ROOT": "${DATA}/worker",
+        "DOCKER_VOLUMES_ROOT": "${DOCKER_VOLUMES_ROOT:-/var/lib/docker/volumes}"
+      },
+      "when": "BACKUP_AGENT_ENABLED",
+      "optional": true,
+      "waitTcp": "127.0.0.1:3160"
+    },
+    {
+      "name": "migrate",
+      "cmd": "${NODE}",
+      "args": [
+        "${ROOT}/backend/desk/migrate.cjs"
+      ],
+      "dir": "${ROOT}/backend",
+      "inherit": true,
+      "env": {
+        "DATABASE_URL": "postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD}@127.0.0.1:3151/${POSTGRES_DB:-kaxafirme}?sslmode=disable",
+        "KAXAFIRME_ROOT": "${ROOT}",
+        "PRISMA_HIDE_UPDATE_MESSAGE": "1",
+        "CHECKPOINT_DISABLE": "1"
+      },
+      "oneShot": true
+    },
+    {
+      "name": "backend",
+      "cmd": "${NODE}",
+      "args": [
+        "dist/src/main.js"
+      ],
+      "dir": "${ROOT}/backend",
+      "inherit": true,
+      "env": {
+        "SERVICE_NAME": "kaxafirme-backend",
+        "PORT": "3150",
+        "DATABASE_URL": "postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD}@127.0.0.1:3151/${POSTGRES_DB:-kaxafirme}?sslmode=disable",
+        "REDIS_HOST": "127.0.0.1",
+        "REDIS_PORT": "3153",
+        "BACKUP_AGENT_URL": "http://127.0.0.1:3160",
+        "BACKUP_WORK_ROOT": "${DATA}/worker",
+        "MINIO_ENDPOINT": "127.0.0.1:3154",
+        "MINIO_PORT": "3154",
+        "MINIO_DATA_PATH": "${DATA}/minio",
+        "CENTRIFUGO_API_URL": "http://127.0.0.1:3156/api",
+        "SERVER_AGENT_BIN_DIR": "${ROOT}/backend/agent/dist",
+        "GEOIP_COUNTRY_BUNDLED_DIR": "${ROOT}/backend/geoip",
+        "GEOIP_COUNTRY_DIR": "${DATA}/backend/geoip",
+        "SSH_KNOWN_HOSTS_FILE": "${DATA}/backend/ssh_known_hosts",
+        "KAXAFIRME_INSTALLATION_ID_FILE": "${DATA}/backend/installation-id",
+        "KAXAFIRME_CLONE_OWNER_FILE": "${DATA}/backend/clone-owner-id",
+        "KAXAFIRME_TERMINAL_HISTORY_DIR": "${DATA}/backend/terminal-history",
+        "KAXAFIRME_LOCAL_STACKS_DIR": "${DATA}/stacks",
+        "BACKEND_TEMP_CLEANUP_ROOT": "${TMPROOT}",
+        "TMPDIR": "${TMPROOT}",
+        "PATH": "${ROOT}/deps/postgres/bin${PATHSEP}${PATH}",
+        "NODE_OPTIONS": "--require \"${ROOT_SLASH}/backend/desk/loopback.cjs\"",
+        "CHECKPOINT_DISABLE": "1"
+      },
+      "waitTcp": "127.0.0.1:3150"
+    }
+  ],
+  "gateway": {
+    "listen": "127.0.0.1:3100",
+    "static": "${ROOT}/web",
+    "routes": [
+      {
+        "prefix": "/api/",
+        "target": "http://127.0.0.1:3150"
+      },
+      {
+        "prefix": "/connection/",
+        "target": "http://127.0.0.1:3156"
+      },
+      {
+        "prefix": "/emulation",
+        "target": "http://127.0.0.1:3156"
+      }
+    ]
+  }
+}

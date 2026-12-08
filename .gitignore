@@ -6,3 +6,24 @@ config.json
 contexts/
 .local-ssh/
 /.harness/
+
+# desk/ (distribuição nativa sem Docker): artefactos de build, dependências e segredos
+desk/dist/
+desk/build/
+desk/node_modules/
+desk/desktop/dist/
+desk/desktop/node_modules/
+desk/launcher/launcher
+desk/launcher/kaxafirme-desk
+desk/supervisor/supervisor
+desk/**/winres/winres.json
+desk/**/*.syso
+desk/**/*.exe
+desk/**/*.test
+desk/**/*.pem
+desk/**/*.key
+desk/**/*.pfx
+desk/**/*.p12
+desk/**/*.jks
+desk/secrets.env
+desk/setup.env

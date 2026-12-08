@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>KaxaFirme Desk — Configuração inicial</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#0f172a;color:#e2e8f0;font:15px system-ui,Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center}
+  .card{width:640px;max-width:95vw;background:#1e293b;border-radius:12px;padding:32px;box-shadow:0 10px 40px #0008}
+  h1{margin:0 0 4px;font-size:22px}.sub{color:#94a3b8;margin:0 0 24px}
+  ol.steps{display:flex;list-style:none;margin:0 0 28px;padding:0;gap:8px}
+  ol.steps li{flex:1;text-align:center;font-size:12px;color:#64748b;border-top:3px solid #334155;padding-top:8px}
+  ol.steps li.done{color:#7dd3fc;border-color:#38bdf8}ol.steps li.cur{color:#fff;border-color:#38bdf8;font-weight:600}
+  h2{margin:0 0 4px;font-size:17px}.desc{margin:0 0 18px;color:#94a3b8}
+  .field{margin-bottom:14px}label{display:block;margin-bottom:5px;font-weight:600;font-size:13px}
+  input[type=text],input[type=password],input[type=url],input[type=number]{width:100%;padding:9px 11px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#fff;font:inherit}
+  input:focus{outline:2px solid #38bdf8;border-color:transparent}
+  .chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px}
+  .help{font-size:12px;color:#64748b;margin-top:4px}.err{font-size:12px;color:#fca5a5;margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 4px;border-bottom:1px solid #334155;word-break:break-all}td:first-child{color:#94a3b8;width:42%}
+  .actions{display:flex;justify-content:space-between;margin-top:26px;align-items:center}
+  button{padding:10px 22px;border:0;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+  .primary{background:#38bdf8;color:#0f172a}.ghost{background:#334155;color:#e2e8f0}button:disabled{opacity:.5;cursor:default}
+  #status{margin-top:14px;font-size:13px;color:#7dd3fc;min-height:1.3em}#status.bad{color:#fca5a5}
+</style></head>
+<body><div class="card">
+  <h1>Bem-vindo ao KaxaFirme Desk</h1><p class="sub">Configuração inicial. Os segredos (chaves, palavras-passe e tokens) são gerados automaticamente neste computador.</p>
+  <ol class="steps" id="steps"></ol>
+  <div id="body"></div><div id="status"></div>
+  <div class="actions"><button class="ghost" id="back">Voltar</button><button class="primary" id="next">Seguinte</button></div>
+</div>
+<script>
+const api = window.kaxafirmeSetup;
+let steps = [], values = {}, cur = 0, errors = {}, busy = false;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.flat().forEach((k) => n.append(k)); return n; };
+const reviewing = () => cur === steps.length;
+
+function readStep() { // copia os inputs visíveis para `values`
+  if (reviewing()) return;
+  for (const f of steps[cur].fields) { const i = $(f.key); if (i) values[f.key] = f.type === 'bool' ? String(i.checked) : i.value.trim(); }
+}
+async function validateStep(step) {
+  const all = await api.validate(values);
+  const e = {};
+  for (const f of step.fields) if (all[f.key]) e[f.key] = all[f.key];
+  return e;
+}
+function render() {
+  $('steps').replaceChildren(...[...steps.map((s) => s.title), 'Revisão'].map((t, i) => el('li', { textContent: `${i + 1}. ${t}`, className: i < cur ? 'done' : i === cur ? 'cur' : '' })));
+  const body = $('body'); body.replaceChildren();
+  if (reviewing()) {
+    body.append(el('h2', { textContent: 'Revisão' }), el('p', { className: 'desc', textContent: 'Confirme as definições. Os serviços serão (re)iniciados para as aplicar; na primeira vez são também gerados os segredos.' }));
+    const t = el('table');
+    for (const s of steps) for (const f of s.fields) t.append(el('tr', {}, el('td', { textContent: f.label }), el('td', { textContent: f.type === 'password' && values[f.key] ? '••••••••' : values[f.key] || '—' })));
+    body.append(t);
+  } else {
+    const s = steps[cur];
+    body.append(el('h2', { textContent: s.title }), el('p', { className: 'desc', textContent: s.description }));
+    for (const f of s.fields) {
+      const wrap = el('div', { className: 'field' });
+      if (f.type === 'bool') {
+        const cb = el('input', { type: 'checkbox', id: f.key, checked: values[f.key] === 'true' });
+        wrap.append(el('label', { className: 'chk' }, cb, f.label));
+      } else {
+        const type = { password: 'password', url: 'url', port: 'number', int: 'number' }[f.type] || 'text';
+        wrap.append(el('label', { htmlFor: f.key, textContent: f.label }), el('input', { type, id: f.key, value: values[f.key] ?? '', placeholder: f.placeholder || '' }));
+      }
+      if (f.help) wrap.append(el('div', { className: 'help', textContent: f.help }));
+      if (errors[f.key]) wrap.append(el('div', { className: 'err', textContent: errors[f.key] }));
+      body.append(wrap);
+    }
+  }
+  $('back').style.visibility = cur === 0 ? 'hidden' : 'visible';
+  $('back').disabled = $('next').disabled = busy;
+  $('next').textContent = reviewing() ? 'Concluir e iniciar' : 'Seguinte';
+}
+function say(msg, bad) { $('status').textContent = msg || ''; $('status').className = bad ? 'bad' : ''; }
+
+$('back').onclick = () => { readStep(); errors = {}; say(''); cur = Math.max(0, cur - 1); render(); };
+$('next').onclick = async () => {
+  readStep(); say('');
+  if (!reviewing()) {
+    errors = await validateStep(steps[cur]);
+    if (Object.keys(errors).length) return render();
+    cur++; return render();
+  }
+  busy = true; render(); say('A gravar…');
+  const r = await api.save(values);
+  if (r.ok) return say('Configuração concluída. A abrir o KaxaFirme…');
+  busy = false;
+  if (r.errors) { errors = r.errors; cur = Math.max(0, steps.findIndex((s) => s.fields.some((f) => r.errors[f.key]))); }
+  render(); say(r.error || 'Falha ao gravar.', true);
+};
+api.onProgress((m) => say(m));
+api.init().then((d) => { steps = d.steps; values = d.values; render(); });
+</script></body></html>

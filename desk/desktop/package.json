@@ -1,0 +1,32 @@
+{
+  "name": "kaxafirme-desk-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shell Electron do KaxaFirme Desk: splash, assistente de configuração inicial e aplicação",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/setup.test.js",
+    "pack:linux": "electron-builder --linux dir",
+    "pack:win": "electron-builder --win dir",
+    "pack": "electron-builder --linux dir"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.brainsoft.kaxafirme.desk",
+    "productName": "KaxaFirme",
+    "files": [
+      "src/**"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "linux": {
+      "executableName": "kaxafirme-desktop",
+      "category": "Utility"
+    }
+  }
+}

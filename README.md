@@ -8,6 +8,7 @@ Plataforma de backup e restore para stacks Docker, bancos de dados e snapshots d
 - `services/app`: frontend React/Vite.
 - `bin`: utilitários de compose, publicação e operações remotas.
 - `deployment`: manifests de compose usados no deploy.
+- `desk`: distribuição nativa **sem Docker** (Linux e Windows): supervisor, launcher, Electron, instaladores, atualizador por releases GitHub e scripts de build/release/assinatura. Ver [desk/README.md](desk/README.md). Não altera a stack Docker.
 
 ## Requisitos
 
@@ -61,6 +62,17 @@ Para acompanhar os temporários, consulte `GET /api/temp-storage`. `filesystemTo
 O backend e o agente de backup interrompem novas gravações antes de deixar menos de 1 GiB livre por padrão. Snapshots e restores por shell verificam também o espaço do diretório temporário durante a criação ou extração dos arquivos. Diretórios remotos órfãos de snapshots de stack são removidos após 24 horas; sob pressão, também são removidos os inativos mais recentes. Ajuste `BACKUP_TEMP_MIN_FREE_BYTES` e `BACKUP_WORK_MIN_FREE_BYTES` se os volumes tiverem outra capacidade. Restauros reservam espaço antes do download quando o tamanho é conhecido; uploads e downloads por URL verificam o espaço durante a gravação e libertam a reserva à medida que os bytes são persistidos. As reservas de espaço e o limite de concorrência de restore são partilhados entre instâncias do backend através do Redis. O agente limpa artefactos antigos após `BACKUP_WORK_CLEANUP_MAX_AGE_HOURS` e, sob pressão, elimina os inativos até recuperar a reserva e a margem definidas por `BACKUP_WORK_CLEANUP_PRESSURE_BYTES`. O heartbeat e a atividade recente dos ficheiros preservam artefactos ainda em geração ou transferência, mesmo se um marcador falhar. Reduza `BACKUP_RESTORE_UPLOAD_MAX_BYTES` para limitar o tamanho máximo de ficheiros recebidos. Downloads por URL têm um limite total (`BACKUP_RESTORE_URL_TIMEOUT_MS`) e um limite por inatividade (`BACKUP_RESTORE_URL_IDLE_TIMEOUT_MS`), ambos configuráveis. Restauros de volumes Docker usam staging e rollback temporários para proteger os dados existentes durante a substituição; o volume Docker precisa de espaço adicional enquanto o restore decorre.
 
 Segredos existentes continuam aceites para permitir atualizações sem invalidar sessões ou dados cifrados; valores com menos de 32 bytes ou repetitivos geram um aviso no arranque para facilitar a rotação planeada.
+
+## Desktop nativo (sem Docker)
+
+Além do Docker, o projeto gera pacotes Linux/Windows que levantam toda a instância como processos nativos em 127.0.0.1. Reutiliza os submódulos de `services/` e a versão do `VERSION`:
+
+```bash
+cd desk && scripts/build-linux.sh      # -> desk/dist/linux + pacote em desk/dist/release/
+cd desk && scripts/build-windows.sh    # -> desk/dist/win32 (cross-compilação; não validado em Windows real)
+```
+
+Detalhes, requisitos, instalação e atualizações em [desk/README.md](desk/README.md).
 
 ## Backend
 
