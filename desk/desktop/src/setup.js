@@ -14,10 +14,10 @@ const STEPS = [
     id: 'access', title: 'Acesso',
     description: 'Endereço pelo qual a aplicação é aberta e origens autorizadas.',
     fields: [
-      { key: 'FRONTEND_URL', label: 'URL da aplicação', type: 'url', default: 'http://localhost:3100', required: true,
-        help: 'Origem permitida (CORS) e base dos links enviados por e-mail. Em local use http://localhost:3100.' },
+      { key: 'FRONTEND_URL', label: 'URL da aplicação', type: 'url', default: 'http://localhost:3190', required: true,
+        help: 'Origem permitida (CORS) e base dos links enviados por e-mail. Em local use http://localhost:3190.' },
       { key: 'CENTRIFUGO_CLIENT_ALLOWED_ORIGINS', label: 'Origens extra do tempo real', type: 'text', default: '',
-        help: 'Opcional. Origens separadas por espaço; localhost:3100 e o URL acima já estão incluídos.' },
+        help: 'Opcional. Origens separadas por espaço; localhost:3190 e o URL acima já estão incluídos.' },
       { key: 'CICD_PUBLIC_URL', label: 'URL público para webhooks CI/CD', type: 'url', default: '',
         help: 'Opcional. Vazio = a origem do navegador.' },
     ],

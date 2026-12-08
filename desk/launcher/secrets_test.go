@@ -64,9 +64,9 @@ func TestEnsureSecretsCompletesMissing(t *testing.T) {
 func TestServicesEnvPrecedenceAndDerived(t *testing.T) {
 	p := testPaths(t)
 	os.WriteFile(p.Secrets, []byte("POSTGRES_PASSWORD=pw\nFRONTEND_URL=http://secrets\n"), 0o600)
-	os.WriteFile(p.SetupEnv, []byte("FRONTEND_URL=http://setup:3100\nSMTP_HOST=\nDOCKER_ENABLED=true\n"), 0o640)
+	os.WriteFile(p.SetupEnv, []byte("FRONTEND_URL=http://setup:3190\nSMTP_HOST=\nDOCKER_ENABLED=true\n"), 0o640)
 	m := envMap(servicesEnv(p))
-	if m["FRONTEND_URL"] != "http://setup:3100" {
+	if m["FRONTEND_URL"] != "http://setup:3190" {
 		t.Errorf("setup.env devia ganhar: %s", m["FRONTEND_URL"])
 	}
 	if m["BACKUP_AGENT_ENABLED"] != "true" {

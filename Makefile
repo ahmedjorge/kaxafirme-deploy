@@ -1,9 +1,10 @@
-.PHONY: build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all publish republish help
+.PHONY: release build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all clean publish republish help
 
 .DEFAULT_GOAL := run
 
 build:
 	@./bin/promote build
+	@./desk/scripts/desk-build.sh ensure
 
 build-dev:
 	@./bin/promote build --dev
@@ -84,8 +85,25 @@ stop-local:
 stop-all:
 	@./bin/promote stop *
 
+increment incremente:
+	@:
+
+# Atalhos: sobem a VERSION (+1 no último número) e publicam. O make recusa opções como --incremente.
+publish-increment:
+	@$(MAKE) --no-print-directory publish INCREMENT=1
+
+release-increment:
+	@$(MAKE) --no-print-directory release INCREMENT=1
+
+## Remove the desk build artifacts (dist/); also runs automatically after a successful publish/release
+clean:
+	@./desk/scripts/desk-build.sh clean
+
 publish:
-	@./bin/promote publish
+	@./desk/scripts/desk-build.sh publish $(if $(or $(INCREMENT),$(filter increment incremente,$(MAKECMDGOALS))),--increment)
+
+release:
+	@./desk/scripts/desk-build.sh release $(if $(or $(INCREMENT),$(filter increment incremente,$(MAKECMDGOALS))),--increment)
 
 republish:
 	@./bin/promote republish
@@ -106,7 +124,8 @@ help:
 	@echo "  run-service  - Run frontend and backend services"
 	@echo "  run-deploy   - Run deploy compose group"
 	@echo "  run-all      - Run all compose groups"
-	@echo "  build        - Build Docker images through bin/promote"
-	@echo "  publish      - Publish images through bin/promote"
+	@echo "  build        - Build Docker images through bin/promote, then the desk for all platforms (cached)"
+	@echo "  publish      - Build + publish: Docker Hub images, desk GitHub release and compose.yml"
+	@echo "  release      - Publish the available build (same VERSION); builds what is missing first"
 	@echo "  republish    - Republish images through bin/promote"
 	@echo "  stop-all     - Stop all compose groups"

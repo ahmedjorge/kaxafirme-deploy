@@ -35,7 +35,7 @@ type Paths struct {
 const (
 	isWindows = runtime.GOOS == "windows"
 	// Gateway local: único ponto de entrada (frontend + /api + /connection).
-	gatewayPort = "3100"
+	gatewayPort = "3190"
 )
 
 // launcherName é o executável de entrada instalado na raiz.

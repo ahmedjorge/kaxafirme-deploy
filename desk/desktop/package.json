@@ -1,5 +1,6 @@
 {
   "name": "kaxafirme-desk-desktop",
+  "desktopName": "kaxafirme-desk.desktop",
   "version": "0.1.0",
   "private": true,
   "description": "Shell Electron do KaxaFirme Desk: splash, assistente de configuração inicial e aplicação",

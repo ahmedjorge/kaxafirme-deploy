@@ -5,11 +5,11 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const setup = require('./setup');
 
 const isWin = process.platform === 'win32';
-const URL = process.env.KAXAFIRME_URL || 'http://localhost:3100';
+const URL = process.env.KAXAFIRME_URL || 'http://localhost:3190';
 const isSplash = process.argv.includes('--splash');
 
 function defaultState() {
@@ -113,3 +113,11 @@ if (isSplash) {
 }
 app.whenReady().then(() => (isSplash ? openSplash() : openMain()));
 app.on('window-all-closed', () => app.quit());
+// Fechar a janela principal encerra também todos os serviços do desk (supervisor, PostgreSQL, Redis, MinIO, backend).
+// O `--stop` corre desacoplado para sobreviver a este processo; o splash não participa.
+if (!isSplash && LAUNCHER) {
+  app.on('will-quit', () => {
+    try { spawn(LAUNCHER, ['--stop'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); }
+    catch (err) { console.error('Não foi possível parar os serviços ao sair:', err); }
+  });
+}

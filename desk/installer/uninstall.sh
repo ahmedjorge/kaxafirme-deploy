@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Remove o KaxaFirme Desk. Mantém os dados (bases de dados, segredos) salvo --purge.
+# (O binário kaxafirme-uninstall, instalado na raiz, faz o mesmo com escolha interativa «só app» / «tudo».)
 #   sudo ./uninstall.sh [--purge]   (sistema)      ./uninstall.sh [--purge] --user   (utilizador)
 set -euo pipefail
 MODE=user; [ "$(id -u)" = 0 ] && MODE=system; PURGE=0

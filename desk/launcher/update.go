@@ -178,6 +178,28 @@ func latestRelease(in installed) (*release, error) {
 	return best, nil
 }
 
+// latestReleaseRetry repete a consulta (3 tentativas, 1 s e 3 s de pausa) para que uma falha de rede passageira no
+// arranque não faça saltar uma atualização disponível. Erros 401/403/404 não se repetem: o repositório é privado
+// ou não existe e só um token resolve.
+func latestReleaseRetry(in installed) (*release, error) {
+	var err error
+	for i, pause := range []time.Duration{0, time.Second, 3 * time.Second} {
+		if i > 0 {
+			time.Sleep(pause)
+		}
+		var rel *release
+		if rel, err = latestRelease(in); err == nil {
+			return rel, nil
+		}
+		for _, code := range []string{"HTTP 401", "HTTP 403", "HTTP 404"} {
+			if strings.Contains(err.Error(), code) {
+				return nil, fmt.Errorf("%w — repositório de releases privado ou inexistente: defina %s com um token de leitura", err, "KAXAFIRME_UPDATE_TOKEN")
+			}
+		}
+	}
+	return nil, err
+}
+
 // findUpdate devolve a release a aplicar, ou nil se a instalação já está atualizada / sem suporte.
 func findUpdate(p Paths) (*installed, *release) {
 	if strings.EqualFold(os.Getenv("KAXAFIRME_UPDATE"), "off") {
@@ -188,7 +210,7 @@ func findUpdate(p Paths) (*installed, *release) {
 		log.Printf("atualizações desativadas: %v", err)
 		return nil, nil
 	}
-	rel, err := latestRelease(in)
+	rel, err := latestReleaseRetry(in)
 	if err != nil {
 		log.Printf("não foi possível consultar atualizações (a continuar offline): %v", err)
 		return nil, nil
@@ -477,29 +499,33 @@ func applyUpdate(p Paths, in installed, rel *release, progress func(string)) err
 }
 
 // updateBeforeStart é chamado pelo launcher antes de arrancar os serviços. Nunca é fatal.
-func updateBeforeStart(p Paths, sp *splash) {
+// Devolve true quando uma atualização foi aplicada (o launcher deve então reiniciar-se com os ficheiros novos).
+func updateBeforeStart(p Paths, sp *splash) bool {
 	cleanOldBackups(p.Root)
 	sp.update("A procurar atualizações…")
 	in, rel := findUpdate(p)
 	if rel == nil {
-		return
+		return false
 	}
 	log.Printf("nova versão %s disponível (instalada %s)", rel.version, in.Version)
 	sp.update("A parar os serviços para atualizar…")
 	if err := stopServices(p); err != nil {
 		log.Printf("atualização adiada: %v", err)
-		return
+		return false
 	}
 	if writable(p.Root) {
 		if err := applyUpdate(p, *in, rel, sp.update); err != nil {
 			log.Printf("atualização falhou (a continuar com a versão instalada): %v", err)
+			return false
 		}
-		return
+		return true
 	}
 	sp.update("A aguardar autorização para atualizar…")
 	if err := runUpdateElevated(); err != nil {
 		log.Printf("atualização elevada falhou/recusada: %v", err)
+		return false
 	}
+	return true
 }
 
 // runUpdate (modo --update, elevado): consulta, pára serviços e aplica.

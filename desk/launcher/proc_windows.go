@@ -3,6 +3,7 @@
 package main
 
 import (
+	"log"
 	"os"
 	"os/exec"
 	"strconv"
@@ -121,4 +122,16 @@ func restrictFile(path string) {
 	c := exec.Command("icacls", path, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F")
 	hidden(c)
 	c.Run()
+}
+
+// reexecSelf arranca o launcher (já atualizado em disco) com o marcador definido e termina este processo.
+func reexecSelf(marker string) {
+	c := exec.Command(exePath(), os.Args[1:]...)
+	c.Env = append(os.Environ(), marker+"=1")
+	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if err := c.Start(); err != nil {
+		log.Printf("não foi possível reiniciar o launcher atualizado (a continuar com este): %v", err)
+		return
+	}
+	os.Exit(0)
 }

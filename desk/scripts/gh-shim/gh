@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Envolve o gh para que corra sem terminal: com um TTY o gh consulta a cor de fundo (OSC 11) e a posição do cursor,
+# e as respostas do terminal chegam depois de ele sair e aparecem coladas no prompt. Sem TTY não pergunta nada.
+# Os scripts de release põem esta pasta à frente no PATH; o gh verdadeiro é o seguinte no PATH.
+SELF_DIR=$(cd "$(dirname "$0")" && pwd)
+PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$SELF_DIR" | paste -sd:)
+REAL=$(command -v gh) || { echo "gh (GitHub CLI) em falta." >&2; exit 127; }
+if [ -t 1 ] || [ -t 2 ]; then
+  "$REAL" "$@" </dev/null 2>&1 | cat
+  exit "${PIPESTATUS[0]}"
+fi
+exec "$REAL" "$@"
