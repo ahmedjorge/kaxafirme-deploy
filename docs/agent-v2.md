@@ -110,3 +110,163 @@ O agente **não recusa** KaxaFirmes por versão. Antes (agente ≤ 2.6.0) o cont
 segurança. Desde o agente 2.6.1 o mínimo deixou de existir; um agente antigo com esse mínimo é
 substituído na próxima ligação de qualquer KaxaFirme com agente ≥ 2.6.1. Uma instalação antiga
 continua recusada por um agente ainda fixado até que um KaxaFirme atualizado se ligue ao servidor.
+
+## Controlo de acesso dos KaxaFirme (standby e aprovação)
+
+Um KaxaFirme novo que se liga a um servidor que já tem agente **fica em standby** até ser aprovado.
+Antes de ser aprovado só consegue registar-se (`hello`), ver o seu estado (`GET /v2/clients/self`) e
+pedir ou validar um código (OTP). Tudo o resto (monitorização, domínios, limpeza, segurança, CI/CD,
+backups) responde `403 {"error":"standby","code":...}` com `client_pending`, `client_rejected`,
+`client_unknown` ou `proof_mismatch`.
+
+| Situação | Resultado |
+| --- | --- |
+| Primeiro KaxaFirme de um agente sem nenhum aprovado | Aprovado automaticamente (`decidedBy: bootstrap`). |
+| KaxaFirme já registado antes desta versão (agente < 2.7.0) | Continua aprovado: a atualização não deixa ninguém de fora. |
+| Qualquer outro KaxaFirme novo | `pending`, em standby. |
+
+**Como sair do standby**
+1. **Aceitação por alguém já aprovado.** Basta uma pessoa, noutro KaxaFirme aprovado, aceitar o pedido em
+   Definições › Acesso ao agente (`POST /v2/clients/{id}/approve`). Quem decide nunca decide sobre si próprio.
+2. **Código OTP por email.** O novo KaxaFirme pede um código; o agente envia-o para a lista de emails
+   registada previamente e quem o recebe digita-o no novo KaxaFirme. O código tem 8 dígitos, vale 10 minutos,
+   é guardado só com hash, admite 5 tentativas erradas (depois é descartado) e há no máximo 1 pedido por minuto
+   e 5 por hora. O pedido só vai por email: o código nunca é devolvido ao KaxaFirme que o pediu.
+
+**Identidade.** Cada KaxaFirme tem um segredo local (`installation-secret`) e envia-o em `X-Kaxafirme-Proof`.
+O agente guarda apenas o hash; saber o identificador de uma instalação aprovada não chega para se fazer
+passar por ela (`proof_mismatch`). Uma instalação registada antes dos segredos existirem é aceite até ao seu
+primeiro `hello`, que passa a registar o segredo.
+
+**Emails de OTP e SMTP.** Ficam no agente de cada servidor (Definições › Acesso ao agente › Emails de OTP), porque
+é o agente quem envia o email, mesmo sem nenhum KaxaFirme ligado. A palavra-passe SMTP é cifrada (AES-256-GCM)
+com uma chave em `/data/access.key` e nunca é devolvida pela API. Só um KaxaFirme aprovado, com
+`servers.manage`, altera esta configuração. SMTP sem cifra só é aceite para um relay em loopback.
+
+**Notificações.** O backend consulta os agentes a cada minuto (`AGENT_ACCESS_NOTIFY_INTERVAL_SECONDS`,
+`AGENT_ACCESS_NOTIFICATIONS=false` desativa): os pedidos pendentes aparecem no centro de notificações e são
+enviados pelos canais de alerta (email, WhatsApp). O agente guarda um aviso por pedido
+(`config/access-notices`), por isso com vários KaxaFirme ligados só o primeiro envia a mensagem.
+
+**Acesso de emergência.** Se não restar nenhum KaxaFirme aprovado (por exemplo o único foi recusado por engano)
+e não houver emails de OTP, a partir de um shell no servidor:
+
+```sh
+docker exec kaxafirme-agent-v2 /agent clients list
+docker exec kaxafirme-agent-v2 /agent clients approve <id-da-instalação>
+```
+
+### O que esta camada protege, e o que não protege
+
+É uma barreira ao nível do agente e das operações que ele faz (que usam o `docker.sock`). **Não é uma
+barreira ao nível do SSH:** quem tem SSH com acesso ao Docker consegue, por `docker exec`, ler o token do
+agente (`/agent token`), usar os comandos locais acima ou usar o Docker diretamente. Por isso o SSH continua a ser o
+perímetro de confiança do servidor. Os comandos locais do agente (`kaxafirme/ssh-confirm`, `host/firewall-remove`,
+`host/clients`) não passam pela aprovação, porque correm no próprio servidor com o token do volume de dados.
+O caminho de backup por SSH, anterior ao agente, também não passa por ela.
+
+Uma verificação adicional na própria sessão SSH (PAM ou `ForceCommand`) não faz parte desta versão. Teria de
+ser opt-in por servidor, com falha aberta por omissão, um prazo curto de resposta, um acesso de emergência
+independente do agente e reversão automática da configuração do `sshd`.
+
+## Segundo fator nos logins SSH (agente 2.8.0)
+
+Depois de o SSH autenticar, um login que o KaxaFirme não conhece fica **retido** até alguém o aprovar num
+KaxaFirme já aprovado, ou até ser digitado o código que o agente envia por **email e WhatsApp**. Fica em
+Definições › Acesso ao agente › Segundo fator de login SSH, é opt-in por servidor e traz três modos:
+`off`, `observe` (deixa entrar, regista e avisa) e `enforce` (retém até aprovar).
+
+### Como funciona
+
+- **O que impõe** é um *hook* de sessão do PAM (`pam_exec`) no anfitrião, instalado por um script que o próprio
+  agente imprime (`agent sshgate script <ação> …`, por isso a versão acompanha sempre a do agente). Cobre
+  sessões, comandos e túneis `ssh -L`/`-N`: testado num sshd real.
+- **Quem nunca espera**, decidido pelo próprio anfitrião sem depender do agente nem do Docker
+  (`/etc/kaxafirme/sshgate.conf` e `sshgate.trust`):
+  1. as chaves de confiança (a que cada KaxaFirme usa para entrar e a chave mestra), por impressão digital;
+  2. os utilizadores de emergência.
+- **O resto** pergunta ao agente (`docker exec kaxafirme-agent-v2 /agent sshgate check …`), com **3 s** para
+  responder. Um login novo fica pendente: recebe um código de 8 dígitos (10 min, 5 tentativas), enviado por
+  email e WhatsApp, e espera até ao prazo configurado (15 a 600 s, por omissão 120) por uma aprovação ou pelo
+  código (`POST /v2/sshgate/logins/{id}/verify`, que também funciona a partir de um KaxaFirme em standby).
+  Se ninguém aprovar, **é recusado em qualquer modo de falha**. Uma aprovação vale 15 min para o mesmo
+  utilizador, origem e chave. No máximo 3 logins pendentes por origem em 10 min (protege a caixa de entrada).
+- **Se o verificador não responder** (agente parado, Docker em baixo, 3 s excedidos) aplica-se o modo de falha:
+  `open` deixa entrar (por omissão) e `closed` recusa. A falha fechada é uma escolha explícita.
+
+### O que o agente vê de um login
+
+| Dado | Origem | Nota |
+| --- | --- | --- |
+| IP de origem | `PAM_RHOST` | O IP **tal como o servidor o vê**: normalmente o IP público do último NAT, não o IP privado do cliente. Atrás de CGNAT, VPN ou jump host é o do NAT, da VPN ou do jump host. |
+| Utilizador Unix | `PAM_USER` | |
+| Chave pública usada | `SSH_AUTH_INFO_0` | Só com `ExposeAuthInfo yes`, que o instalador ativa (ficheiro em `sshd_config.d` ou no topo de `sshd_config`). Guarda-se a impressão digital. |
+| Porta de origem e IP do servidor | `SSH_CONNECTION` | Ainda não são guardados. |
+
+Não vê o endereço MAC, a localização, o nome da máquina nem o sistema ou versão do cliente.
+
+### Requisitos para ativar o modo obrigatório
+
+O agente recusa `enforce` (`409 not_ready`) enquanto qualquer um faltar; o modo de observação não os exige.
+
+1. **Email de recuperação** configurado e com um envio de teste concluído com sucesso.
+2. **WhatsApp** (Evolution API: endereço, instância, chave e números) configurado, com envio de teste
+   **confirmado pela API**. A chave fica cifrada no volume do agente. Mudar o destino invalida o teste anterior.
+3. **Chave mestra** descarregada. É uma chave ed25519 gerada no pedido e **nunca guardada**: a privada só
+   existe na resposta que se descarrega, a pública entra no `authorized_keys` do utilizador SSH do servidor e
+   a impressão digital fica no agente e na lista do anfitrião. Gerar outra invalida a anterior.
+4. **Consola do fornecedor (KVM/VNC)** confirmada por uma pessoa. O KaxaFirme não consegue verificar isto
+   sozinho: é uma declaração, registada com a nota e a data.
+
+### Ativação segura (e reversão automática)
+
+Para ativar ou alterar o gate, o backend: (1) pede ao agente para validar os requisitos antes de tocar em
+nada; (2) arranca no anfitrião um **dead-man** que desfaz tudo ao fim de 120 s se ninguém confirmar;
+(3) corre o instalador (`sshd -t` antes e depois, cópia de segurança em `/var/backups/kaxafirme-sshgate/`,
+recusa-se se `UsePAM no`, se o `sshd` já estiver inválido ou se faltar `pam_exec.so`, e a linha do PAM, que
+é a ativação, vai por último); (4) abre uma **ligação SSH nova** com o gate ativo, que tem de entrar; (5) só
+então confirma. Qualquer falha desfaz tudo e põe o modo do agente em `off`.
+
+Sem root, o instalador corre num auxiliar privilegiado de curta duração (`docker run --privileged --pid=host`
++ `nsenter`), que só precisa do acesso ao Docker que o KaxaFirme já tem.
+
+### Estratégias de recuperação, cada uma testada à parte
+
+Testadas por `services/server/agent/sshgate/e2e/run.sh`, que levanta um container com sshd real, PAM, o agente e
+servidores falsos de email e WhatsApp:
+
+| Situação | Como se entra | Testado |
+| --- | --- | --- |
+| Agente parado, falha fechada | Chave mestra | ✔ |
+| Agente parado, falha fechada | Utilizador de emergência (mesmo com chave desconhecida) | ✔ |
+| Agente parado | Falha aberta deixa entrar; falha fechada recusa (como desenhado) | ✔ |
+| Agente bloqueado (não responde) | O limite de 3 s aplica-se: ≤ 10 s no teste, chave mestra sem demora | ✔ |
+| Docker ausente ou agente inalcançável | Modo de falha; chave mestra sempre | ✔ |
+| Ninguém confirma a alteração | O dead-man remove a linha do PAM e a opção do sshd | ✔ |
+| Uma ligação nova confirma | O dead-man é cancelado e o gate fica ativo | ✔ |
+| `sshd -t` recusa a configuração | O instalador pára e restaura (`sshd_config` idêntico byte a byte) | ✔ |
+| `sshd` já inválido, ou `UsePAM no` | O instalador recusa sem alterar nada | ✔ |
+| Consola do fornecedor (root) | Apagar a linha do PAM; `MODE=off` no ficheiro do anfitrião; `agent sshgate script rollback \| sh`; apagar o ficheiro de definições | ✔ |
+| O ficheiro do hook desaparece | Uma guarda no PAM ignora o gate: **ninguém fica trancado** | ✔ |
+| O hook existe mas falha sempre | Recusa tudo; recupera-se pela consola | ✔ (documentado) |
+
+Comando de emergência, como root na consola do fornecedor:
+
+```sh
+docker exec kaxafirme-agent-v2 /agent sshgate script rollback | sh
+```
+
+### Limites que importa conhecer
+
+- **As chaves de confiança passam sem verificação.** Quem roubar a chave que um KaxaFirme usa, ou a chave mestra,
+  entra sem ser retido, e hoje nada o assinala. É a lacuna a fechar a seguir (aviso de uso da chave mestra, de
+  IP nunca visto por chave, chave-isca).
+- Cada KaxaFirme tem a sua chave SSH: um KaxaFirme aprovado depois de o gate estar ativo tem de usar
+  «Sincronizar a chave deste KaxaFirme»; até lá os seus logins ficam retidos como os de um desconhecido.
+- A confirmação da consola é uma declaração, não uma verificação.
+- O envio do código por email/WhatsApp depende de esses serviços estarem de pé; se ambos falharem, o login pode
+  ainda ser aprovado por outro KaxaFirme.
+- O caminho `docker run --privileged … nsenter` (instalação sem root) **não foi exercitado** nos testes, porque
+  isso alteraria o PAM da máquina de desenvolvimento. O que passa por ele (o script, a ordem, a deteção de
+  erros) está testado; o `nsenter` em si não.
+- O hook corre em cada login SSH autenticado de um desconhecido; o seu custo é uma chamada ao agente (≤ 3 s).
