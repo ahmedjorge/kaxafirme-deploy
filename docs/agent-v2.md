@@ -127,7 +127,7 @@ backups) responde `403 {"error":"standby","code":...}` com `client_pending`, `cl
 
 **Como sair do standby**
 1. **Aceitação por alguém já aprovado.** Basta uma pessoa, noutro KaxaFirme aprovado, aceitar o pedido em
-   Definições › Acesso ao agente (`POST /v2/clients/{id}/approve`). Quem decide nunca decide sobre si próprio.
+   página do servidor › separador Acesso (`POST /v2/clients/{id}/approve`). Quem decide nunca decide sobre si próprio.
 2. **Código OTP por email.** O novo KaxaFirme pede um código; o agente envia-o para a lista de emails
    registada previamente e quem o recebe digita-o no novo KaxaFirme. O código tem 8 dígitos, vale 10 minutos,
    é guardado só com hash, admite 5 tentativas erradas (depois é descartado) e há no máximo 1 pedido por minuto
@@ -138,7 +138,7 @@ O agente guarda apenas o hash; saber o identificador de uma instalação aprovad
 passar por ela (`proof_mismatch`). Uma instalação registada antes dos segredos existirem é aceite até ao seu
 primeiro `hello`, que passa a registar o segredo.
 
-**Emails de OTP e SMTP.** Ficam no agente de cada servidor (Definições › Acesso ao agente › Emails de OTP), porque
+**Emails de OTP e SMTP.** Ficam no agente de cada servidor (página do servidor › Acesso › KaxaFirmes neste servidor › Códigos por email), porque
 é o agente quem envia o email, mesmo sem nenhum KaxaFirme ligado. A palavra-passe SMTP é cifrada (AES-256-GCM)
 com uma chave em `/data/access.key` e nunca é devolvida pela API. Só um KaxaFirme aprovado, com
 `servers.manage`, altera esta configuração. SMTP sem cifra só é aceite para um relay em loopback.
@@ -173,8 +173,29 @@ independente do agente e reversão automática da configuração do `sshd`.
 
 Depois de o SSH autenticar, um login que o KaxaFirme não conhece fica **retido** até alguém o aprovar num
 KaxaFirme já aprovado, ou até ser digitado o código que o agente envia por **email e WhatsApp**. Fica em
-Definições › Acesso ao agente › Segundo fator de login SSH, é opt-in por servidor e traz três modos:
+página do servidor › Acesso › Segundo fator no login SSH (assistente em cinco passos: email, WhatsApp, chave mestra, consola, ativar), é opt-in por servidor e traz três modos:
 `off`, `observe` (deixa entrar, regista e avisa) e `enforce` (retém até aprovar).
+
+**Copiar do KaxaFirme.** Em vez de preencher o SMTP e o WhatsApp à mão, o assistente oferece copiar os do próprio
+KaxaFirme (emails de alerta, `SMTP_*`, instância e números do WhatsApp e `WHATSAPP_API_KEY`). A cópia é feita pelo
+backend: as palavras-passe e a chave nunca chegam ao navegador, e exige gerir servidores **e** gerir definições.
+
+### Sessões SSH abertas
+
+O separador Acesso do servidor e o separador Sessões da página Segurança listam as sessões SSH abertas (utilizador,
+terminal ou sem terminal, origem, início e o que estão a executar), mais os logins retidos à espera de aprovação, e
+permitem terminar as de outras origens. O backend lê o anfitrião por SSH (`ss` e `ps`, com o mesmo acesso
+privilegiado do instalador) e decide as proteções:
+
+- **A ligação do próprio KaxaFirme não se termina**: qualquer sessão com o mesmo endereço de origem do comando que
+  lista (`$SSH_CONNECTION`), isto é, o seu terminal, o túnel para o agente e a própria operação.
+- **Origem não provada, nada de terminar**: sem socket correspondente (ou sem `ss`) a sessão fica protegida.
+- Antes de terminar, a lista é lida de novo e o pedido tem de descrever o mesmo processo (pid, utilizador e origem),
+  para nunca atingir um pid reutilizado; o `kill` ainda confirma que o processo é `sshd: <utilizador>@…`.
+- As linhas de comando podem trazer segredos: só quem gere servidores as vê, e palavras-passe, tokens, variáveis
+  `*_PASSWORD`/`*_TOKEN`, `Bearer` e credenciais em URLs são ocultados (melhor esforço, não garantido).
+- Limite conhecido: dois KaxaFirme atrás do mesmo IP público protegem-se um ao outro; para cortar o acesso de outro
+  KaxaFirme usa-se «Recusar» na lista de KaxaFirmes (o próprio aparece marcado e não pode ser recusado).
 
 ### Como funciona
 
