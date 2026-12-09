@@ -101,3 +101,12 @@ O agente v1 (`kaxafirme-server-agent-v1`) e o acesso por SSH continuam ativos du
 migração. Cada funcionalidade migrada tenta primeiro o agente v2 e recorre ao caminho
 atual se ele não estiver disponível. Variável `AGENT_V2_ENABLED` (por omissão `false`
 até à validação em produção).
+
+## Todos os KaxaFirme são servidos por igual
+
+O agente **não recusa** KaxaFirmes por versão. Antes (agente ≤ 2.6.0) o container era criado com
+`KXF_MIN_CLIENT_VERSION` igual à versão do KaxaFirme que o instalou, e as instalações mais antigas
+(ou sem `KAXAFIRME_VERSION`) recebiam HTTP 426 e não conseguiam carregar domínios, limpeza nem
+segurança. Desde o agente 2.6.1 o mínimo deixou de existir; um agente antigo com esse mínimo é
+substituído na próxima ligação de qualquer KaxaFirme com agente ≥ 2.6.1. Uma instalação antiga
+continua recusada por um agente ainda fixado até que um KaxaFirme atualizado se ligue ao servidor.

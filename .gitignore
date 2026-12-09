@@ -27,3 +27,6 @@ desk/**/*.p12
 desk/**/*.jks
 desk/secrets.env
 desk/setup.env
+
+# ficheiros de sondagem pontuais
+probe-*.out
