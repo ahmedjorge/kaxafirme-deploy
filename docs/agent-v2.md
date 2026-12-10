@@ -176,6 +176,13 @@ KaxaFirme já aprovado, ou até ser digitado o código que o agente envia por **
 página do servidor › Acesso › Segundo fator no login SSH (assistente em cinco passos: email, WhatsApp, chave mestra, consola, ativar), é opt-in por servidor e traz três modos:
 `off`, `observe` (deixa entrar, regista e avisa) e `enforce` (retém até aprovar).
 
+**Ligar o WhatsApp por QR.** No passo WhatsApp, «Mostrar QR» faz o mesmo que as Definições: o KaxaFirme cria na sua
+Evolution API uma instância própria do servidor (`kaxafirmeagente<servidor><id>`, nunca a dos alertas), mostra o QR
+e, enquanto espera, lê o estado de 5 em 5 segundos até ficar ligado. O agente recebe o endereço, a instância e a
+chave (por isso exige gerir servidores **e** definições); os números que recebem o código partem dos números de
+alerta do KaxaFirme e editam-se em «Números e configuração manual», onde continua a ser possível usar uma Evolution
+API própria.
+
 **Copiar do KaxaFirme.** Em vez de preencher o SMTP e o WhatsApp à mão, o assistente oferece copiar os do próprio
 KaxaFirme (emails de alerta, `SMTP_*`, instância e números do WhatsApp e `WHATSAPP_API_KEY`). A cópia é feita pelo
 backend: as palavras-passe e a chave nunca chegam ao navegador, e exige gerir servidores **e** gerir definições.
@@ -228,7 +235,7 @@ Não vê o endereço MAC, a localização, o nome da máquina nem o sistema ou v
 
 ### Requisitos para ativar o modo obrigatório
 
-O agente recusa `enforce` (`409 not_ready`) enquanto qualquer um faltar; o modo de observação não os exige.
+O agente recusa `enforce` (`409 not_ready`) enquanto não houver **pelo menos dois** destes fatores e um deles for um canal que entregue o código (email ou WhatsApp), senão ninguém poderia libertar um login retido. O modo de observação não exige nenhum. Em observação, um login que entra fica registado como `observed` (histórico, nunca retido) e não é registado nem avisado de novo para o mesmo utilizador, origem e chave durante 15 minutos.
 
 1. **Email de recuperação** configurado e com um envio de teste concluído com sucesso.
 2. **WhatsApp** (Evolution API: endereço, instância, chave e números) configurado, com envio de teste
