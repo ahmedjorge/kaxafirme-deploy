@@ -80,10 +80,14 @@ volumes antes de pedir a confirmação escrita. Configurações em bind mounts, 
 host, portas personalizadas, vários candidatos ou volumes partilhados exigem uma
 revisão manual e ficam bloqueadas.
 
-A confirmação volta a validar o plano. O agente testa a configuração com a imagem
-gerida enquanto o Nginx UI continua ativo; depois para e renomeia o container antigo,
-cria um arquivo `.tar.gz` consistente (até 1 GiB) no armazenamento persistente do
-agente, com permissões só para o agente, e só então inicia o nginx gerido. O limite
+A confirmação volta a validar o plano. O agente testa a configuração com a imagem,
+o entrypoint e os volumes reconhecidos do nginx gerido em modo só de leitura enquanto
+o Nginx UI continua ativo; depois para e renomeia o container antigo, cria um arquivo
+`.tar.gz` consistente (até 1 GiB) no armazenamento persistente do agente, com
+permissões só para o agente, e só então inicia o nginx gerido. A página acompanha as
+etapas no painel de operações. Se a inicialização ou validação falhar, o agente recolhe
+os logs do novo container antes de o remover e mostra a saída técnica junto da causa;
+isso permite identificar configurações incompatíveis sem perder o diagnóstico. O limite
 de retenção é de quatro GiB ou dez arquivos; o KaxaFirme nunca apaga esses backups.
 Se a criação ou a validação falhar, tenta parar o novo container, restaurar o nome
 original e voltar a iniciar o serviço antigo. O container antigo não é apagado após
