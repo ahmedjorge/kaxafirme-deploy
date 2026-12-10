@@ -64,8 +64,40 @@ nginx sem publicação cujo destino é um alias/porta de um container da stack a
 em "Sites existentes"; **Associar** cria a publicação e só acrescenta a linha de
 identificação ao ficheiro.
 
+### Instalação e migração guiadas
+
+Quando o servidor ainda não tem o nginx gerido, a página **Domínios** executa um
+preflight somente de leitura. Se as portas 80/443 estiverem livres, **Iniciar nginx**
+cria volumes dedicados, prepara `nginx:1.27-alpine` e arranca `kaxafirme-nginx`.
+Não pára containers existentes. Se outro proxy publicar as portas, o botão fica
+bloqueado até o conflito ser resolvido.
+
+Se detetar um Nginx UI conhecido (`nginx-ui` ou `cpanel-domains`), a página apresenta
+**Migrar e iniciar** apenas quando consegue reutilizar os volumes Docker de
+`/etc/nginx`, certificados e webroot, as portas estão no formato esperado e a
+configuração não é partilhada por outro container. O plano mostra a origem e os
+volumes antes de pedir a confirmação escrita. Configurações em bind mounts, rede
+host, portas personalizadas, vários candidatos ou volumes partilhados exigem uma
+revisão manual e ficam bloqueadas.
+
+A confirmação volta a validar o plano. O agente testa a configuração com a imagem
+gerida enquanto o Nginx UI continua ativo; depois para e renomeia o container antigo,
+cria um arquivo `.tar.gz` consistente (até 1 GiB) no armazenamento persistente do
+agente, com permissões só para o agente, e só então inicia o nginx gerido. O limite
+de retenção é de quatro GiB ou dez arquivos; o KaxaFirme nunca apaga esses backups.
+Se a criação ou a validação falhar, tenta parar o novo container, restaurar o nome
+original e voltar a iniciar o serviço antigo. O container antigo não é apagado após
+uma migração bem-sucedida; o ID do backup e o nome retido aparecem na confirmação.
+
+Para rollback manual, pare `kaxafirme-nginx`, renomeie o container antigo retido para
+o nome original mostrado no Docker e inicie-o. Não apague os volumes: os dois
+containers usam a configuração migrada partilhada. O arquivo integral está em
+`/data/nginx-migrations` dentro do agente remoto. Se o preflight bloquear uma migração,
+resolva o motivo apresentado e atualize a página para gerar um plano novo.
+
 ## API KaxaFirme
 
+- GET `/domains/:serverId/setup` (preflight); POST the same path `{ planId, confirmation }` (só `servers.manage`)
 - GET `/edge-integrations`; POST `/edge-integrations/:serverId` (só Bindnet)
 - POST `/edge-integrations/:serverId/:type/test`; DELETE `/edge-integrations/:serverId/:type`
 - GET/PATCH `/application-environment`
