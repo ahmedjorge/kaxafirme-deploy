@@ -55,7 +55,7 @@ Garantias do modo Proteger:
 | Fonte | Lê | Regras (severidade) |
 | --- | --- | --- |
 | HTTP (nginx) | Logs do container `io.kaxafirme.nginx=1` pela API Docker **e** os ficheiros `*.log` em `/var/log/nginx` do container (montagem/volume ou camada `UpperDir`), mais `http.logFiles`; sem container com o label, os ficheiros do `http.fallbackContainer` (`cpanel-nginx-ui-1`). | `http.flood` (alto; crítico a 5×), `http.scan` (404), `http.auth-bruteforce` (401/403), `http.exploit` (injeção de comandos, SQL, traversal, ficheiros sensíveis, JNDI…), `http.ddos` (total do servidor ou excesso de clientes; crítico) |
-| SSH | `/var/log/auth.log` ou `secure` (se recentes), senão o journal do systemd (leitor binário próprio). | `ssh.bruteforce` (alto; crítico a 10×), `ssh.distributed` |
+| SSH | `/var/log/auth.log` ou `secure` (se recentes), senão o journal do systemd (leitor binário próprio). | `ssh.bruteforce` (médio, alto ou crítico, ver «Gravidade»), `ssh.distributed`, `ssh.login-after-bruteforce` (crítico) |
 | Rede | `/proc/net/tcp` e `tcp6` do host (sem privilégios). | `net.syn-flood` (crítico), `net.syn-flood-ip`, `net.conn-flood` |
 | Docker | Inspeção inicial e eventos. | `docker.privileged`, `docker.socket-mount`, `docker.host-mount`, `docker.capabilities`, `docker.host-pid`, `docker.exec-suspicious` (crítico), `docker.exec` (info), `docker.unknown-image`, `docker.restart-loop`, `docker.oom` |
 | Integridade | Configuração nginx (volumes, camada do container e `/etc/nginx` do host; nunca chaves nem certificados) e crons do host e dos containers (linha de base por SHA-256). | `integrity.nginx-log-path`, `integrity.nginx-log-format`, `integrity.nginx-malicious`, `integrity.nginx-hidden-file`, `integrity.cron-malicious`, `integrity.cron-changed` |
@@ -72,6 +72,32 @@ Valores por omissão principais: 600 pedidos/min por cliente, 120 respostas 404/
 respostas 401/403/min, 20 000 pedidos/min no servidor, 10 falhas SSH em 10 min, 256 ligações
 SYN_RECV, 200 ligações por cliente às portas 80/443, CPU/memória/disco a 90 % durante 5 min.
 A allowlist por omissão contém loopback e redes privadas.
+
+## Gravidade e falsos positivos
+
+Os detetores ajustam a gravidade pelo que de facto aconteceu, para o operador ser avisado do que importa:
+
+| Situação | Gravidade |
+| --- | --- |
+| `http.exploit` e o servidor **recusou** o pedido (4xx, 444, redirecionamento) | um nível abaixo do padrão (mínimo `low`) |
+| `http.exploit` e o servidor **respondeu 2xx** (por exemplo `/src/.env → 200`) | um nível acima do padrão. O alerta guarda a maior gravidade vista, por isso um sucesso entre centenas de recusas sobe. `params.outcome` = `served` ou `refused`. |
+| `http.flood` com quase todos os pedidos recusados (≤ 10 % servidos) | um nível abaixo (a inundação verdadeira continua a ser servida; `http.ddos` cobre o servidor) |
+| `http.auth-bruteforce` com respostas só 403 sobre muitos caminhos diferentes | passa a `http.scan` (`medium`): é um varrimento de ficheiros, não um ataque a uma conta. Com respostas 401 ou poucas rotas continua `http.auth-bruteforce`. |
+| `http.scan` (404) | `medium` |
+| `ssh.bruteforce` só contra utilizadores inexistentes (`Invalid user`) | `medium`; `high` se atinge contas reais ou persiste (3× o limite); `critical` a 10× |
+| `ssh.login-after-bruteforce` | `critical`: um endereço sinalizado por força bruta na última hora iniciou sessão. Esse endereço não passa a cliente SSH de confiança. |
+
+Containers do próprio KaxaFirme e efémeros:
+
+- Os auxiliares que o KaxaFirme inicia (volumes, backups e o *shell* do anfitrião do SSH gate) têm nome
+  `kaxafirme-helper-<finalidade>-<hex>` (ou `kaxafirme-sshgate-deadman`), a etiqueta `kaxafirme.helper` e a
+  imagem `kaxafirme/helper` ou `alpine`. Com `docker.trustKaxafirmeHelpers` (ligado por omissão) o agente só os
+  ignora quando **as três marcas coincidem**: um container que apenas copia a etiqueta continua a ser avaliado.
+  Quem tem acesso ao Docker já é equivalente a root; desligue a opção se quiser ver também estes containers.
+- Os containers criados com `--rm` partilham um único alerta por imagem (alvo `<imagem> (--rm)`), com a contagem
+  de execuções; antes cada nome aleatório do Docker abria um alerta novo. `params.container` guarda o último nome.
+- O ecrã Acesso lê o anfitrião (sessões SSH, estado do gancho) através de um auxiliar privilegiado; as leituras
+  são partilhadas durante alguns segundos, para vários ecrãs abertos não multiplicarem containers.
 
 ## Alertas
 
