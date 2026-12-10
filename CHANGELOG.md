@@ -3,7 +3,10 @@
 ## Unreleased
 ### Chat c50f72ff-a081-44c2-b9bb-437d573b1744 (2026-12-10)
 
-_(reserved — no entries yet)_
+- Alertas de segurança com menos falsos positivos: os auxiliares privilegiados do ecrã Acesso (SSH gate) passam a ter nome `kaxafirme-helper-sshgate-*` e a etiqueta `kaxafirme.helper`, o agente confia neles só com nome, etiqueta e imagem em conjunto (`docker.trustKaxafirmeHelpers`, ligado por omissão) e os containers `--rm` da mesma imagem partilham um único alerta (antes, cada nome aleatório abria 2 alertas, 89 pares em 35 minutos e 178 notificações).
+- Leituras do anfitrião do ecrã Acesso (sessões SSH e estado do gancho) partilhadas durante 8 s e 15 s, para vários ecrãs abertos não multiplicarem containers privilegiados; terminar uma sessão lê sempre uma lista nova.
+- Gravidade HTTP segue o resultado: exploits recusados (4xx/444/redirecionamento) descem um nível, respondidos com 2xx sobem um (um `/.env → 200` já não passa como médio); floods quase todos recusados descem um nível; 403 sobre muitos caminhos (enumeração) passam a `http.scan` médio em vez de `http.auth-bruteforce`; varrimentos 404 são médios.
+- SSH: falhas só contra utilizadores inexistentes são médias; contas reais ou muita insistência são altas; novo alerta crítico `ssh.login-after-bruteforce` quando um endereço sinalizado por força bruta na última hora inicia sessão (e esse endereço deixa de ser tratado como cliente SSH de confiança). Etiquetas, descrições e interruptor da regra em pt-PT e en-US; documentação em `docs/security-alerts.md`.
 
 
 ### Chat 8a304393-4000-4d82-b75f-6f5f31166a30 (2026-12-09)
