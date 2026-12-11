@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat ccfd4ec6-93aa-40aa-b72c-dda1f26167cd (2026-12-11)
+
+_(reserved — no entries yet)_
+
+
 ### Chat f86759bd-4573-46cf-82ce-52c275c0a750 (2026-12-11)
 
 _(reserved — no entries yet)_
@@ -16,6 +21,12 @@ _(reserved — no entries yet)_
 - Nova stack a partir de Git: a secção **Ficheiros Compose** só aparece depois do pré-clone. **Ler repositório** (ou **Próximo**) clona o repositório e a branch indicados, lista os ficheiros Compose encontrados e propõe `docker-compose.deploy.yml` quando existe, depois os nomes convencionais; os campos sugerem os ficheiros encontrados e avisam quando um caminho não existe no repositório lido. Mudar de repositório, branch ou conta volta a pedir a leitura. `POST /api/stacks/git-template` devolve também `composeFiles`.
 - Ficheiros Compose encontrados no repositório: a lista passa a incluir todos os ficheiros com nome de Compose (`compose*.yml|yaml`, `docker-compose*.yml|yaml`, como `docker-compose.deploy.yml`), mesmo os que só têm `include:`, e qualquer outro YAML com `services:` ou `include:` no topo; os ficheiros da raiz aparecem primeiro e o limite subiu de 30 para 100. Antes só entravam ficheiros com `services:`.
 - Formulário do `.env.template`: as variáveis por configurar ficam sempre destacadas e o operador escolhe entre **Por configurar no topo** (inicial) e **Manter nos grupos**, que as deixa no seu grupo e posição. Ao regressar ao grupo, a variável fica marcada como **Configurado** durante alguns segundos. Cada grupo pode ser recolhido ou expandido, com **Recolher todos**/**Expandir todos**, e mostra quantas variáveis tem por configurar.
+- **Assinatura de binários**: o KaxaFirme passa a guardar os certificados de assinatura de código no agente de um servidor (raiz própria e um certificado por produto, renovado sozinho) e a assinar os executáveis Windows das compilações. Novo separador **Definições → Assinatura** (servidor das chaves, criar autoridade, produtos, descarregar a raiz `.cer`, tokens por produto), nova permissão `signing.sign`, `POST /api/signing/sign` com registo de cada assinatura nos Logs de auditoria, e cliente `tools/kxf-sign`, que envia apenas o resumo do ficheiro. Agente v2 `2.13.0` (`/v2/signing`); migração `20261211210000_binary_signing`. Ver `docs/binary-signing.md`.
+- `desk/scripts/sign-windows.sh` usa o `kxf-sign` quando `KXF_URL` e `KXF_SIGN_TOKEN` estão definidos e grava a raiz KXF em `config/kaxafirme-codesign.cer`, que o instalador já importa; sem essas variáveis assina como antes. `KXF_SIGN_FALLBACK=local` permite recorrer ao certificado local quando o KaxaFirme está inacessível.
+- Nova stack: chegar ao último passo com **Próximo** deixava o mesmo clique guardar a stack, porque o botão era reaproveitado como **Guardar stack**. Os dois botões passam a ser elementos distintos e a stack só é guardada em **Guardar stack**.
+- Editar uma stack Git volta a respeitar o `.env.template`: ao abrir a edição, o KaxaFirme lê o template do repositório, branch e credenciais da própria stack (`GET /api/stacks/:id/env-template`) e mostra o mesmo formulário da criação, com os valores atuais da stack. As variáveis que a stack já tem e o template não declara ficam em **Variáveis fora do template** e são mantidas; **Editar sem o template** devolve a lista simples. Guardar não fica bloqueado enquanto o template é lido.
+- Variáveis de ambiente das stacks (criação e edição): campo **Procurar variável**, que filtra pelo nome, pela descrição e grupo do template e pelos valores não secretos, mostra quantas foram encontradas e abre os grupos recolhidos que tenham resultados.
+- `.env.template`: nova diretiva `# @immutable CHAVE` para variáveis que não devem mudar depois de definidas (chaves de cifragem, credenciais de inicialização de bases de dados, nomes de projeto, base de dados ou bucket). No formulário, a variável com valor aparece fechada e marcada **Imutável**; o operador pode abri-la com o ícone de alterar ou, nos segredos gerados, gerar um novo valor, e vê um aviso de que isso só se justifica em situações excecionais. Recusada em variáveis com valor forçado (`!`). Guias PT/EN atualizados; o `.env.template` do Kaxafirme marca `PROJECT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `MINIO_BUCKET` e `ENCRYPTION_KEY`. Versão `v1.4.0`.
 
 
 ### Chat e692c15e-c206-424c-a4d3-0ae5c10ccde2 (2026-12-11)
