@@ -53,8 +53,3 @@ _(reserved — no entries yet)_
 - Ambiente único por stack, escolha do ambiente na criação/importação/duplicação e migração entre ambientes sem mover ou reiniciar containers.
 - Migração dos dados existentes para Geral e proteção contra ciclos, eliminação de ambientes ocupados e desvinculação de servidores com stacks.
 - Traduções pt-PT/en-US, testes de integração PostgreSQL e documentação em `docs/environments.md`.
-
-
-### Chat 6d61c367-7af1-4d30-96b2-979fdd88a183 (2026-11-24)
-
-_(reserved — no entries yet)_
