@@ -1,11 +1,6 @@
 # Changelog
 
 ## Unreleased
-### Chat 9e4d980a-7491-4d69-a6b9-c088d4cb3e61 (2026-12-11)
-
-_(reserved — no entries yet)_
-
-
 ### Chat e692c15e-c206-424c-a4d3-0ae5c10ccde2 (2026-12-11)
 
 - `.env.template`: nova diretiva `@interpolate:texto {{CHAVE}}` (com `{{CHAVE|urlencode}}`) para valores padrão compostos a partir de outras variáveis, como URLs de base de dados e listas de origens. O valor acompanha as origens enquanto for igual ao calculado, o operador pode alterá-lo e **Repor valor calculado** devolve o padrão; `!@interpolate:` força o valor e deixa o campo só de leitura. Herda a ocultação de qualquer origem secreta.
