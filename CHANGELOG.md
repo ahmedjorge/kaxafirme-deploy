@@ -1,11 +1,6 @@
 # Changelog
 
 ## Unreleased
-### Chat ccfd4ec6-93aa-40aa-b72c-dda1f26167cd (2026-12-11)
-
-_(reserved — no entries yet)_
-
-
 ### Chat f86759bd-4573-46cf-82ce-52c275c0a750 (2026-12-11)
 
 _(reserved — no entries yet)_
