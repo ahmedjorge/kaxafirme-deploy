@@ -11,6 +11,12 @@ e o formulário. Não criar uma segunda cópia do contrato apenas para servir o 
 O assistente de criação de stack oferece «Descarregar normas do .env.template» junto a
 «Carregar .env.template», no passo de variáveis; a ligação segue o idioma ativo da interface.
 
+A página **Documentação** (`/documentation`) lê estes mesmos ficheiros, apresenta-os formatados
+e oferece o download no idioma em leitura. O registo dos documentos publicados é
+`services/app/src/lib/docs-library.ts`: um novo documento precisa dos ficheiros `pt-PT` e `en-US`
+em `services/app/public/docs/`, de uma entrada no registo e do título e descrição nos dois
+catálogos i18n. O caminho da página não é `/docs`, que é a pasta estática dos ficheiros.
+
 ## Protocolo de manutenção
 
 1. Novas diretivas alteram o parser/resolver e o formulário na mesma entrega, com tipos explícitos,
