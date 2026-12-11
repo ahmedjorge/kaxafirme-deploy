@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 3fa5dabc-a874-4df6-b536-a4addcc0f2e3 (2026-12-11)
+
+_(reserved — no entries yet)_
+
+
 ### Chat c50f72ff-a081-44c2-b9bb-437d573b1744 (2026-12-10)
 
 - Alertas de segurança com menos falsos positivos: os auxiliares privilegiados do ecrã Acesso (SSH gate) passam a ter nome `kaxafirme-helper-sshgate-*` e a etiqueta `kaxafirme.helper`, o agente confia neles só com nome, etiqueta e imagem em conjunto (`docker.trustKaxafirmeHelpers`, ligado por omissão) e os containers `--rm` da mesma imagem partilham um único alerta (antes, cada nome aleatório abria 2 alertas, 89 pares em 35 minutos e 178 notificações).
