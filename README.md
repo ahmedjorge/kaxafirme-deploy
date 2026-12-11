@@ -145,6 +145,10 @@ No passo de variáveis, **Descarregar normas do .env.template** fornece um fiche
 português ou inglês conforme o idioma da interface. O documento inclui todas as diretivas,
 limites, regras de segredos e exemplos. Ver [norma de manutenção](docs/env-templates.md).
 
+Em **Definições → Assinatura**, o KaxaFirme guarda os certificados de assinatura de código num
+servidor e assina os executáveis Windows das compilações através do cliente `tools/kxf-sign`. Ver
+[assinatura de binários](docs/binary-signing.md).
+
 O mesmo documento pode ser lido dentro da aplicação em **Documentação** (`/documentation`), aberta
 pelo botão **Documentação** da página inicial: a página mostra o guia formatado, com índice de secções, permite alternar entre
 português e inglês e descarrega o `.md` do idioma em leitura. Os documentos publicados estão
@@ -156,5 +160,6 @@ herda a ocultação de segredo; `@keypair` gera pares RSA correspondentes quando
 nos projetos geridos. `@interpolate:texto {{CHAVE}}` compõe um valor padrão a partir de outras
 variáveis (URLs de ligação, listas de origens): acompanha as origens até o operador escrever
 outro valor, que pode depois repor. Variáveis derivadas cuja origem ainda está a ser pedida não
-aparecem em «Por configurar». Os guias PT/EN descarregáveis incluem todas estas diretivas e a
+aparecem em «Por configurar». `# @immutable CHAVE` deixa fechada no formulário uma variável que não
+deve mudar depois de definida; o operador pode abri-la, com aviso. Os guias PT/EN descarregáveis incluem todas estas diretivas e a
 ordem de escolha para pedir o mínimo ao operador.
