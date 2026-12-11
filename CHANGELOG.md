@@ -3,7 +3,14 @@
 ## Unreleased
 ### Chat f0598db0-0e05-435d-a985-f5af5af414b0 (2026-12-11)
 
-_(reserved — no entries yet)_
+- Partilha de ambientes: um ambiente vinculado a um servidor fica registado no agente v2 desse servidor (namespace `environments`) e é recebido por todos os KaxaFirme que o gerem. Nomes duplicados ficam por resolver em **Definições → Ambientes → Ambientes partilhados**, com **Mesclar** ou **Ocultar**; também é possível mesclar dois ambientes locais. Migração `20261211180000_environment_shares`. Ver `docs/environments.md`.
+- Recursos por ambiente: a página Recursos lista as stacks do ambiente atual, os recursos livres ou sem stack registada e os recursos de outros ambientes usados por este; os contadores dos separadores seguem o mesmo filtro.
+- Nova stack (Origem): a conta Git vem primeiro, seguida da modalidade (selecionar repositório da conta ou outro repositório por URL); escolher um repositório preenche o URL e o branch por omissão. Novo `GET /api/git-accounts/:id/repositories` (GitHub e GitLab).
+- Formulário do `.env.template`: variáveis em cartões por grupo, com nome e descrição à esquerda e valor à direita; as variáveis obrigatórias ainda sem valor válido aparecem destacadas no topo e regressam ao seu grupo quando ficam configuradas e perdem o foco. Modal de nova stack mais largo (880 px).
+- Removida a pasta `service/` (diretórios vazios, sem uso).
+- Repositórios da conta Git prontos de imediato: o backend mantém a lista de cada conta em memória (TTL de 5 min, renovada em segundo plano, `GIT_REPOSITORIES_PREWARM=false` desliga) e lê as páginas em paralelo; o formulário pré-carrega as listas ao abrir e reutiliza-as durante 5 min. `?fresh=1` força nova leitura.
+- Branches de antemão: novo `GET /api/git-accounts/:id/branches?repository=` com a mesma cache de 5 min, pré-aquecida para os repositórios das stacks da conta, os já consultados e os 20 mais recentes; o campo Branch da nova stack sugere-os. Botão **Hidratar** no passo Origem volta a ler repositórios e branches do fornecedor Git, ignorando as caches.
+- Codename **kxf — KaxaFirme (KXF)** documentado em `AGENTS.md` e `README.md`: novos identificadores, prefixos e variáveis usam `kxf-*`/`KXF_*`; os `kaxafirme-*` existentes mantêm-se por compatibilidade.
 
 
 ### Chat 7569b80a-4d0c-46fe-8e92-2deec8eb0053 (2026-12-11)
