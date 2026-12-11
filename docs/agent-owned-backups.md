@@ -37,11 +37,52 @@ Validação desta revisão: 327 testes da interface e 582 do backend passaram (c
 | Restauro integrado de volume para volume novo | Sim | Sim |
 | Restauro integrado de dump lógico | Sim | Ainda não |
 | Disco local e várias réplicas por regra | Sim | Ainda não |
-| pgBackRest, backups físicos e snapshots de stacks | Sim | Ainda não |
+| pgBackRest completo, diferencial e incremental | Sim | Sim, a partir do agente 2.12.9 |
+| Outros backups físicos e snapshots de stacks | Sim | Sim, a partir do agente 2.12.10 |
 
 As opções ausentes continuam explícitas na seleção do executor. Esta revisão não converte automaticamente métodos nem constitui um ensaio de restauro de dados de produção.
 
-### Destinos dos servidores externos — agente 2.12.6
+### Snapshots de stacks e backups físicos autónomos — agente 2.12.10
+
+O agente passa a anunciar `stackSnapshots` e `physicalBackups`. Os planos e backups instantâneos conservam os mesmos métodos do executor local: XtraBackup, MariaDB Backup e RDB de Redis, Valkey e KeyDB, em modo completo, diferencial ou incremental. As opções são verificadas antes da preparação de destinos; agentes antigos pedem atualização sem converter o método escolhido. Cada arquivo físico contém a sua base e os incrementos necessários, com compressão e SHA-256, permitindo restaurá-lo independentemente dos arquivos anteriores. Uma base ausente inicia uma cópia completa; uma base existente que não possa ser obtida ou verificada provoca falha, preservando os backups existentes.
+
+Os scripts físicos são gerados a partir do executor TypeScript, que continua a ser a fonte comum: `cd services/server && node --import tsx scripts/sync-agent-physical-scripts.cjs --check`. XtraBackup e MariaDB Backup exigem a ferramenta compatível na imagem da base de dados e o ficheiro `/etc/kaxafirme/physical-backup.cnf`; RDB exige o CLI e o verificador do respetivo motor. A preparação de incrementos também reconhece `--prepare-incremental-from-dir` nas versões de XtraBackup que o disponibilizam. O restauro verifica tamanho, checksum e caminhos do TAR antes de criar um volume novo; executa a preparação numa cópia isolada da imagem identificada no backup. Não substitui o volume em produção. Essa imagem e a versão da ferramenta têm de continuar disponíveis no servidor.
+
+Os snapshots são guardados no volume persistente do agente, sem destino S3 obrigatório. Cada execução lê os containers e volumes atuais do projeto Compose, regista a configuração efetiva e cifra o manifesto que inclui as variáveis. Copia os volumes Docker nomeados; bind mounts conservam a configuração, mas os seus dados externos não são incluídos. Réplicas com o mesmo nome de serviço são recusadas em vez de serem silenciosamente reduzidas a um container. Os snapshots completos são listados no separador de snapshots e no servidor externo, com exportação `.snapshot.tar`, eliminação e o mesmo formulário de restauro/duplicação. O restauro importa uma cópia portátil verificada para o fluxo existente; o staging usa a reserva de espaço temporário e `BACKUP_RESTORE_UPLOAD_MAX_BYTES`.
+
+As três políticas de interrupção são explícitas: nenhuma, a stack ou todos os serviços que usam os volumes. Volumes partilhados bloqueiam a interrupção só da stack, salvo confirmação de inconsistência. O agente regista os IDs imutáveis dos containers antes de os interromper e tenta retomar apenas os que estavam a executar. Conserva o registo em caso de falha e repete a recuperação no arranque e nos minutos seguintes. Os diretórios e processos dos backups físicos também têm um registo de recuperação, limitado aos marcadores de cada operação. A retenção dos snapshots elimina os antigos após uma execução bem-sucedida, conserva o mais recente e protege as exportações em curso.
+
+A API exige acesso ao servidor; preparar fontes, executar regras de snapshot e exportar/restaurar o seu conteúdo exige gestão de stacks. Os links assinados ficam vinculados ao servidor e ao snapshot. As novas mensagens existem em pt-PT e en-US. Os ensaios Docker isolados validaram Redis e MariaDB nos três modos, com restauro em volumes novos, e snapshots com volumes partilhados, exportação portátil e recuperação dos serviços interrompidos. Estes ensaios não alteraram serviços de produção.
+
+A atualização efetiva exige um build do KaxaFirme com o binário 2.12.10. Depois de iniciar essa versão, a primeira ligação a cada servidor compara a versão e o digest e atualiza o agente automaticamente, conservando o volume de dados. Esta alteração de código não constitui implantação nos servidores existentes.
+
+### pgBackRest autónomo — agente 2.12.9
+
+O formulário mostra os mesmos três métodos PostgreSQL nos executores local e externo: completo, diferencial e incremental. O agente persiste `pgbackrestType` nos targets e planos, valida a capacidade `pgbackrest` antes de preparar destinos e executa os backups no servidor mesmo com o KaxaFirme desligado. A primeira execução é completa quando não existe uma base no repositório; as seguintes conservam o modo escolhido.
+
+A preparação é encaminhada para o agente do servidor dos recursos, exige acesso ao servidor, gestão de servidores e targets e confirmação escrita do nome do container. Instala pgBackRest e certificados CA, guarda a configuração cifrada, configura o arquivo de WAL e reinicia apenas quando necessário e confirmado. Preserva `wal_level=logical` e `archive_mode=always`. Os backups agendados nunca reiniciam o PostgreSQL, não substituem uma configuração divergente e podem repor a instalação aprovada quando o container é recriado.
+
+O repositório exige HTTPS com certificado válido e tem um prefixo por identidade de agente e container. As credenciais seguem pelo stdin do Docker e não aparecem nos argumentos ou nas respostas. A retenção é contagem de completos, delegada ao pgBackRest para manter as dependências e o WAL. Como no executor local, o resultado fica no histórico de jobs e no estado do repositório; não é criado um falso TAR ou dump SQL na lista de ficheiros. O explorador recusa a eliminação direta dessa cadeia. O cancelamento identifica e termina o processo deste backup sem parar o PostgreSQL nem o arquivo contínuo de WAL.
+
+Validação: testes unitários e de concorrência do agente, testes do formulário, gravação/reabertura dos três modos e permissões da API. Um ensaio Docker isolado usou PostgreSQL 15 e MinIO com certificado de teste validado, executou completo/diferencial/incremental e restaurou o último backup para outro PGDATA e outra porta, recuperando as três linhas esperadas. Os containers, rede e dados temporários desse ensaio foram removidos. O restauro integrado pela interface continua limitado aos tipos já suportados; este ensaio não atualiza agentes nem altera bases de produção.
+
+### Explorador de ficheiros dos destinos externos — agente 2.12.8
+
+“Gerir ficheiros” reutiliza `StorageFilesDialog` nos destinos locais e nos agentes, com navegação por pastas, breadcrumbs, pesquisa, seleção múltipla, downloads, partilha temporária e eliminação. O explorador externo consulta os objetos reais do bucket configurado no agente, incluindo ficheiros sem manifesto de backup; não apresenta a tabela de histórico de backups. A listagem percorre as páginas S3 e não requer permissão para listar todos os buckets. Cada destino autónomo continua limitado ao seu bucket configurado.
+
+Os pedidos e a cache distinguem servidor, destino, bucket e pasta. A API verifica acesso ao servidor e permissões de storage antes de contactar o agente. Os links assinados incluem servidor, destino, bucket, chave e validade; o download é transmitido pelo agente, sem carregar o ficheiro inteiro na memória do navegador. Agentes anteriores à capacidade `storageFileExplorer` apresentam uma indicação de atualização.
+
+A eliminação exige gestão de storage e confirmação. Não permite apagar a raiz do bucket, bloqueia destinos com backups ou restauros em curso e preserva objetos referenciados por outro destino. Os manifestos só são removidos após a eliminação física bem-sucedida; a interface atualiza ficheiros, histórico e utilização também após uma falha parcial. Foram acrescentados testes da interface, de permissões e links assinados na API e de um servidor HTTP S3 simulado. Esta revisão do código não confirma implantação em produção.
+
+### Preparação automática de MinIO — agente 2.12.7
+
+O código do agente 2.12.7 acrescenta `localMinioProvisioning` e `POST /v2/backups/storages/local-minio`. Com esta capacidade, “Usar MinIO local” prepara o serviço no próprio servidor selecionado: cria o volume Docker `kaxafirme_minio_data`, monta-o em `/data` no container `kaxafirme-minio` e publica API e consola apenas em loopback, nas portas 3154 e 3155. Cria o bucket e verifica escrita, leitura e remoção antes de registar o destino no SQLite desse agente.
+
+As credenciais geradas ficam cifradas no agente antes da criação dos recursos, permitindo repetir uma preparação interrompida. Um serviço persistente existente é reutilizado, incluindo o destino e as suas credenciais quando já registados; um container parado é iniciado. A preparação nunca elimina containers ou volumes e recusa adotar um volume isolado de origem desconhecida ou um container sem persistência em `/data`. Uma falha conserva os recursos para diagnóstico e nova tentativa.
+
+A operação exige acesso ao servidor e permissões de gestão de servidores e storage. Agentes antigos apresentam uma indicação de atualização. Esta alteração foi validada em testes de Docker simulado e HTTP S3, incluindo criação do bucket e verificação do destino; não representa uma instalação ou atualização em servidores de produção.
+
+### Destinos dos servidores externos — comportamento anterior, agente 2.12.6
 
 A barra de Destinos dos agentes inclui os mesmos atalhos da instalação: grupos de storage, preparação da instalação de MinIO e configuração de um MinIO local ao servidor selecionado. A interface verifica a capacidade `storageGroups` antes de permitir a gestão de grupos num agente antigo.
 
@@ -188,7 +229,7 @@ Os formulários de targets e planos passam a distinguir **agente executor** e **
 
 O seletor de destinos permite consultar os storages de cada servidor autorizado. Ao guardar, a API verifica o acesso ao servidor de origem e ao executor e prepara o descritor no executor. As credenciais passam apenas pela ligação autenticada entre a API e os agentes e são cifradas novamente no destino; a resposta ao navegador contém apenas o ID preparado. Quando o storage é do próprio agente, a configuração existente é reutilizada. Endpoints de loopback de outro servidor são convertidos para o host desse servidor e testados a partir do executor. O endpoint e a porta têm de estar acessíveis pelo executor; copiar um descritor não cria conectividade de rede nem torna um MinIO local disponível com a instalação desligada.
 
-Os planos autónomos são gravados por uma transação SQLite em `/v2/backups/plans`, com revisão para alterações concorrentes. As regras suportadas são volumes Docker, exportação de containers e dumps lógicos predefinidos PostgreSQL, MySQL e MongoDB, com um destino por regra. Scripts personalizados, pgBackRest, backups físicos e snapshots de stacks continuam no executor local e não são convertidos silenciosamente para outro método. Na interface, a retenção do executor local mantém a contagem de versões; no agente autónomo mantém o número de dias. Remover uma regra ou um plano autónomo desativa os targets retirados e preserva o histórico para gestão explícita.
+Os planos autónomos são gravados por uma transação SQLite em `/v2/backups/plans`, com revisão para alterações concorrentes. As regras suportadas são volumes Docker, exportação de containers e dumps lógicos predefinidos PostgreSQL, MySQL e MongoDB, com um destino por regra. Scripts personalizados foram acrescentados em 2.12.4, pgBackRest em 2.12.9 e backups físicos e snapshots de stacks em 2.12.10; os métodos escolhidos não são convertidos silenciosamente. Na interface, a retenção do executor local mantém a contagem de versões; no agente autónomo mantém o número de dias. Remover uma regra ou um plano autónomo desativa os targets retirados e preserva o histórico para gestão explícita.
 
 Storage, tabelas de targets e backups, menus de ações, estrutura do assistente de targets e campos de política usam componentes comuns nas duas vistas. A gestão externa inclui edição com conservação de credenciais, testes, gestão de ficheiros, cancelamento, download, partilha temporária, verificação de integridade e remoção com confirmação. A remoção de um storage ou target com ficheiros associados é recusada até resolver essas associações.
 
