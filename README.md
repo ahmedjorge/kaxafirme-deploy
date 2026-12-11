@@ -1,4 +1,6 @@
-# kaxafirme-deploy
+# KaxaFirme (KXF) — kaxafirme-deploy
+
+**KXF** é o codename do KaxaFirme. Use-o em identificadores, prefixos, variáveis de ambiente e documentação interna novos (`kxf-*`, `KXF_*`); o texto apresentado ao utilizador mantém o nome KaxaFirme. Os identificadores `kaxafirme-*` e `KAXAFIRME_*` existentes mantêm-se por compatibilidade. Regras em [AGENTS.md](AGENTS.md#codename).
 
 Plataforma de backup e restore para stacks Docker, bancos de dados e snapshots de servidores. O projeto combina uma API NestJS, frontend React/Vite, PostgreSQL, Redis/BullMQ e armazenamento S3 com PGSTY Silo.
 

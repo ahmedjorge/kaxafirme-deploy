@@ -1,4 +1,11 @@
-# Project contribution rules
+# Project contribution rules — KaxaFirme (KXF)
+
+## Codename
+
+- The product is **KaxaFirme**; its codename (short code) is **kxf** — written `KXF` in prose and in environment variables, `kxf` in identifiers.
+- Use the codename wherever a short name applies: new environment variables (`KXF_*`), identifier and resource prefixes (`kxf-*`), table or namespace prefixes, labels, log tags, branch names (`kxf/<topic>`), User-Agent strings and internal documentation ("a KXF installation", "between KXF instances").
+- User-facing copy keeps the product name **KaxaFirme**. Introduce it once as "KaxaFirme (KXF)" in a document, then use KXF.
+- Existing `kaxafirme-*` and `KAXAFIRME_*` identifiers (containers, volumes, labels, images, repositories, environment variables, storage keys) are compatibility identifiers: do not rename them without a migration that keeps installed servers and agents working. New ones use the codename.
 
 ## Localization
 

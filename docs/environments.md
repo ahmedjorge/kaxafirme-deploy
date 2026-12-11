@@ -2,7 +2,7 @@
 
 Em **Definições → Ambientes**, crie ambientes na raiz ou como filhos de outro ambiente. Ao editar, pode alterar o nome, o ambiente principal e os servidores vinculados. Um servidor pode estar em vários ambientes. Os filhos têm vínculos próprios: não herdam automaticamente os servidores do pai.
 
-O seletor no canto inferior esquerdo guarda o ambiente de trabalho neste navegador. As páginas de stacks e servidores apresentam o ambiente selecionado. A página **Recursos** apresenta o inventário dos servidores vinculados ao ambiente selecionado e identifica o ambiente de cada stack numa coluna.
+O seletor no canto inferior esquerdo guarda o ambiente de trabalho neste navegador. As páginas de stacks e servidores apresentam o ambiente selecionado. A página **Recursos** apresenta, nos servidores vinculados ao ambiente selecionado, as stacks desse ambiente, os recursos livres ou sem stack registada e os recursos de outros ambientes que estejam em uso por este (ver [Recursos por ambiente](#recursos-por-ambiente)).
 
 Cada stack em gestão tem exatamente um ambiente. Nos formulários de criação, importação e duplicação, escolha o ambiente e um dos seus servidores. A opção **Migrar stack de ambiente**, disponível nas ações da stack e na lista de recursos, muda apenas a associação: o servidor, os containers e os dados permanecem no lugar. O servidor tem de estar vinculado ao destino.
 
@@ -52,3 +52,38 @@ Ao criar um ambiente, o formulário sugere uma cor viva. **Gerar outra cor** ped
 `GET /api/environments/suggested-color` exige `settings.manage` e devolve `{ color }`. A criação/edição aceita `color` opcional; uma criação sem cor gera-a no backend dentro da transação de ambientes, enquanto uma edição sem cor preserva a anterior. Valores fora do formato hexadecimal são rejeitados.
 
 A migração `20261204140000_environment_colors` adiciona o campo e atribui cores aos ambientes existentes, preservando o verde de Geral. Aplique-a antes de iniciar o backend atualizado.
+
+## Recursos por ambiente
+
+A página **Recursos** filtra o inventário pelo ambiente atual (`services/app/src/lib/environment-resources.ts`):
+
+- **Stacks:** as do ambiente atual e os projetos Compose descobertos que ainda não foram registados.
+- **Containers:** os das stacks do ambiente atual e os que não pertencem a nenhuma stack registada.
+- **Volumes, redes e imagens:** os que nada usa, os que pertencem ou são usados por uma stack do ambiente atual, e os usados por containers sem stack. Um recurso criado por uma stack de outro ambiente aparece quando um container do ambiente atual o usa; fica oculto enquanto só stacks de outros ambientes o detêm ou usam.
+
+As páginas de detalhe do servidor continuam a mostrar o inventário completo.
+
+## Partilha de ambientes entre instalações KXF
+
+KXF é o codename do KaxaFirme. Com o agente v2 ativo (`AGENT_V2_ENABLED=true`), cada ambiente vinculado a um servidor remoto é registado no agente desse servidor como um documento do namespace `environments` (`/v2/config/environments/{shareId}`), com nome, cor, ambiente principal, a instalação que o publicou e as instalações que o vinculam (`members`). O ambiente **Geral** nunca é partilhado. Não é necessária uma versão nova do agente: usa a configuração partilhada com revisões já existente.
+
+Cada KaxaFirme sincroniza a cada 60 s (`ENVIRONMENT_SHARE_SYNC_INTERVAL_SECONDS`, mínimo 15), depois de cada alteração a ambientes e a pedido, em **Definições → Ambientes → Sincronizar**:
+
+1. **Receber.** Um documento desconhecido cria o ambiente local, vinculado a esse servidor, com a indicação "Recebido de …". Se já existir aqui um ambiente com o mesmo nome (sem distinguir maiúsculas, acentos ou espaços), nada é criado: fica por resolver.
+2. **Publicar.** Os ambientes locais vinculados ao servidor entram no respetivo documento (ou criam-no). Ao desvincular o servidor ou eliminar o ambiente, a instalação sai do documento; o último a sair remove-o.
+
+Resolução de conflitos, em **Ambientes partilhados**:
+
+- **Mesclar:** o ambiente recebido passa a ser o ambiente local escolhido (por omissão, o que tem o mesmo nome). Os servidores onde ele existe são vinculados ao ambiente local e as duas identidades ficam associadas, sem duplicados.
+- **Ocultar:** o ambiente recebido é ignorado neste KaxaFirme e continua disponível nos outros. **Mostrar** volta a recebê-lo na sincronização seguinte.
+
+Na lista de ambientes, **Mesclar com outro ambiente** junta dois ambientes locais (stacks, subambientes, servidores e identidades partilhadas passam para o destino). Um ambiente recebido tem **Ocultar** em vez de eliminar; eliminar um ambiente que outros KaxaFirme ainda vinculam também o deixa ocultado, para não voltar a ser recebido.
+
+Regras a ter em conta:
+
+- Só a instalação que publicou o ambiente propaga alterações de nome e cor; as outras aplicam-nas se não tiverem personalizado o ambiente localmente. Renomear num KaxaFirme que apenas recebeu o ambiente é uma alteração local.
+- Um servidor desvinculado localmente não volta a ser vinculado enquanto o documento se mantiver no agente.
+- Um KaxaFirme em standby no agente não recebe nem publica ambientes até ser aprovado.
+- Uma instalação que deixe de existir sem desvincular os seus ambientes permanece em `members`; o documento só desaparece quando todas as instalações saírem.
+
+API (`settings.manage`): `GET /api/environments/shares`, `POST /api/environments/shares/sync`, `POST /api/environments/shares/:shareId/{merge|hide|restore}` (`merge` recebe `{ environmentId }`) e `POST /api/environments/:id/merge` com `{ environmentId }` de destino. `GET /api/environments` inclui `shared` e `receivedFrom`.
