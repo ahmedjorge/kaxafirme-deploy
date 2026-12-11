@@ -6,6 +6,16 @@
 _(reserved — no entries yet)_
 
 
+### Chat 7569b80a-4d0c-46fe-8e92-2deec8eb0053 (2026-12-11)
+
+_(reserved — no entries yet)_
+
+
+### Chat 7cac2c7f-cb7c-4389-b25c-b03a39c47cd7 (2026-12-10)
+
+_(reserved — no entries yet)_
+
+
 ### Chat c50f72ff-a081-44c2-b9bb-437d573b1744 (2026-12-10)
 
 - Alertas de segurança com menos falsos positivos: os auxiliares privilegiados do ecrã Acesso (SSH gate) passam a ter nome `kaxafirme-helper-sshgate-*` e a etiqueta `kaxafirme.helper`, o agente confia neles só com nome, etiqueta e imagem em conjunto (`docker.trustKaxafirmeHelpers`, ligado por omissão) e os containers `--rm` da mesma imagem partilham um único alerta (antes, cada nome aleatório abria 2 alertas, 89 pares em 35 minutos e 178 notificações).
@@ -48,8 +58,3 @@ _(reserved — no entries yet)_
 - Ambiente único por stack, escolha do ambiente na criação/importação/duplicação e migração entre ambientes sem mover ou reiniciar containers.
 - Migração dos dados existentes para Geral e proteção contra ciclos, eliminação de ambientes ocupados e desvinculação de servidores com stacks.
 - Traduções pt-PT/en-US, testes de integração PostgreSQL e documentação em `docs/environments.md`.
-
-
-### Chat 6d61c367-7af1-4d30-96b2-979fdd88a183 (2026-11-24)
-
-_(reserved — no entries yet)_
