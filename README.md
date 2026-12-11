@@ -19,13 +19,12 @@ Plataforma de backup e restore para stacks Docker, bancos de dados e snapshots d
 
 ## Configuração
 
-Copie o exemplo de ambiente e ajuste os segredos:
+Use [`.env.template`](.env.template) no assistente Kaxafirme para gerar um `.env` resolvido,
+preencher os campos pedidos e rever as regras. Para Compose, guarde o resultado no ficheiro
+privado `.env.main` usado pela instalação. Para execução isolada dos serviços, configure o
+ficheiro privado correspondente. Não copie o template diretamente nem o passe ao Compose.
 
-```bash
-cp .env.example .env
-```
-
-Gere um valor diferente para cada segredo com `openssl rand -hex 32`. Para `MINIO_ACCESS_KEY`, use no máximo 20 caracteres (por exemplo, `openssl rand -hex 10`). Preencha pelo menos `JWT_SECRET`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `BACKUP_AGENT_TOKEN`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `CENTRIFUGO_API_KEY` e `CENTRIFUGO_TOKEN_HMAC_SECRET`. `ENCRYPTION_KEY` deve ter 64 caracteres hexadecimais. O Compose falha cedo se um segredo obrigatório estiver vazio; os valores de exemplo não são credenciais válidas. Numa instalação existente, preserve a `ENCRYPTION_KEY` atual: trocá-la sem migrar os dados torna ilegíveis as credenciais já guardadas.
+O assistente gera valores diferentes para os segredos locais. Na configuração manual, use `openssl rand -hex 32`. Para `MINIO_ACCESS_KEY`, use no máximo 20 caracteres (por exemplo, `openssl rand -hex 10`). Preencha pelo menos `JWT_SECRET`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `CENTRIFUGO_API_KEY` e `CENTRIFUGO_TOKEN_HMAC_SECRET`. `BACKUP_AGENT_TOKEN` é obrigatório quando o agente está ativo. `ENCRYPTION_KEY` deve ter 64 caracteres hexadecimais. O Compose falha cedo se um segredo obrigatório estiver vazio; os valores de exemplo não são credenciais válidas. Numa instalação existente, preserve a `ENCRYPTION_KEY` atual: trocá-la sem migrar os dados torna ilegíveis as credenciais já guardadas.
 
 Antes de atualizar uma instalação existente, mantenha no `.env` as credenciais em uso pelo PostgreSQL, pelo Redis e pelo armazenamento S3. Para trocar o MinIO local pelo Silo, siga o [procedimento de migração do volume](docs/minio-deployment.md#migrar-o-armazenamento-docker-para-silo).
 
@@ -132,3 +131,19 @@ O modo `mock` usa dados locais para prototipagem. O modo `api` consome o backend
 - Restore de containers Docker ainda depende da cobertura existente do serviço de restore e deve ser validado em ambiente real antes de produção.
 - Rate limiting, CSRF protection, métricas Prometheus e notificações por email ainda não estão implementados.
 - A documentação OpenAPI/Swagger ainda não foi adicionada.
+
+## Templates de ambiente e normas descarregáveis
+
+O assistente de criação de stack importa `.env.template` e gera seletores para opções simples
+ou múltiplas (`@choose`, alias `@opts`), yes/no (`@yn`), booleanos (`@boolean`) e intervalos
+numéricos (`@number`). Um sufixo `=valor` define o padrão, mantendo os valores existentes nas
+atualizações. Seleções múltiplas são guardadas em CSV na ordem das opções.
+
+No passo de variáveis, **Descarregar normas do .env.template** fornece um ficheiro `.md` em
+português ou inglês conforme o idioma da interface. O documento inclui todas as diretivas,
+limites, regras de segredos e exemplos. Ver [norma de manutenção](docs/env-templates.md).
+
+O próprio `.env.template` usa descrições bilingues, grupos, campos opcionais, formatos e
+condições para email, monitorização e agente de backup. `@reference` acompanha a origem e
+herda a ocultação de segredo; `@keypair` gera pares RSA correspondentes quando necessários
+nos projetos geridos. Os guias PT/EN descarregáveis incluem todas estas diretivas.
