@@ -7,3 +7,8 @@
 - Do not rely on the runtime's untranslated-text fallback for user-facing copy.
 - Before finishing a change that adds or edits user-facing text, run `make check-i18n` from the repository root. The build and development commands also run the changed-source check.
 - Read [docs/i18n.md](docs/i18n.md) for the catalog format and full-audit command.
+
+## Templates de ambientes
+
+Ao alterar diretivas de `.env.template`, aplicar [docs/env-templates.md](docs/env-templates.md).
+Atualizar os guias PT/EN descarregáveis, o engine, o formulário e os testes na mesma entrega.
