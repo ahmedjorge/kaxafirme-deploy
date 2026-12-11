@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat f86759bd-4573-46cf-82ce-52c275c0a750 (2026-12-11)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 1d4065d1-7636-485b-ba45-82b8d85e83c0 (2026-12-11)
 
 - Nova página **Documentação** (`/documentation`), aberta pelo botão **Documentação** da página inicial (sem entrada no menu lateral) e disponível a qualquer utilizador autenticado: lê os documentos de referência dentro do KaxaFirme, com índice de secções, e descarrega o `.md` no idioma em leitura (português ou inglês, independente do idioma da interface). Começa com as **Normas do .env.template**; novos documentos entram em `services/app/src/lib/docs-library.ts` com os dois ficheiros em `services/app/public/docs/`.
