@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+### Chat e692c15e-c206-424c-a4d3-0ae5c10ccde2 (2026-12-11)
+
+- `.env.template`: nova diretiva `@interpolate:texto {{CHAVE}}` (com `{{CHAVE|urlencode}}`) para valores padrão compostos a partir de outras variáveis, como URLs de base de dados e listas de origens. O valor acompanha as origens enquanto for igual ao calculado, o operador pode alterá-lo e **Repor valor calculado** devolve o padrão; `!@interpolate:` força o valor e deixa o campo só de leitura. Herda a ocultação de qualquer origem secreta.
+- Formulário do template: variáveis derivadas (`@reference`, `@interpolate`) vazias apenas porque a sua origem ainda está a ser pedida deixam de aparecer em «Por configurar».
+- Guias PT/EN com a secção «Valores padrão: pedir o mínimo ao operador» e a secção `@interpolate`. O `.env.template` do Kaxafirme usa `FRONTEND_URL` como padrão de `CENTRIFUGO_CLIENT_ALLOWED_ORIGINS`. Versão `v1.3.0`.
+
 ### Chat f0598db0-0e05-435d-a985-f5af5af414b0 (2026-12-11)
 
 - Partilha de ambientes: um ambiente vinculado a um servidor fica registado no agente v2 desse servidor (namespace `environments`) e é recebido por todos os KaxaFirme que o gerem. Nomes duplicados ficam por resolver em **Definições → Ambientes → Ambientes partilhados**, com **Mesclar** ou **Ocultar**; também é possível mesclar dois ambientes locais. Migração `20261211180000_environment_shares`. Ver `docs/environments.md`.
