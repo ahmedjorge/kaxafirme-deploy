@@ -3,7 +3,14 @@
 ## Unreleased
 ### Chat 1d4065d1-7636-485b-ba45-82b8d85e83c0 (2026-12-11)
 
-_(reserved — no entries yet)_
+- Nova página **Documentação** (`/documentation`), aberta pelo botão **Documentação** da página inicial (sem entrada no menu lateral) e disponível a qualquer utilizador autenticado: lê os documentos de referência dentro do KaxaFirme, com índice de secções, e descarrega o `.md` no idioma em leitura (português ou inglês, independente do idioma da interface). Começa com as **Normas do .env.template**; novos documentos entram em `services/app/src/lib/docs-library.ts` com os dois ficheiros em `services/app/public/docs/`.
+- Ambientes — **Gerar outra cor** devolve uma cor diferente em cada clique: o servidor escolhe ao acaso entre as cores vivas mais distantes das já definidas (antes devolvia sempre a mais distante, quase igual de pedido para pedido) e o formulário envia as cores já mostradas em `GET /api/environments/suggested-color?avoid=` para não as repetir.
+- Ambientes — criar ou editar um ambiente exige pelo menos um servidor selecionado quando já existe algum servidor integrado; sem servidores registados o ambiente continua a poder ser guardado. A regra é aplicada no formulário.
+- Ambientes — o texto sobre a cor do ambiente passa a ser branco sempre que o contraste chega a 3:1 e escuro apenas em cores claras (amarelo, lima, ciano); o formulário mostra uma pré-visualização do seletor com a cor escolhida.
+- Notificações em toast no canto inferior direito, com o tema da aplicação (claro/escuro), ícone e faixa de cor por tipo e botão de fechar. Quando o painel de progresso de operações está nesse canto, os toasts sobem para cima dele; no telemóvel ficam acima da barra de navegação.
+- Nova stack a partir de Git: a secção **Ficheiros Compose** só aparece depois do pré-clone. **Ler repositório** (ou **Próximo**) clona o repositório e a branch indicados, lista os ficheiros Compose encontrados e propõe `docker-compose.deploy.yml` quando existe, depois os nomes convencionais; os campos sugerem os ficheiros encontrados e avisam quando um caminho não existe no repositório lido. Mudar de repositório, branch ou conta volta a pedir a leitura. `POST /api/stacks/git-template` devolve também `composeFiles`.
+- Ficheiros Compose encontrados no repositório: a lista passa a incluir todos os ficheiros com nome de Compose (`compose*.yml|yaml`, `docker-compose*.yml|yaml`, como `docker-compose.deploy.yml`), mesmo os que só têm `include:`, e qualquer outro YAML com `services:` ou `include:` no topo; os ficheiros da raiz aparecem primeiro e o limite subiu de 30 para 100. Antes só entravam ficheiros com `services:`.
+- Formulário do `.env.template`: as variáveis por configurar ficam sempre destacadas e o operador escolhe entre **Por configurar no topo** (inicial) e **Manter nos grupos**, que as deixa no seu grupo e posição. Ao regressar ao grupo, a variável fica marcada como **Configurado** durante alguns segundos. Cada grupo pode ser recolhido ou expandido, com **Recolher todos**/**Expandir todos**, e mostra quantas variáveis tem por configurar.
 
 
 ### Chat e692c15e-c206-424c-a4d3-0ae5c10ccde2 (2026-12-11)

@@ -145,6 +145,11 @@ No passo de variáveis, **Descarregar normas do .env.template** fornece um fiche
 português ou inglês conforme o idioma da interface. O documento inclui todas as diretivas,
 limites, regras de segredos e exemplos. Ver [norma de manutenção](docs/env-templates.md).
 
+O mesmo documento pode ser lido dentro da aplicação em **Documentação** (`/documentation`), aberta
+pelo botão **Documentação** da página inicial: a página mostra o guia formatado, com índice de secções, permite alternar entre
+português e inglês e descarrega o `.md` do idioma em leitura. Os documentos publicados estão
+registados em `services/app/src/lib/docs-library.ts`.
+
 O próprio `.env.template` usa descrições bilingues, grupos, campos opcionais, formatos e
 condições para email, monitorização e agente de backup. `@reference` acompanha a origem e
 herda a ocultação de segredo; `@keypair` gera pares RSA correspondentes quando necessários
