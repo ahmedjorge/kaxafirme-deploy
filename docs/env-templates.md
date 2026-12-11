@@ -40,8 +40,17 @@ Descrições de todas as variáveis e opções são PT/EN; grupos, formatos, con
 opcionais devem refletir os consumidores reais. A chave de cifragem é hexadecimal de 64
 caracteres e a chave de acesso S3 gerada tem 20 caracteres, conforme o contrato existente.
 
+`CENTRIFUGO_CLIENT_ALLOWED_ORIGINS` tem por padrão `FRONTEND_URL` através de `@interpolate`,
+pelo que o formulário pede apenas a origem pública; o operador pode acrescentar outras origens.
+
 @describe não tem aliases. Metadados ficam em comentários e não alteram os valores.
 @reference acompanha a origem e herda a ocultação de segredo; @keypair gera/preserva as duas
 metades RSA em conjunto. Condições não apagam valores ocultos nem substituem autorização.
+@interpolate (v1.3.0) compõe um valor padrão editável a partir de outras variáveis, sem shell
+nem `${VAR}`: segue as origens enquanto for igual ao valor calculado, preserva o que o operador
+escrever e herda a ocultação de qualquer origem secreta. Valores derivados vazios por falta de
+uma origem que já está a ser pedida não entram em «Por configurar». O código vive em
+`services/app/src/lib/env-template/interpolate.ts` e `rules/values.ts` (`changeTemplateValue`).
+Antes de marcar uma variável com `@ask`, aplicar a ordem de escolha «Valores padrão» dos guias.
 Ao alterar este contrato, atualizar os dois guias públicos e os testes de exemplos, parser,
-resolução e formulário. O suporte completo desta entrega corresponde a v1.2.0.
+resolução e formulário. O suporte de metadados corresponde a v1.2.0 e o de `@interpolate` a v1.3.0.

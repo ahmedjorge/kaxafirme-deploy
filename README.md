@@ -148,4 +148,8 @@ limites, regras de segredos e exemplos. Ver [norma de manutenção](docs/env-tem
 O próprio `.env.template` usa descrições bilingues, grupos, campos opcionais, formatos e
 condições para email, monitorização e agente de backup. `@reference` acompanha a origem e
 herda a ocultação de segredo; `@keypair` gera pares RSA correspondentes quando necessários
-nos projetos geridos. Os guias PT/EN descarregáveis incluem todas estas diretivas.
+nos projetos geridos. `@interpolate:texto {{CHAVE}}` compõe um valor padrão a partir de outras
+variáveis (URLs de ligação, listas de origens): acompanha as origens até o operador escrever
+outro valor, que pode depois repor. Variáveis derivadas cuja origem ainda está a ser pedida não
+aparecem em «Por configurar». Os guias PT/EN descarregáveis incluem todas estas diretivas e a
+ordem de escolha para pedir o mínimo ao operador.
