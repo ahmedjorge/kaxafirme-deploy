@@ -1,6 +1,57 @@
 # Backups e destinos geridos por servidor
 
-Estado em 2026-12-11: o backend e a interface locais incluem a gestão de backups e erros do agente; o binário incluído é 2.12.3. O agente Brainsoft foi atualizado para 2.12.3 e o último estado confirmado da Credial é 2.12.1. Os targets históricos continuam desativados. Não houve cutover dos agendamentos legados; os novos planos `credial-nginx-etc-v2` e `credial-main-postgres-logical` estão ativos no agente Credial.
+Estado em 2026-12-11, após a reinicialização solicitada: Local, Brainsoft e Credial ficaram sem backups, targets, planos ou configurações de storage nos registos atuais. Os registos das stacks geridas foram removidos da instalação; os containers e volumes Docker foram mantidos. Os relatos de migração e planos ativos nas secções seguintes documentam o estado anterior a esta limpeza.
+
+## Reinicialização e revisão de gestão — 2026-12-11
+
+A limpeza foi autorizada para os três servidores e limitada aos dados de backup identificados pelos manifestos. Os agendamentos foram desativados antes da eliminação; não havia backups nem restauros em curso. Os objetos foram removidos pelos endpoints autenticados dos agentes ou pelo executor de storage local, antes de apagar os registos. Não foram esvaziados buckets inteiros nem removidos volumes Docker.
+
+| Local | Backups removidos | Targets removidos | Storages removidos | Registos de stacks removidos |
+| --- | ---: | ---: | ---: | ---: |
+| Instalação local | 8 | 1 | 1 | 10 |
+| Brainsoft | 58 | 10 | 2 | — |
+| Credial | 47 | 8 | 1 | — |
+
+Não havia grupos de planos nos registos consultados. Foram removidos também 26 jobs locais e os agendamentos BullMQ correspondentes. A verificação final confirmou zero ficheiros, targets, planos e storages nos agentes, zero registos locais e o bucket local sem objetos. Não havia pipelines CI/CD nos agentes. Os volumes históricos e as cópias de segurança em volumes Docker permanecem, de acordo com a indicação de manter os volumes.
+
+O código do agente 2.12.5 acrescenta filtros por storage, target, pesquisa literal e tamanho antes da paginação, com contagem e tamanho totais calculados sobre todos os resultados. Índices por data/ID e storage suportam a navegação sem transferir o registo inteiro. A interface só usa este contrato quando o agente anuncia `fileFilters`; com agentes antigos, conserva o modo de ficheiros carregados e identifica os totais como parciais.
+
+A revisão foi aplicada ao frontend e backend locais, ambos saudáveis, e os agentes Brainsoft e Credial foram confirmados em 2.12.5. Os dois anunciaram `fileFilters: true` e devolveram zero ficheiros, bytes, targets, storages e planos após a atualização. A nova restrição de stacks passou num teste no PostgreSQL real: duas inserções homónimas em servidores diferentes foram aceites e a terceira no mesmo servidor foi recusada. Toda a transação de teste foi revertida, sem criar stacks persistentes.
+
+A lista de volumes passa a combinar os agendamentos desta instalação e dos agentes apenas para os servidores selecionados e autorizados. Os nomes de volume são associados ao servidor para evitar cruzar recursos homónimos; uma falha de consulta aparece como estado por confirmar. Um agendamento ativo não comprova consistência nem restauro funcional. A medição de tamanhos usa uma fila de dois pedidos e deixa de terminar após os primeiros 60 volumes.
+
+A eliminação local deixa de ignorar erros de storage: mantém o manifesto e as réplicas se qualquer remoção física falhar, permitindo repetir a operação. Um ficheiro local já ausente é tratado como removido; erros de permissões e outros erros de filesystem são propagados. Os três formulários partilham a mesma explicação sobre consistência de volumes de bases de dados em execução.
+
+Stacks com nomes iguais são admitidas em servidores diferentes na criação, importação e duplicação. A API verifica o nome no servidor de destino dentro da transação e a base de dados tem uma restrição composta por servidor/nome. Mantém-se a recusa de nomes repetidos no mesmo servidor.
+
+A análise e a adoção pelo Portainer também consultam apenas as stacks do servidor escolhido. Regras antigas de snapshot sem `serverId` só podem resolver uma stack do servidor local; não selecionam uma stack remota homónima.
+
+Validação desta revisão: 327 testes da interface e 582 do backend passaram (cinco testes do backend ignorados), além de `go test -race ./...`, compilação, verificação de tipos, lint dos componentes e hooks principais alterados, e `make check-i18n` com 4.798 chaves alinhadas. Não foi realizado um novo ensaio de restauro de produção após a limpeza.
+
+### Diferenças que permanecem entre os executores
+
+| Operação | Instalação local | Agente autónomo |
+| --- | --- | --- |
+| Gestão de targets, planos, ficheiros e S3/MinIO | Sim | Sim |
+| Opções e scripts de dumps lógicos | Sim | Sim, conforme capacidades anunciadas |
+| Restauro integrado de volume para volume novo | Sim | Sim |
+| Restauro integrado de dump lógico | Sim | Ainda não |
+| Disco local e várias réplicas por regra | Sim | Ainda não |
+| pgBackRest, backups físicos e snapshots de stacks | Sim | Ainda não |
+
+As opções ausentes continuam explícitas na seleção do executor. Esta revisão não converte automaticamente métodos nem constitui um ensaio de restauro de dados de produção.
+
+### Destinos dos servidores externos — agente 2.12.6
+
+A barra de Destinos dos agentes inclui os mesmos atalhos da instalação: grupos de storage, preparação da instalação de MinIO e configuração de um MinIO local ao servidor selecionado. A interface verifica a capacidade `storageGroups` antes de permitir a gestão de grupos num agente antigo.
+
+Os grupos e os seus membros ficam no SQLite do agente. As escritas exigem a revisão esperada, validam que todos os destinos pertencem a esse agente e verificam o acesso ao servidor e a permissão de gestão de storage na API. Um destino associado a um grupo não pode ser eliminado sem resolver a associação. Remover o grupo mantém os destinos e os ficheiros. O seletor de destinos usa os grupos como filtro; cada regra autónoma continua a escolher um destino explícito e não muda automaticamente quando o grupo é editado.
+
+“Usar MinIO local” configura o MinIO do próprio servidor, por omissão em `http://127.0.0.1:3154`, ou abre a configuração já registada desse MinIO, preservando as credenciais existentes numa edição. Na criação, o utilizador fornece as credenciais e pode testar a ligação a partir do agente.
+
+O instalador gera credenciais no navegador e um comando para executar no servidor escolhido. Neste contexto, a API e a consola ficam ligadas a `127.0.0.1`; o agente usa a ligação local. O botão de utilização dos dados transfere a configuração para o formulário do agente. A instalação efetiva continua a ser uma ação explícita no terminal do servidor.
+
+Esta revisão foi aplicada ao frontend e backend locais, ambos saudáveis, e confirmada nos agentes Brainsoft e Credial em 2.12.6 com `storageGroups: true`. Passaram 332 testes da interface, 583 do backend (cinco ignorados), os testes Go com deteção de corridas, os builds, a verificação de tipos, `make check-minio-installer` e `make check-i18n` com 4.811 chaves alinhadas. A validação operacional não instalou MinIO nem criou destinos ou grupos reais.
 
 ## Estado encontrado
 
