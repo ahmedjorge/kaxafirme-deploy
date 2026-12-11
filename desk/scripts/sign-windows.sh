@@ -5,6 +5,9 @@
 #   1. SIGN_PFX (+ SIGN_PFX_PASS): certificado real de uma CA pública (recomendado: confiável em qualquer PC, SmartScreen).
 #   2. Certificado de assinatura PRÓPRIO gerado uma vez em $SIGN_HOME (omissão ~/.config/kaxafirme-signing; fora do repositório,
 #      chave 600). É confiável apenas nas máquinas onde o instalador importa kaxafirme-codesign.cer (ver installer/install.ps1).
+#   0. KXF_URL + KXF_SIGN_TOKEN: a assinatura é pedida ao KaxaFirme (kxf-sign). A chave fica no servidor do KaxaFirme e só
+#      o resumo SHA-256 do ficheiro sai desta máquina. Produto: KXF_SIGN_PRODUCT (omissão kaxafirme). Se o KaxaFirme recusar, a
+#      compilação falha; se estiver inacessível, também — exceto com KXF_SIGN_FALLBACK=local, que usa o certificado local (2).
 # Ferramenta: osslsigncode → signtool.exe → jsign (Java; descarregado e verificado por sha256 para $SIGN_HOME/tools).
 #   SIGN=off                  salta a assinatura (não recomendado)
 #   SIGN_TIMESTAMP_URL        omissão http://timestamp.digicert.com ("" desativa o carimbo)
@@ -19,6 +22,25 @@ JSIGN_VERSION=7.1
 JSIGN_SHA256=cfb48b07fdd2ee199bfc9e71d8dccdde67a799c4793602e446c7a101be62b3c4
 CER_DEST="$OUT/config/kaxafirme-codesign.cer"
 umask 077
+
+# Só os nossos executáveis (as dependências de terceiros em deps/ vêm assinadas pelos fornecedores)
+FILES=()
+for f in "$OUT"/bin/*.exe "$OUT/main.exe" "$OUT/desktop/KaxaFirme.exe"; do [ -f "$f" ] && FILES+=("$f"); done
+[ ${#FILES[@]} -gt 0 ] || { echo "Nada para assinar em $OUT" >&2; exit 1; }
+
+# KaxaFirme (KXF): assinatura remota com o certificado do produto; o kxf-sign verifica cada ficheiro e falha se algum ficar por assinar.
+if [ -n "${KXF_URL:-}" ] && [ -n "${KXF_SIGN_TOKEN:-}" ] && [ -z "${SIGN_PFX:-}" ]; then
+  KXF_SIGN=${KXF_SIGN_BIN:-$(command -v kxf-sign || true)}
+  [ -n "$KXF_SIGN" ] && [ -x "$KXF_SIGN" ] || { echo "kxf-sign em falta: instale-o (kaxafirme-deploy/tools/kxf-sign/install.sh) ou defina KXF_SIGN_BIN" >&2; exit 1; }
+  rc=0
+  "$KXF_SIGN" --product "${KXF_SIGN_PRODUCT:-kaxafirme}" --name "KaxaFirme" --root-out "$CER_DEST" ${SIGN_TIMESTAMP_URL+--timestamp-url "$SIGN_TIMESTAMP_URL"} "${FILES[@]}" || rc=$?
+  [ "$rc" -ne 0 ] || exit 0
+  if [ "$rc" -eq 3 ] && [ "${KXF_SIGN_FALLBACK:-off}" = local ]; then
+    echo "AVISO: KaxaFirme inacessível — a assinar com o certificado local (KXF_SIGN_FALLBACK=local)." >&2
+  else
+    exit "$rc"
+  fi
+fi
 
 if [ -n "${SIGN_PFX:-}" ]; then
   [ -f "$SIGN_PFX" ] || { echo "SIGN_PFX não encontrado: $SIGN_PFX" >&2; exit 1; }
@@ -44,11 +66,6 @@ else
   PASS=$(cat "$SIGN_HOME/pfx.pass")
   mkdir -p "$(dirname "$CER_DEST")"; cp "$SIGN_HOME/kaxafirme-codesign.cer" "$CER_DEST"
 fi
-
-# Só os nossos executáveis (as dependências de terceiros em deps/ vêm assinadas pelos fornecedores)
-FILES=()
-for f in "$OUT"/bin/*.exe "$OUT/main.exe" "$OUT/desktop/KaxaFirme.exe"; do [ -f "$f" ] && FILES+=("$f"); done
-[ ${#FILES[@]} -gt 0 ] || { echo "Nada para assinar em $OUT" >&2; exit 1; }
 
 jsign_jar() {
   local jar=$SIGN_HOME/tools/jsign-$JSIGN_VERSION.jar

@@ -57,6 +57,11 @@ nem `${VAR}`: segue as origens enquanto for igual ao valor calculado, preserva o
 escrever e herda a ocultação de qualquer origem secreta. Valores derivados vazios por falta de
 uma origem que já está a ser pedida não entram em «Por configurar». O código vive em
 `services/app/src/lib/env-template/interpolate.ts` e `rules/values.ts` (`changeTemplateValue`).
+@immutable (v1.4.0) marca, em comentário, uma variável que não deve mudar depois de definida. O
+formulário mostra-a fechada quando tem valor e só a deixa alterar, ou gerar de novo, depois de o
+operador a abrir, com um aviso. Não altera a resolução e é recusada em variáveis com `!`. O código
+vive em `rules/parse.ts` e `services/app/src/components/EnvTemplateImmutable.tsx`. Usar apenas no
+que parte dados ou acessos ao mudar (credenciais de inicialização, chaves de cifragem, nomes).
 Antes de marcar uma variável com `@ask`, aplicar a ordem de escolha «Valores padrão» dos guias.
 Ao alterar este contrato, atualizar os dois guias públicos e os testes de exemplos, parser,
-resolução e formulário. O suporte de metadados corresponde a v1.2.0 e o de `@interpolate` a v1.3.0.
+resolução e formulário. O suporte de metadados corresponde a v1.2.0, o de `@interpolate` a v1.3.0 e o de `@immutable` a v1.4.0.
