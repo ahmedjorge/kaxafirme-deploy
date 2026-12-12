@@ -8,7 +8,7 @@ import (
 
 func call(args ...string) (int, string, string) {
 	var out, errOut bytes.Buffer
-	code := run(args, func(string) string { return "" }, &out, &errOut)
+	code := run(args, func(string) string { return "" }, strings.NewReader(""), &out, &errOut)
 	return code, out.String(), errOut.String()
 }
 

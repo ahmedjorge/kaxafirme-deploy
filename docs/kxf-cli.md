@@ -5,7 +5,7 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 
 | Comando | O que faz |
 | --- | --- |
-| `kxf promote <args>` | Corre o `bin/promote` do checkout. O checkout é a pasta atual (ou uma acima), `KXF_HOME`, ou o guardado com `kxf home set <dir>`. Os comandos já portados para Go correm nativamente em qualquer SO, sem Bash (hoje: `stages list\|create\|remove`, mais as funções de versão em `cli/internal/promote`). Os restantes ainda delegam no `bin/promote` (Linux e macOS; no Windows falham com mensagem clara) até serem portados. |
+| `kxf promote <args>` | Port nativo em Go de todo o `bin/promote` (plan, stage, publish, republish, build, pull, downgrade, status, stages, normalize, auth, install, env, declare, run, stop, dev, watch, check, init, context, `--dockerhub` multi-conta). Corre em Linux, macOS e Windows sem Bash. O projeto é a pasta atual (ou uma acima), `KXF_HOME`, ou o guardado com `kxf home set <dir>`; os assets (`bin/src/repo/*.yml`, `dockerize`, `context_export_*.py`) continuam a ser lidos de `bin/`. `tsc`, `node`, `python3` e `docker` continuam a ser necessários onde o Bash já os usava. |
 | `kxf sign <args>` | Assinatura Authenticode remota (antigo `kxf-sign`; ver [binary-signing.md](binary-signing.md)). |
 | `kxf desk start\|stop\|restart\|status\|logs` | Gere o serviço systemd do KaxaFirme Desk instalado (utilizador, depois sistema). |
 | `kxf home [set <dir>]` | Mostra ou memoriza o checkout. |
@@ -27,9 +27,15 @@ A versão é a do ficheiro `VERSION`. O instalador do desk só corre em Linux; n
 
 ## Portar o `bin/promote` para Go
 
-O objetivo é o `kxf promote` correr em Linux, macOS e Windows sem Bash. A porta é incremental: cada comando
-portado entra em `native` (`cli/internal/promote/promote.go`) e deixa de delegar no Bash. Feito: `stages`
-(preserva o resto do `promote.yml`, ao contrário do Bash, que o reescrevia só com `stages:`) e as funções de
-versão (`CurrentVersion`, `IncrementVersion`, `ResolveVersions`). Por portar: `init`, `plan`, `stage`, `publish`,
-`republish`, `build`, `pull`, `downgrade`, `status`, `normalize`, `auth`, `install`, `env`, `declare`, `run`,
-`stop`, `dev`, `watch`, `check`, `context`.
+O `kxf promote` está totalmente portado para Go (`cli/internal/promote`) e já não delega no Bash. Verificação: testes
+unitários e uma comparação diferencial `bin/promote` vs `kxf promote` com um `docker` falso (mesmas saídas e mesmas
+chamadas ao Docker, sem tocar no Docker Hub real).
+
+Diferenças deliberadas face ao Bash (bugs do Bash corrigidos):
+- `stages` lê só a chave `stages:` (o Bash lia todas as linhas `  - x` do ficheiro); `stages create|remove` preservam o resto do `promote.yml`; `status` itera os stages reais.
+- `stage --from X --to Y` com X depois de Y falha com uma só mensagem (o Bash tratava o texto do erro como cadeia).
+- `--dockerhub *` sem aspas é reconhecido mesmo que o shell ordene os nomes de outra forma (o Bash compara a ordem exata).
+- `watch` usa eventos nativos (fsnotify) com polling de fallback, em vez de `inotifywait`/`md5sum`.
+- `jq` já não é necessário (o `docker compose config --format json` é lido nativamente).
+
+No Windows, `bin/promote.ps1` delega no `kxf promote` quando o `kxf` está no `PATH` (`PROMOTE_FORCE_BASH=1` força o Bash via Git Bash).
