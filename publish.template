@@ -6,7 +6,6 @@ publications:
   - name: "{{STAGE}}.kaxafirme"
     description: { pt-PT: "KaxaFirme — consola, API e tempo real", en-US: "KaxaFirme — console, API and realtime" }
     target: { service: frontend, alias: "{{STAGE}}.frontend.kaxafirme.wnet", port: 80 }
-    domains: "{{KXF_PUBLIC_DOMAINS}}"
     limits: { bodySize: 100 }
     # Saúde: a API (através do frontend) responde {"status":"ok"}.
     health: { path: /api/health, method: GET, expect: 200, contains: '"status":"ok"' }

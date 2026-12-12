@@ -32,6 +32,10 @@ alterar a diretiva, manter o parser, o resolver, o formulário, o script, os doi
 
 ## Publicação (publish.template)
 
+O domínio público (`server_name`) **nunca** é exigido ao projeto: o `publish.template` não declara `domains` (se
+declarar, é só sugestão) e o `.env.template` não define variáveis de domínio para ele. Quem publica escolhe os
+domínios na interface do KXF, no momento da publicação.
+
 O próprio KaxaFirme declara a sua publicação em `publish.template` (raiz), segundo a norma
 `services/app/public/docs/publish-template.*.md`. Um caminho novo de WebSocket, SSE ou upload no nginx de
 `services/app` atualiza o template na mesma entrega. Cada publicação declara `health` (rota e método de
