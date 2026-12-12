@@ -8,11 +8,6 @@
 - Suspensão temporária dos filtros de zona (página Domínios › Zonas e firewall): «Suspender zonas» levanta a verificação de todos os sites com zonas ou de um conjunto escolhido, durante 1 hora a 30 dias, com motivo. O agente mantém o `include` e só troca o ficheiro `kxf-zones/<site>.conf` por um sem `return 403`; quando a suspensão expira (sincronização a cada minuto) ou se clica «Retomar filtros agora», a verificação volta. Novos endpoints `POST/DELETE /v2/nginx/zones/suspension` no agente e `/domains/:serverId/zones/suspension` na API; exige atualizar o agente.
 
 
-### Chat acd24760-3075-47c1-91a6-5e50c1b9552a (2026-12-12)
-
-_(reserved — no entries yet)_
-
-
 ### Chat e0340c9c-4444-46cb-9754-98988544e930 (2026-12-12)
 
 - Redeploy de stack: quando falha (por exemplo um serviço one-shot a sair com erro ou um timeout do gateway), o estado de runtime (containers, volumes, portas) é ressincronizado antes de devolver o erro, para o painel não mostrar a stack vazia enquanto existem recursos no servidor.
