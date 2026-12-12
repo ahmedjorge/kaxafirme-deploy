@@ -82,6 +82,7 @@ que parte dados ou acessos ao mudar (credenciais de inicialização, chaves de c
 Antes de marcar uma variável com `@ask`, aplicar a ordem de escolha «Valores padrão» dos guias.
 Ao alterar este contrato, atualizar os dois guias públicos e os testes de exemplos, parser,
 resolução e formulário. O suporte de metadados corresponde a v1.2.0, o de `@interpolate` a v1.3.0, o de `@immutable` a v1.4.0 a interpolação forçada editável a v1.5.0 e o histórico de valores anteriores a v1.6.0.
+`{{CHAVE|host}}` em `@interpolate` (v1.12.0) extrai o nome de anfitrião de uma URL (ou de um anfitrião sem esquema) e deixa o valor vazio se for inválido; só existe no formulário (`services/app/src/lib/env-template/interpolate.ts`), o servidor recebe o valor já calculado. Serve para derivar `PUBLIC_*_DOMAINS` de `PUBLIC_*_URL`.
 `@network:subnet:NOME` (v1.9.0) resolve-se no servidor, no deploy: `networkSubnetScript`
 (`services/server/src/modules/stacks/network-subnet.ts`) substitui a diretiva, no ficheiro de ambiente
 gravado, pelas sub-redes da rede `<projeto>_<NOME>`, criando-a com as etiquetas do Compose quando falta. No

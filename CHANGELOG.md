@@ -31,6 +31,7 @@
 
 ### Chat e0340c9c-4444-46cb-9754-98988544e930 (2026-12-12)
 
+- `@interpolate` ganha o filtro `{{CHAVE|host}}` (v1.12.0): extrai o nome de anfitrião de uma URL (sem esquema, porta, caminho nem credenciais; aceita também um anfitrião sem esquema) e fica vazio se o valor não for válido. Permite derivar domínios das URLs públicas, por exemplo `PUBLIC_SITE_DOMAINS=!@interpolate:{{PUBLIC_SITE_URL|host}}`, em vez de os pedir. Guias PT/EN, README, `docs/env-templates.md` e testes atualizados.
 - Redeploy de stack: quando falha (por exemplo um serviço one-shot a sair com erro ou um timeout do gateway), o estado de runtime (containers, volumes, portas) é ressincronizado antes de devolver o erro, para o painel não mostrar a stack vazia enquanto existem recursos no servidor.
 
 ### Chat 4f34611a-42bc-4afc-ba39-bef495e55bcd (2026-12-12)
