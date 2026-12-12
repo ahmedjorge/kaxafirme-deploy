@@ -111,7 +111,7 @@ Examples:
   bin/promote stage --from dev --to test
   bin/promote stage --from main --to prod --from-version v1.0.5 --to-version v1.0.5
   bin/promote stage --to prod --service myapp    # Promote only specific service
-  bin/promote publish next prod                  # Increment patch version, build, publish and promote to prod
+  bin/promote publish next prod                  # Increment the last segment, build, publish and promote to prod
   bin/promote publish next prod --major          # Increment major version
   bin/promote publish next prod --minor          # Increment minor version
   bin/promote publish next prod --patch          # Increment patch version
@@ -120,7 +120,7 @@ Examples:
   bin/promote build                     # Build all services
   bin/promote build --service backend   # Build only backend
   bin/promote build --service backend --service web-demo  # Build multiple services
-  bin/promote build --next              # Increment patch version and build
+  bin/promote build --next              # Increment the last segment and build
   bin/promote pull                      # Pull all images
   bin/promote publish                    # Publish local main to remote (skips if exists)
   bin/promote publish --service backend  # Publish only backend
@@ -161,7 +161,7 @@ Note: 'main' is the default entry stage and always exists.
 Usage: bin/promote build [--next] [--major] [--minor] [--patch] [--bump] [--full] [--dockerhub <account>] [--service <name>] [--retry <count>] [service...]
 
 Options:
-  --next                 Increment version before building (default: patch)
+  --next                 Increment version before building (default: the last version segment)
   --major                Increment major version (e.g., v1.0.1 -> v2.0.0)
   --minor                Increment minor version (e.g., v1.0.1 -> v1.1.0)
   --patch                Increment patch version (e.g., v1.0.1 -> v1.0.2)
@@ -194,7 +194,7 @@ Examples:
   bin/promote build backend web-demo   # Build specific services
   bin/promote build --service backend  # Build backend only
   bin/promote build --service backend --service web-demo  # Build multiple
-  bin/promote build --next             # Increment patch version and build
+  bin/promote build --next             # Increment the last segment and build
   bin/promote build --next --major     # Increment major version and build
 `,
 	"pull": `Pull Docker images from remote
@@ -222,7 +222,7 @@ Arguments:
 Options:
   --major                Increment major version (e.g., v1.0.1 -> v2.0.0)
   --minor                Increment minor version (e.g., v1.0.1 -> v1.1.0)
-  --patch                Increment patch version (e.g., v1.0.1 -> v1.0.2) [default]
+  --patch                Increment patch version (e.g., v1.0.1 -> v1.0.2)
   --bump                 Increment major and minor (e.g., v1.0.1 -> v2.1.0)
   --full                 Increment major, minor and patch (e.g., v1.0.1 -> v2.1.1)
   --dockerhub <account>  Target an account; repeat it for multiple accounts, or use '*' for copied local profiles
@@ -232,18 +232,22 @@ Options:
 Description:
   Complete promotion cycle with version increment:
   1. Checks that the Git branch is not behind its upstream
-  2. Increments version according to specified flags (default: patch)
+  2. Increments version according to specified flags (default: the last version segment)
   3. Builds images with new version
   4. Publishes main images to remote
   5. Commits the VERSION file alone and pushes it to the branch upstream
   6. Promotes from main through chain to target stage
+
+  The number of version segments is kept (v1.2.3 -> v1.2.4, v1.2.3.4 -> v1.2.3.5).
+  --major, --minor and --patch bump the 1st, 2nd and 3rd segment and zero the ones after it
+  (v8.38.13.1 --patch -> v8.38.14.0); without a flag the last segment is bumped.
 
   If any step up to the push fails, the version is automatically reverted.
   A Git conflict aborts the command: a branch behind its upstream stops it
   before VERSION changes; a rejected push undoes the commit and restores VERSION.
 
 Examples:
-  bin/promote publish next prod                  # Increment patch, build, publish, promote to prod
+  bin/promote publish next prod                  # Increment the last segment, build, publish, promote to prod
   bin/promote publish next prod --major          # Increment major version
   bin/promote publish next prod --minor          # Increment minor version
   bin/promote publish next prod --bump           # Increment major and minor
@@ -335,13 +339,13 @@ Description:
   If no services are specified, all services with build configuration will be published.
 
   When using 'publish next' with a stage, the command performs a complete promotion cycle:
-  1. Increments version according to specified flags (default: patch)
+  1. Increments version according to specified flags (default: the last version segment)
   2. Builds images with new version
   3. Republishes main images to remote (overwrites if exists)
   4. Promotes from main through chain to target stage
 
   When using 'publish next' without a stage, the command only:
-  1. Increments version according to specified flags (default: patch)
+  1. Increments version according to specified flags (default: the last version segment)
   2. Builds images with new version
   3. Republishes main images to remote (overwrites if exists)
 
@@ -360,9 +364,9 @@ Examples:
   bin/promote publish --build                   # Build and publish
   bin/promote publish --service backend         # Publish only backend
   bin/promote publish --service backend --service web-real  # Publish specific services
-  bin/promote publish next                      # Increment patch, build, publish to main only
+  bin/promote publish next                      # Increment the last segment, build, publish to main only
   bin/promote publish next --minor              # Increment minor, build, publish to main only
-  bin/promote publish next prod                 # Increment patch, build, publish, promote to prod
+  bin/promote publish next prod                 # Increment the last segment, build, publish, promote to prod
   bin/promote publish next prod --major         # Increment major version
   bin/promote publish next prod --bump          # Increment major and minor
 `,
