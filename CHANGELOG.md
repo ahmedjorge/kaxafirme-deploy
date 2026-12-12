@@ -7,6 +7,7 @@
 - Migração em massa de stacks entre ambientes: botão **Migrar ambiente** na seleção da página Stacks e ação por ambiente em Definições › Ambientes. Só migram as stacks cujo servidor está vinculado ao ambiente de destino; as restantes ficam listadas com o motivo (`POST /stacks/environment/migrate`).
 - Ambientes raiz: opções **Mostrar as stacks das ramificações** (a lista de stacks e o Dashboard incluem as dos subambientes) e **Permitir entrar sem stacks** (desligada, o ambiente vazio deixa de aparecer no seletor). Nova migração `environment_root_options`.
 - Ambientes: arrastar um ambiente para outro (ou para a faixa da raiz) em Definições move-o entre ramificações; o seletor de ambientes ganhou expandir/recolher por ramificação, **Expandir todos** e **Recolher todos**.
+- Nova stack/edição com `.env.template`: secção **Colar bloco de variáveis** no passo das variáveis. Analisa linhas `NOME=valor`, aplica as variáveis do template aos respetivos campos, ignora as geradas pelo template e assinala as desconhecidas com a opção de as aceitar (ficam em «Variáveis fora do template»).
 
 
 ### Chat b9e842e9-38e3-4d17-9c62-291732ca6cf4 (2026-12-12)
