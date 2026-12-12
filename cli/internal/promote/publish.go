@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -436,13 +437,10 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 
 var contextLine = regexp.MustCompile(`(?m)^\s+context:\s*(.*)$`)
 
-// PrepareBuildContexts compiles the dockerize helper and prepares every build context (prepare_build_contexts).
+// PrepareBuildContexts detects every build context and prepares its images (prepare_build_contexts). The image
+// preparation is native: it replaces the former TypeScript dockerize helper, so no Node.js or tsc is needed.
 func (c *Ctx) PrepareBuildContexts() {
-	c.Step("Preparation", "Compiling dockerize and detecting build contexts")
-	if c.HasCommand("tsc") {
-		c.Run("tsc", "-p", c.Path(c.Home, "dockerize"))
-	}
-	c.Info("ok")
+	c.Step("Preparation", "Detecting build contexts")
 	c.Info("Detecting build directories from docker-compose...")
 	var composeArgs []string
 	for _, f := range c.ComposeFiles {
@@ -477,9 +475,46 @@ func (c *Ctx) PrepareBuildContexts() {
 		}
 		if isDir(c.Path(path)) {
 			c.Info("Preparing images in: %s", path)
-			c.RunEnv([]string{"IMAGES=" + path}, "node", c.Path(c.Home, "dockerize"))
+			for _, v := range prepareImages(c.Path(path)) {
+				c.Info("  %s", v)
+			}
 		}
 	}
+}
+
+// prepareImages is the native port of the dockerize helper. Like dockerize (which opened every image in
+// read-only mode), it reads each image directory's version metadata and writes nothing: a missing VERSION
+// defaults to v1.0.0 and the result is reported per image.
+func prepareImages(dir string) []string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var versions []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		versions = append(versions, e.Name()+"="+imageVersion(filepath.Join(dir, e.Name())))
+	}
+	return versions
+}
+
+// imageVersion returns the first non-empty line of <dir>/VERSION, prefixed with "v"; v1.0.0 when absent.
+func imageVersion(dir string) string {
+	v := "v1.0.0"
+	if b, err := os.ReadFile(filepath.Join(dir, "VERSION")); err == nil {
+		for _, l := range strings.Split(string(b), "\n") {
+			if l = strings.TrimSpace(l); l != "" {
+				v = l
+				break
+			}
+		}
+	}
+	if !strings.HasPrefix(v, "v") {
+		v = "v" + v
+	}
+	return v
 }
 
 func isDir(p string) bool { st, err := os.Stat(p); return err == nil && st.IsDir() }

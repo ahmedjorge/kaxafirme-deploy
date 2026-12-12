@@ -177,6 +177,14 @@ func (c *Ctx) RunEnv(extra []string, name string, args ...string) int {
 	return exitCodeOf(cmd.Run())
 }
 
+// RunNoStdin is RunEnv without the terminal as stdin: a build must never wait for, or fight over, keyboard input.
+func (c *Ctx) RunNoStdin(extra []string, name string, args ...string) int {
+	cmd := c.Cmd(name, args...)
+	cmd.Env = c.Environ(extra...)
+	cmd.Stdout, cmd.Stderr = c.Out, c.Err
+	return exitCodeOf(cmd.Run())
+}
+
 // Output runs a command and returns its stdout (stderr discarded) and exit code.
 func (c *Ctx) Output(name string, args ...string) (string, int) {
 	return c.OutputEnv(nil, name, args...)
