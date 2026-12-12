@@ -3,7 +3,8 @@
 ## Unreleased
 ### Chat fe71d426-ef6a-44a9-84b7-b6cacff8eec7 (2026-12-12)
 
-_(reserved — no entries yet)_
+- Zonas de acesso e Starlink: o backend passa a juntar às redes de cada país os prefixos dos geofeeds RFC 8805 (por omissão o da Starlink, `https://geoip.starlink.com/feeds/csv`, renovado diariamente e guardado em `data/geoip/geofeeds.json`). Um assinante Starlink em Angola, cujo IP a base de registos coloca nos EUA ou no país da estação terrestre, passa a contar como AO; o `geo` do nginx escolhe o prefixo mais específico, por isso o geofeed prevalece. `KXF_GEOFEED_URLS` substitui a lista (`none` desliga). O país mostrado na Segurança usa a mesma regra. É preciso voltar a aplicar as zonas (ou esperar pela próxima gravação) para o agente receber as novas redes.
+- Suspensão temporária dos filtros de zona (página Domínios › Zonas e firewall): «Suspender zonas» levanta a verificação de todos os sites com zonas ou de um conjunto escolhido, durante 1 hora a 30 dias, com motivo. O agente mantém o `include` e só troca o ficheiro `kxf-zones/<site>.conf` por um sem `return 403`; quando a suspensão expira (sincronização a cada minuto) ou se clica «Retomar filtros agora», a verificação volta. Novos endpoints `POST/DELETE /v2/nginx/zones/suspension` no agente e `/domains/:serverId/zones/suspension` na API; exige atualizar o agente.
 
 
 ### Chat acd24760-3075-47c1-91a6-5e50c1b9552a (2026-12-12)
