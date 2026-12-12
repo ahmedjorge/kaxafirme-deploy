@@ -59,7 +59,10 @@ uma origem que já está a ser pedida não entram em «Por configurar». O códi
 `services/app/src/lib/env-template/interpolate.ts` e `rules/values.ts` (`changeTemplateValue`).
 Com `!@interpolate`, o valor é recalculado ao resolver o template, mas continua editável; a
 atualização de uma stack oferece o valor anteriormente guardado para ser mantido se o operador
-descartar o valor novo. O campo não fica bloqueado.
+descartar o valor novo. O campo não fica bloqueado. Desde v1.6.0 o servidor guarda em
+`Stack.envHistoryJson` os valores que cada variável tinha antes de cada atualização (até 10, mais
+recente primeiro; `services/server/src/modules/stacks/env-history.ts`) e o formulário oferece-os
+em «Valores anteriores».
 @immutable (v1.4.0) marca, em comentário, uma variável que não deve mudar depois de definida. O
 formulário mostra-a fechada quando tem valor e só a deixa alterar, ou gerar de novo, depois de o
 operador a abrir, com um aviso. Não altera a resolução e é recusada em variáveis com `!`. O código
@@ -67,4 +70,4 @@ vive em `rules/parse.ts` e `services/app/src/components/EnvTemplateImmutable.tsx
 que parte dados ou acessos ao mudar (credenciais de inicialização, chaves de cifragem, nomes).
 Antes de marcar uma variável com `@ask`, aplicar a ordem de escolha «Valores padrão» dos guias.
 Ao alterar este contrato, atualizar os dois guias públicos e os testes de exemplos, parser,
-resolução e formulário. O suporte de metadados corresponde a v1.2.0, o de `@interpolate` a v1.3.0, o de `@immutable` a v1.4.0 e a interpolação forçada editável a v1.5.0.
+resolução e formulário. O suporte de metadados corresponde a v1.2.0, o de `@interpolate` a v1.3.0, o de `@immutable` a v1.4.0 a interpolação forçada editável a v1.5.0 e o histórico de valores anteriores a v1.6.0.

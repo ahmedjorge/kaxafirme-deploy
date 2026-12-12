@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 2efb07ae-c470-468f-80e8-6315d4fabe65 (2026-12-12)
+
+- Stacks: o servidor guarda o histórico dos valores de cada variável antes de cada atualização (`Stack.envHistoryJson`, até 10 por variável; migração `20261212050000_stack_env_history`). Em `!@interpolate`, o formulário lista esses valores em «Valores anteriores» (mascarados quando são segredo) para repor qualquer um. Teste de `!@interpolate` alinhado com o contrato editável. Guias PT/EN, i18n, README e `docs/env-templates.md` atualizados. Versão `v1.6.0`.
+
+
 ### Chat 118e0501-b90c-48b6-9179-da633e2b3437 (2026-12-12)
 
 _(reserved — no entries yet)_
