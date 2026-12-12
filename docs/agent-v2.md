@@ -169,6 +169,18 @@ Uma verificação adicional na própria sessão SSH (PAM ou `ForceCommand`) não
 ser opt-in por servidor, com falha aberta por omissão, um prazo curto de resposta, um acesso de emergência
 independente do agente e reversão automática da configuração do `sshd`.
 
+## Banimento e cofre de senhas (agente 2.14.1)
+
+Um KaxaFirme pode ser **banido** de um servidor (`POST /v2/clients/{id}/ban`, com motivo, ou
+`agent clients ban <id>` no servidor). Banido, responde-se-lhe sempre `403 client_banned`: não se
+regista, não pede nem valida códigos, e os pedidos que tiver abertos são cortados. O banimento
+esquece os códigos pendentes, retira-o do cofre, substitui o token do agente e avisa por email.
+`POST /v2/clients/{id}/unban` devolve-o ao estado «a aguardar»; aprovar um banido é recusado (`409
+banned`). O banimento não retira chaves SSH: ver os limites em [vault.md](vault.md).
+
+O agente guarda o **cofre de senhas** do servidor (`/v2/vault/...`) como blocos opacos: a cifra, os
+membros e a renovação da chave estão descritos em [vault.md](vault.md).
+
 ## Segundo fator nos logins SSH (agente 2.8.0)
 
 Depois de o SSH autenticar, um login que o KaxaFirme não conhece fica **retido** até alguém o aprovar num
