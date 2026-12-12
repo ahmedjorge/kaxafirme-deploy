@@ -68,6 +68,12 @@ branch: o clone temporário do backend é atualizado em cada leitura e o passo �
 pull sempre que a caixa Git está marcada (v1.6.1).
 Com `promote.yml` no projeto, `stages` desse ficheiro tornam `STAGE` uma escolha obrigatória
 (`readPromoteStages` no servidor, `applyPromoteStages` no formulário; v1.7.0).
+No deploy de uma stack Git (v1.9.1), o `project` do `promote.yml` é aplicado a `PROJECT`, como a `VERSION`
+vem do ficheiro `VERSION`: o `bin/promote` publica as imagens como `<project>-<serviço>-<stage>-<versão>`, e um
+`PROJECT` diferente guardado na stack pedia tags nunca publicadas (`manifest unknown`). Só muda uma linha
+`PROJECT=` já presente; sem `promote.yml` ou sem `project` válido nada muda (`promoteProjectScript` em
+`services/server/src/modules/stacks/promote-project.ts`). Quando o pull de uma imagem falha, o log do deploy
+acrescenta uma pista fixa (`IMAGE_PULL_HINT`) para conferir a publicação e PROJECT/STAGE/VERSION.
 @immutable (v1.4.0) marca, em comentário, uma variável que não deve mudar depois de definida. O
 formulário mostra-a fechada quando tem valor e só a deixa alterar, ou gerar de novo, depois de o
 operador a abrir, com um aviso. Não altera a resolução e é recusada em variáveis com `!`. O código
