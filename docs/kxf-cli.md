@@ -39,3 +39,13 @@ Diferenças deliberadas face ao Bash (bugs do Bash corrigidos):
 - `jq` já não é necessário (o `docker compose config --format json` é lido nativamente).
 
 No Windows, `bin/promote.ps1` delega no `kxf promote` quando o `kxf` está no `PATH` (`PROMOTE_FORCE_BASH=1` força o Bash via Git Bash).
+
+## Verificação
+
+- `go test ./...` inclui testes de deriva: os textos de ajuda do Go têm de ser iguais aos do Bash (`bin/src/*.sh`).
+- `.github/workflows/kxf-cli.yml` corre `go vet`, `go test`, a compilação e um teste de fumo (`kxf promote stages list`) em Linux, macOS e Windows. É a verificação real nos sistemas que não se podem correr localmente.
+- Foi também comparado com o `bin/promote` contra um daemon Docker real (sem publicar nada): `run`, `stop`, `dev`, `watch` (com `docker cp`, `exec` e `restart` reais), `init`, `install` e `auth setup` interativos num terminal real (pseudo-tty), com ficheiros gerados idênticos e validados por `docker compose config`.
+
+Comportamentos do Bash reproduzidos de propósito (para o Go e o Bash darem o mesmo resultado):
+- `install` pede a versão do serviço mas nunca pergunta as variáveis de ambiente (o `[ -t 0 ]` do Bash é falso dentro do ciclo que lê o bloco): usa os valores por omissão.
+- `install` exige `docker-compose.base.yml`, mas o `init` só cria `docker-compose.services.yml`: sem esse ficheiro `install` falha com "docker-compose.base.yml not found" (a corrigir em `bin/`).

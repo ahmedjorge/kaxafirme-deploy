@@ -360,6 +360,9 @@ func (c *Ctx) LoadComposeFiles() {
 	add("docker-compose.local.yml")
 	c.ComposeFiles = found
 	c.Println("Arquivos Docker Compose encontrados:")
+	if len(found) == 0 {
+		c.Println("") // printf '%s\n' with an empty array still prints one empty line
+	}
 	for _, f := range found {
 		c.Println(f)
 	}
