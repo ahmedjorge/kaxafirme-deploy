@@ -185,9 +185,8 @@ Description:
   before building.
 
   The command:
-  - Compiles dockerize TypeScript code
   - Detects build contexts from docker-compose configuration
-  - Prepares images using dockerize
+  - Prepares images natively (no Node.js/tsc required)
   - Builds images with retry mechanism (up to 20 attempts)
 
 Examples:

@@ -1,6 +1,7 @@
 package promote
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -257,7 +258,7 @@ func (c *Ctx) BuildServiceWithRetry(service string, maxAttempts int) bool {
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		c.Info("Attempt %d of %d...", attempt, maxAttempts)
 		args := append(c.ComposeArgs(), "build", "--build-arg", "BUILD_VERSION="+c.Version(), service)
-		if c.RunEnv([]string{"DOCKERFILE=" + dockerfile}, "docker", args...) == 0 {
+		if c.RunNoStdin([]string{"DOCKERFILE=" + dockerfile}, "docker", args...) == 0 {
 			c.Success("Build successful on attempt %d", attempt)
 			return true
 		}
@@ -272,7 +273,9 @@ func (c *Ctx) BuildServiceWithRetry(service string, maxAttempts int) bool {
 	return false
 }
 
-// BuildServicesParallel builds services with at most jobs at once; each job's log is replayed in order.
+// BuildServicesParallel builds services with at most jobs at once. Unlike the Bash, which kept every job's log
+// and replayed it at the end (so a long build looked frozen), the output is streamed live, one prefixed line at a
+// time, and a heartbeat line is printed for a service that has been silent for a while.
 func (c *Ctx) BuildServicesParallel(jobs, maxAttempts int, services []string) bool {
 	if jobs <= 1 || len(services) <= 1 {
 		for _, s := range services {
@@ -283,45 +286,115 @@ func (c *Ctx) BuildServicesParallel(jobs, maxAttempts int, services []string) bo
 		return true
 	}
 	c.Info("Building %d services with up to %d in parallel", len(services), jobs)
-	type result struct {
-		log strings.Builder
-		ok  bool
-	}
-	results := make([]*result, len(services))
+	out := &syncWriter{w: c.Out}
+	results := make([]bool, len(services))
 	sem := make(chan struct{}, jobs)
 	var wg sync.WaitGroup
 	for i, s := range services {
-		results[i] = &result{}
 		wg.Add(1)
 		sem <- struct{}{}
 		go func(i int, s string) {
 			defer wg.Done()
 			defer func() { <-sem }()
 			sub := *c
-			w := &lockedBuilder{b: &results[i].log}
+			w := newPrefixWriter(out, "["+s+"] ")
 			sub.Out, sub.Err, sub.logger = w, w, logger{out: w}
-			results[i].ok = sub.BuildServiceWithRetry(s, maxAttempts)
+			stop := make(chan struct{})
+			go heartbeat(out, w, s, buildHeartbeat, stop)
+			results[i] = sub.BuildServiceWithRetry(s, maxAttempts)
+			close(stop)
+			w.Flush()
 		}(i, s)
 	}
 	wg.Wait()
 	ok := true
 	for i, s := range services {
-		if !results[i].ok {
+		if !results[i] {
 			ok = false
 			c.Error("Build failed: %s", s)
 		}
-		fmt.Fprint(c.Out, results[i].log.String())
 	}
 	return ok
 }
 
-type lockedBuilder struct {
+// buildHeartbeat is how long a parallel build may stay silent before a "still building" line is printed.
+var buildHeartbeat = 30 * time.Second
+
+// syncWriter serialises writes from several goroutines.
+type syncWriter struct {
 	mu sync.Mutex
-	b  *strings.Builder
+	w  io.Writer
 }
 
-func (l *lockedBuilder) Write(p []byte) (int, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.b.Write(p)
+func (s *syncWriter) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.w.Write(p)
+}
+
+// prefixWriter writes every complete line with a prefix and remembers when it last wrote.
+type prefixWriter struct {
+	mu     sync.Mutex
+	out    io.Writer
+	prefix string
+	buf    []byte
+	last   time.Time
+	start  time.Time
+}
+
+func newPrefixWriter(out io.Writer, prefix string) *prefixWriter {
+	now := time.Now()
+	return &prefixWriter{out: out, prefix: prefix, last: now, start: now}
+}
+
+func (p *prefixWriter) Write(b []byte) (int, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.last = time.Now()
+	p.buf = append(p.buf, b...)
+	for {
+		i := bytes.IndexByte(p.buf, '\n')
+		if i < 0 {
+			break
+		}
+		line := strings.TrimRight(string(p.buf[:i]), "\r")
+		p.buf = p.buf[i+1:]
+		if line == "" {
+			continue
+		}
+		fmt.Fprintf(p.out, "%s%s\n", p.prefix, line)
+	}
+	return len(b), nil
+}
+
+// Flush writes a trailing partial line.
+func (p *prefixWriter) Flush() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.buf) > 0 {
+		fmt.Fprintf(p.out, "%s%s\n", p.prefix, strings.TrimRight(string(p.buf), "\r"))
+		p.buf = nil
+	}
+}
+
+func (p *prefixWriter) silentFor() (time.Duration, time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return time.Since(p.last), time.Since(p.start)
+}
+
+// heartbeat prints a line while a build produces no output, so a long step never looks like a hang.
+func heartbeat(out io.Writer, w *prefixWriter, service string, every time.Duration, stop <-chan struct{}) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+			if quiet, total := w.silentFor(); quiet >= every {
+				fmt.Fprintf(out, "[%s] ⏳ still building (%s elapsed, no output for %s)\n", service, total.Round(time.Second), quiet.Round(time.Second))
+			}
+		}
+	}
 }

@@ -1,6 +1,6 @@
 // Package promote is the Go port of bin/promote: every command runs natively, on Linux, macOS and Windows,
 // without Bash. It works on the consumer project (the directory that holds bin/ and promote.yml) and still
-// uses the helper assets in the project's bin directory (infrastructure templates, the dockerize and
+// uses the helper assets in the project's bin directory (infrastructure templates and the
 // context-export tools).
 package promote
 
