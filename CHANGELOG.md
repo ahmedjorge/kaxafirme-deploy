@@ -1,11 +1,6 @@
 # Changelog
 
 ## Unreleased
-### Chat 336fd8d1-f647-4dd8-ad97-87dbc5ec9c85 (2026-12-12)
-
-_(reserved — no entries yet)_
-
-
 ### Chat fe71d426-ef6a-44a9-84b7-b6cacff8eec7 (2026-12-12)
 
 - Zonas de acesso e Starlink: o backend passa a juntar às redes de cada país os prefixos dos geofeeds RFC 8805 (por omissão o da Starlink, `https://geoip.starlink.com/feeds/csv`, renovado diariamente e guardado em `data/geoip/geofeeds.json`). Um assinante Starlink em Angola, cujo IP a base de registos coloca nos EUA ou no país da estação terrestre, passa a contar como AO; o `geo` do nginx escolhe o prefixo mais específico, por isso o geofeed prevalece. `KXF_GEOFEED_URLS` substitui a lista (`none` desliga). O país mostrado na Segurança usa a mesma regra. É preciso voltar a aplicar as zonas (ou esperar pela próxima gravação) para o agente receber as novas redes.
