@@ -63,6 +63,11 @@ descartar o valor novo. O campo não fica bloqueado. Desde v1.6.0 o servidor gua
 `Stack.envHistoryJson` os valores que cada variável tinha antes de cada atualização (até 10, mais
 recente primeiro; `services/server/src/modules/stacks/env-history.ts`) e o formulário oferece-os
 em «Valores anteriores».
+Na atualização de uma stack Git, o template e os ficheiros de `!@file:` são lidos da ponta atual da
+branch: o clone temporário do backend é atualizado em cada leitura e o passo «Atualização» faz Git
+pull sempre que a caixa Git está marcada (v1.6.1).
+Com `promote.yml` no projeto, `stages` desse ficheiro tornam `STAGE` uma escolha obrigatória
+(`readPromoteStages` no servidor, `applyPromoteStages` no formulário; v1.7.0).
 @immutable (v1.4.0) marca, em comentário, uma variável que não deve mudar depois de definida. O
 formulário mostra-a fechada quando tem valor e só a deixa alterar, ou gerar de novo, depois de o
 operador a abrir, com um aviso. Não altera a resolução e é recusada em variáveis com `!`. O código
