@@ -29,3 +29,12 @@ alterar a diretiva, manter o parser, o resolver, o formulário, o script, os doi
 (`network.test.ts`, `network-subnet.spec.ts`) alinhados, e propagar a mudança às normas dos projetos que a usam
 (`SoT/engineering/environment-templates.md` em FlowCore, FlowDocs e FlowKey). Em templates: usar sempre a forma com `!` e a rede
 **privada da stack**, nunca `wnet`/`dbnet` nem redes `external`.
+
+## Publicação (publish.template)
+
+O próprio KaxaFirme declara a sua publicação em `publish.template` (raiz), segundo a norma
+`services/app/public/docs/publish-template.*.md`. Um caminho novo de WebSocket, SSE ou upload no nginx de
+`services/app` atualiza o template na mesma entrega. Ao mudar o parser ou os perfis
+(`services/server/src/modules/domain-publications/publish-template.ts`, `publication-routes.ts`), atualizar os
+dois guias e propagar a mudança aos templates e ao `SoT/engineering/publication.md` (ou `SoT/PUBLICATION.md`) dos
+projetos que a usam: FlowCore, FlowDocs, FlowKey e DRCAE.
