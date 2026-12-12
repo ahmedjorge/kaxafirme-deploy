@@ -5,8 +5,8 @@
 // only the 32-byte digest travels to KXF, which records who signed what and asks the agent for
 // the RSA signature. Nothing but the digest and the file name leaves the build.
 //
-//	KXF_URL=https://kxf.example KXF_SIGN_TOKEN=kxf_... kxf-sign --product flowcore dist/win32/bin/*.exe
-package main
+//	KXF_URL=https://kxf.example KXF_SIGN_TOKEN=kxf_... kxf sign --product flowcore dist/win32/bin/*.exe
+package sign
 
 import (
 	"context"
@@ -44,20 +44,22 @@ type options struct {
 	files                                                      []string
 }
 
-func main() {
-	opts, err := parseArgs(os.Args[1:], os.Getenv)
+// Main runs kxf-sign with the given arguments and returns the process exit code.
+func Main(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+	opts, err := parseArgs(args, getenv)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "kxf-sign:", err)
-		os.Exit(exitUsage)
+		fmt.Fprintln(stderr, "kxf-sign:", err)
+		return exitUsage
 	}
-	if err := run(context.Background(), opts, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "kxf-sign:", err)
+	if err := run(context.Background(), opts, stdout); err != nil {
+		fmt.Fprintln(stderr, "kxf-sign:", err)
 		var unavailable *unavailableError
 		if errors.As(err, &unavailable) {
-			os.Exit(exitUnavailable)
+			return exitUnavailable
 		}
-		os.Exit(exitFailed)
+		return exitFailed
 	}
+	return 0
 }
 
 func parseArgs(args []string, env func(string) string) (options, error) {
