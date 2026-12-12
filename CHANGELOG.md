@@ -11,11 +11,6 @@
 _(reserved — no entries yet)_
 
 
-### Chat 9d3b3562-606b-430e-9b72-98e92a18809d (2026-12-11)
-
-_(reserved — no entries yet)_
-
-
 ### Chat d22e5340-d146-48d5-8841-09838b61f1c8 (2026-12-11)
 
 - Stacks — regra de `DOCKERHUB`: quando o `.env.template` não declara a variável ou a deixa sem valor (`DOCKERHUB=` / `DOCKERHUB=@value:`), o deploy, a resolução de recursos externos e a pré-visualização do Compose usam o utilizador da conta Docker Hub selecionada na stack. Antes só a variável ausente era preenchida; uma declaração vazia seguia vazia para o Compose. Um valor indicado pelo template ou pelo operador nunca é substituído.
