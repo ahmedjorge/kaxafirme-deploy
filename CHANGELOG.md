@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+### Chat 74b5f409-acfa-4550-bf09-dcffdd45ff0a (2026-12-12)
+
+- **publish.template** (norma nova, PT/EN em Documentação): cada projeto declara em YAML as suas publicações — várias por template, cada uma com domínios (via `{{VAR}}` do ambiente), TLS, zonas e o destino (alias e porta na wnet). As rotas geram um `location` cada, podem ir para outro serviço e têm um perfil: `http`, `sse` (sem buffer nem gzip — por HTTPS o nginx retinha os eventos até 16 KiB), `websocket`, `static` e `upload`. Pré-visualização sem tocar em servidores: `POST /api/domain-publications/template/preview`. As publicações guardam as rotas em `nginxOptions.routes` (sem migração); sem rotas, o site é o de sempre.
+
 ### Chat 452f4962-bc46-4442-83ba-76dedfd4ccb5 (2026-12-12)
 
 - Remover stack (Down e remover com Down): o pedido responde logo e a remoção termina em segundo plano (progresso e resultado pelo realtime), em vez de depender do tempo do gateway (504 com a remoção a concluir na mesma). Se a stack já não existir, a API devolve 404 claro (a UI retira a linha obsoleta) em vez do erro cru do Prisma; qualquer P2025 passa a ser 404. Os timeouts de leitura/envio por omissão das publicações Nginx passam de 60 s para 3600 s.
