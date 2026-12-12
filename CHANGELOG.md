@@ -3,7 +3,12 @@
 ## Unreleased
 ### Chat 452f4962-bc46-4442-83ba-76dedfd4ccb5 (2026-12-12)
 
-_(reserved — no entries yet)_
+- Remover stack (Down e remover com Down): o pedido responde logo e a remoção termina em segundo plano (progresso e resultado pelo realtime), em vez de depender do tempo do gateway (504 com a remoção a concluir na mesma). Se a stack já não existir, a API devolve 404 claro (a UI retira a linha obsoleta) em vez do erro cru do Prisma; qualquer P2025 passa a ser 404. Os timeouts de leitura/envio por omissão das publicações Nginx passam de 60 s para 3600 s.
+- Nova stack: a lista de repositórios da conta Git vem ordenada pelo último push (GitHub `sort=pushed`), com cadeado/globo, descrição, linguagem, estrelas, branch padrão, fork/arquivado e data relativa. O campo **Branch ou tag** lista os branches e tags reais do repositório (branch padrão e protegidos assinalados), com alternância para digitação manual. O deploy aceita tags (update por branch, senão pela tag).
+- Publicar domínios › Verificar DNS: além de para onde aponta, diz se o domínio está disponível ou já em uso por outra publicação (deste ou de outro servidor), site Nginx não gerido ou variáveis de ambiente de outras stacks (informativo).
+- Domínios: o agente (2.15.0) numera cada alteração à configuração do nginx (diário com revisão; também deteta edições feitas à mão) e expõe `GET /v2/nginx/revision` e `/changes?since=N`. O KXF guarda o que leu (sites e certificados) na base de dados (`NginxSnapshot`) com a revisão em que o leu: enquanto a revisão não muda a página responde sem voltar a ler o agente, e quando muda só relê o que o diário diz que mudou (ficheiros e/ou certificados). A resolução dos upstreams com variáveis é guardada por hash do ficheiro e o DNS fica em cache 5 min. Agentes antigos continuam a funcionar (sem diário).
+- Domínios › Sites: listagem compacta numa linha por site (interruptor, domínio principal +N, destino, SSL, DNS, stack, zonas e ações), com filtros por estado (Todos, Ativos, Inativos, Com alertas).
+- Domínios › Configuração nginx: explorador de ficheiros de toda a raiz `/etc/nginx` (caminho navegável, acesso rápido, filtro, nova pasta, novo ficheiro, editor com `nginx -t` e reversão). Ficheiros e pastas importantes (`nginx.conf`, `mime.types`, `snippets/acme.conf`, ficheiros `kaxafirme-*`, `@default-https`, pastas base e ligações de ativação) são protegidos: editáveis, nunca apagáveis; chaves privadas nunca são mostradas.
 
 
 ### Chat fe71d426-ef6a-44a9-84b7-b6cacff8eec7 (2026-12-12)
