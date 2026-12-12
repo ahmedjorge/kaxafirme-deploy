@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat b9e842e9-38e3-4d17-9c62-291732ca6cf4 (2026-12-12)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 2efb07ae-c470-468f-80e8-6315d4fabe65 (2026-12-12)
 
 - Stacks Git e projetos carregados: se o projeto tem `promote.yml`, os seus `stages` passam a ser as opções de `STAGE`, que o operador tem de escolher (o stage atual fica selecionado numa atualização). Evita duas stacks do mesmo projeto no mesmo stage e servidor, que partilham aliases de rede, e o deploy de imagens de outro stage. Guias PT/EN e `docs/env-templates.md` atualizados. Versão `v1.7.0`.
