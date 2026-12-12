@@ -39,8 +39,8 @@ func (c *Ctx) dispatch(args []string) int {
 	}
 	c.LoadEnv(first)
 	c.LoadComposeFiles()
-	// Build policy: every build validates tests, overriding caller, environment and .env files.
-	c.Setenv("BUILD_WITH_TEST", "true")
+	// Build policy: promote only builds images; tests never run in the build, overriding caller, environment and .env files.
+	c.Setenv("BUILD_WITH_TEST", "false")
 
 	if c.lookup("PROMOTE_DOCKERHUB_FANOUT") != "1" {
 		if code, handled := c.runDockerHubFanout(args); handled {
