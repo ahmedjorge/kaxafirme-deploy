@@ -34,7 +34,10 @@ alterar a diretiva, manter o parser, o resolver, o formulário, o script, os doi
 
 O próprio KaxaFirme declara a sua publicação em `publish.template` (raiz), segundo a norma
 `services/app/public/docs/publish-template.*.md`. Um caminho novo de WebSocket, SSE ou upload no nginx de
-`services/app` atualiza o template na mesma entrega. Ao mudar o parser ou os perfis
-(`services/server/src/modules/domain-publications/publish-template.ts`, `publication-routes.ts`), atualizar os
+`services/app` atualiza o template na mesma entrega. Cada publicação declara `health` (rota e método de
+verificação pelo gateway público, secção «Saúde» da norma): mudar a rota de saúde da API ou do frontend atualiza-o
+também. Ao mudar o parser ou os perfis
+(`services/server/src/modules/domain-publications/publish-template.ts`, `publication-routes.ts`,
+`publication-health.ts`, `services/server/src/modules/domains/site-probe.ts`), atualizar os
 dois guias e propagar a mudança aos templates e ao `SoT/engineering/publication.md` (ou `SoT/PUBLICATION.md`) dos
 projetos que a usam: FlowCore, FlowDocs, FlowKey e DRCAE.
