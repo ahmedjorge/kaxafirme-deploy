@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+### Chat e0340c9c-4444-46cb-9754-98988544e930 (2026-12-12)
+
+- Redeploy de stack: quando falha (por exemplo um serviço one-shot a sair com erro ou um timeout do gateway), o estado de runtime (containers, volumes, portas) é ressincronizado antes de devolver o erro, para o painel não mostrar a stack vazia enquanto existem recursos no servidor.
+
 ### Chat 4f34611a-42bc-4afc-ba39-bef495e55bcd (2026-12-12)
 
 - Nova diretiva `CHAVE=!@network:subnet:REDE` (v1.9.0): vale as sub-redes, em CIDR, da rede Compose `REDE` da própria stack. O servidor resolve-a em cada deploy, depois de gravar o ficheiro de ambiente e antes de o Compose o ler, e cria a rede com as etiquetas do Compose quando ainda não existe (o `up` adota-a e a sub-rede mantém-se). No formulário é só de leitura, não aparece em «Por configurar» e não é validada como valor escrito. Guias PT/EN, README, `docs/env-templates.md` e `AGENTS.md` atualizados; testes `network.test.ts` e `network-subnet.spec.ts`.
