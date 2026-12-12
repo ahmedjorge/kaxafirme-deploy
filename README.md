@@ -146,7 +146,7 @@ português ou inglês conforme o idioma da interface. O documento inclui todas a
 limites, regras de segredos e exemplos. Ver [norma de manutenção](docs/env-templates.md).
 
 Em **Definições → Assinatura**, o KaxaFirme guarda os certificados de assinatura de código num
-servidor e assina os executáveis Windows das compilações através do cliente `tools/kxf-sign`. Ver
+servidor e assina os executáveis Windows das compilações através do cliente `kxf sign` (`cli/`). Ver
 [assinatura de binários](docs/binary-signing.md).
 
 Em **Cofre**, o KaxaFirme guarda senhas de sistemas cifradas de ponta a ponta: as de cada servidor

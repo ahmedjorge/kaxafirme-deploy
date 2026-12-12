@@ -30,3 +30,4 @@ desk/setup.env
 
 # ficheiros de sondagem pontuais
 probe-*.out
+/dist/

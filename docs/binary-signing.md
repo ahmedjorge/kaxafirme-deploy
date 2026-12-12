@@ -10,7 +10,7 @@ resumo Authenticode do ficheiro e envia apenas esse resumo (32 bytes) e o nome d
 | --- | --- | --- |
 | Autoridade de assinatura | agente v2 do servidor escolhido, em `/data/signing` | Raiz própria (RSA 4096, 20 anos) e um certificado de assinatura de código por produto (RSA 3072, 397 dias, reemitido sozinho a menos de 30 dias do fim). Ficheiros `0600`. |
 | `POST /api/signing/sign` | backend | Decide quem pode assinar que produto, pede a assinatura ao agente e regista cada pedido nos Logs de auditoria (`SIGN`, entidade `signing`): quem, token, produto, ficheiro, SHA-256 do ficheiro, resumo e série do certificado. |
-| `kxf-sign` | `tools/kxf-sign` | Cliente de compilação. Monta a assinatura Authenticode SHA-256 com carimbo de tempo RFC 3161, verifica o ficheiro e falha se algo ficar por assinar. |
+| `kxf sign` (ou `kxf-sign`) | `cli/internal/sign` | Cliente de compilação. Monta a assinatura Authenticode SHA-256 com carimbo de tempo RFC 3161, verifica o ficheiro e falha se algo ficar por assinar. |
 
 A raiz é própria: o Windows só confia nela onde for importada. Os instaladores já importam o `.cer`
 que o `kxf-sign --root-out` grava no pacote; noutros computadores, descarregue a raiz em **Definições →
@@ -23,7 +23,7 @@ de uma CA pública (`SIGN_PFX`).
 2. **Criar autoridade**, uma única vez. A raiz não pode ser substituída sem reinstalar a confiança.
 3. Adicione um produto por aplicação (`kaxafirme`, `flowcore`, `flowdocs`, `wharnex-desk`).
 4. **Emitir token** no produto. O token tem só a permissão `signing.sign` e só assina esse produto.
-5. Instale o cliente na máquina de compilação: `tools/kxf-sign/install.sh` (requer Go).
+5. Instale o cliente na máquina de compilação: `make bin-install-cli` (requer Go) instala o `kxf` (alias `kaxf`), que traz `kxf sign`.
 
 ## Na compilação
 
@@ -33,12 +33,12 @@ export KXF_SIGN_TOKEN=kxf_...
 ```
 
 Com as duas variáveis definidas, os `sign-windows.sh` do KaxaFirme, FlowCore, FlowDocs e Wharnex usam o
-`kxf-sign`; sem elas, assinam como antes com o certificado local.
+`kxf sign` (ou o `kxf-sign` autónomo); sem elas, assinam como antes com o certificado local.
 
 | Variável | Efeito |
 | --- | --- |
 | `KXF_SIGN_PRODUCT` | Produto a usar (omissão: o do projeto). |
-| `KXF_SIGN_BIN` | Caminho do `kxf-sign` quando não está no `PATH`. |
+| `KXF_SIGN_BIN` | Caminho do `kxf-sign` (ou do `kxf`, que então corre `kxf sign`) quando não está no `PATH`. |
 | `KXF_SIGN_FALLBACK=local` | Se o KXF estiver inacessível, assina com o certificado local em vez de falhar. Uma recusa (token, produto) falha sempre. |
 | `SIGN_TIMESTAMP_URL` | Serviço de carimbo de tempo (`""` desativa). |
 | `SIGN_PFX` | Certificado de CA pública: tem prioridade sobre o KXF. |
@@ -46,8 +46,8 @@ Com as duas variáveis definidas, os `sign-windows.sh` do KaxaFirme, FlowCore, F
 Uso direto:
 
 ```sh
-kxf-sign --product flowcore --root-out dist/config/flowcore-codesign.cer dist/bin/*.exe
-kxf-sign --product flowcore --verify dist/bin/*.exe
+kxf sign --product flowcore --root-out dist/config/flowcore-codesign.cer dist/bin/*.exe
+kxf sign --product flowcore --verify dist/bin/*.exe
 ```
 
 Códigos de saída: `0` assinado e verificado, `1` falha ou recusa, `2` argumentos, `3` KXF inacessível.

@@ -31,9 +31,11 @@ for f in "$OUT"/bin/*.exe "$OUT/main.exe" "$OUT/desktop/KaxaFirme.exe"; do [ -f 
 # KaxaFirme (KXF): assinatura remota com o certificado do produto; o kxf-sign verifica cada ficheiro e falha se algum ficar por assinar.
 if [ -n "${KXF_URL:-}" ] && [ -n "${KXF_SIGN_TOKEN:-}" ] && [ -z "${SIGN_PFX:-}" ]; then
   KXF_SIGN=${KXF_SIGN_BIN:-$(command -v kxf-sign || true)}
-  [ -n "$KXF_SIGN" ] && [ -x "$KXF_SIGN" ] || { echo "kxf-sign em falta: instale-o (kaxafirme-deploy/tools/kxf-sign/install.sh) ou defina KXF_SIGN_BIN" >&2; exit 1; }
+  KXF_SIGN_ARGS=()
+  if [ -z "$KXF_SIGN" ] && command -v kxf >/dev/null 2>&1; then KXF_SIGN=$(command -v kxf); KXF_SIGN_ARGS=(sign); fi
+  [ -n "$KXF_SIGN" ] && [ -x "$KXF_SIGN" ] || { echo "kxf em falta: instale-o (make bin-install-cli) ou defina KXF_SIGN_BIN" >&2; exit 1; }
   rc=0
-  "$KXF_SIGN" --product "${KXF_SIGN_PRODUCT:-kaxafirme}" --name "KaxaFirme" --root-out "$CER_DEST" ${SIGN_TIMESTAMP_URL+--timestamp-url "$SIGN_TIMESTAMP_URL"} "${FILES[@]}" || rc=$?
+  "$KXF_SIGN" "${KXF_SIGN_ARGS[@]}" --product "${KXF_SIGN_PRODUCT:-kaxafirme}" --name "KaxaFirme" --root-out "$CER_DEST" ${SIGN_TIMESTAMP_URL+--timestamp-url "$SIGN_TIMESTAMP_URL"} "${FILES[@]}" || rc=$?
   [ "$rc" -ne 0 ] || exit 0
   if [ "$rc" -eq 3 ] && [ "${KXF_SIGN_FALLBACK:-off}" = local ]; then
     echo "AVISO: KaxaFirme inacessível — a assinar com o certificado local (KXF_SIGN_FALLBACK=local)." >&2

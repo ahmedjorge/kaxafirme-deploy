@@ -3,7 +3,10 @@
 ## Unreleased
 ### Chat b9e842e9-38e3-4d17-9c62-291732ca6cf4 (2026-12-12)
 
-_(reserved — no entries yet)_
+- Novo binário **`kxf`** (alias **`kaxf`**), a linha de comandos principal do KaxaFirme para o computador onde corre uma instância local (código em `cli/`, Go): `kxf promote` (corre o `bin/promote` do checkout, encontrado pela pasta atual, por `KXF_HOME` ou por `kxf home set <dir>`), `kxf sign` (o antigo `kxf-sign`, agora em `cli/internal/sign`; `kxf-sign` continua a compilar-se à parte para os scripts), `kxf desk start|stop|restart|status|logs`, `kxf completion bash` e `kxf version`. `tools/kxf-sign` foi movido para `cli/`.
+- Novos alvos make: `bin-build[-cli|-desk]` (apaga os binários anteriores e compila), `bin-release[-cli|-desk]` (publica em GitHub releases `kxf-v<versão>` e a do desk; compila antes se faltarem), `bin-publish[-cli|-desk]` (compila e publica sempre), `bin-install[-cli|-desk]` (instala; ignora se a versão atual já está instalada; acrescenta ao `PATH` e ao bash completion), `bin-reinstall[-cli|-desk]`, `bin-uninstall[-cli|-desk]` (pára o serviço e os processos do desk antes de remover) e `bin-clean[-cli|-desk]`. Lógica em `scripts/bin-tool.sh`.
+- `kxf promote`: início da porta do `bin/promote` para Go (corre sem Bash em Linux, macOS e Windows): `stages list|create|remove` e as funções de versão já são nativos; os restantes comandos delegam no Bash até serem portados. `stages create|remove` passa a preservar o resto do `promote.yml`.
+- Os scripts de assinatura do desk usam `kxf sign` quando o `kxf-sign` autónomo não está instalado.
 
 
 ### Chat 2efb07ae-c470-468f-80e8-6315d4fabe65 (2026-12-12)

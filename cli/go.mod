@@ -1,4 +1,4 @@
-module kaxafirme/kxf-sign
+module kaxafirme/kxf
 
 go 1.26.2
 
@@ -17,5 +17,6 @@ require (
 	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.49.0 // indirect
+	gopkg.in/yaml.v3 v3.0.1 // indirect
 	software.sslmate.com/src/go-pkcs12 v0.8.0 // indirect
 )
