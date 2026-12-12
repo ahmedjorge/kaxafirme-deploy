@@ -47,32 +47,48 @@ func ParseVersionFlags(args []string) VersionFlags {
 	return f
 }
 
-// IncrementVersion mirrors increment_version: a major bump resets minor and patch, a minor bump resets patch
-// (unless major was bumped too), and the result is always v<major>.<minor>.<patch>. Missing or non-numeric
-// parts count as 0, like shell arithmetic on an empty string.
+// IncrementVersion mirrors increment_version. The number of segments is preserved (v1.2.3 stays 3 segments,
+// v1.2.3.4 stays 4). --major, --minor and --patch bump the 1st, 2nd and 3rd segment and zero every segment after
+// it; with no flag the LAST segment is bumped (the patch of a 3-segment version, the build counter of a
+// 4-segment one). Missing or non-numeric segments count as 0, like shell arithmetic on an empty string.
 func IncrementVersion(current string, f VersionFlags) string {
-	parts := strings.SplitN(strings.TrimPrefix(current, "v"), ".", 4)
-	num := func(i int) int {
-		if i >= len(parts) {
-			return 0
+	parts := strings.Split(strings.TrimPrefix(current, "v"), ".")
+	count := min(max(len(parts), 3), 4)
+	seg := make([]int, count)
+	for i := range seg {
+		if i < len(parts) {
+			seg[i], _ = strconv.Atoi(parts[i])
 		}
-		n, _ := strconv.Atoi(parts[i])
-		return n
 	}
-	major, minor, patch := num(0), num(1), num(2)
+	zeroAfter := func(i int) {
+		for k := i + 1; k < count; k++ {
+			seg[k] = 0
+		}
+	}
+	if !f.Major && !f.Minor && !f.Patch {
+		seg[count-1]++
+	}
 	if f.Major {
-		major, minor, patch = major+1, 0, 0
+		seg[0]++
+		zeroAfter(0)
 	}
 	if f.Minor {
-		minor++
+		seg[1]++
 		if !f.Major {
-			patch = 0
+			zeroAfter(1)
 		}
 	}
 	if f.Patch {
-		patch++
+		seg[2]++
+		if !f.Major && !f.Minor {
+			zeroAfter(2)
+		}
 	}
-	return "v" + strconv.Itoa(major) + "." + strconv.Itoa(minor) + "." + strconv.Itoa(patch)
+	out := "v" + strconv.Itoa(seg[0])
+	for _, n := range seg[1:] {
+		out += "." + strconv.Itoa(n)
+	}
+	return out
 }
 
 // ResolveVersions mirrors resolve_version_flags and returns the from/to versions.

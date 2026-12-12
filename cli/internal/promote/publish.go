@@ -298,9 +298,6 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 			c.Exit(1)
 		}
 	}
-	if !f.Major && !f.Minor && !f.Patch {
-		f.Patch = true
-	}
 	if stage != "" {
 		c.ValidateStage(stage)
 	}
@@ -553,9 +550,6 @@ func (c *Ctx) CmdBuild(args []string) int {
 		}
 	}
 	if next && c.lookup("PROMOTE_FANOUT_SKIP_VERSION_INCREMENT") != "1" {
-		if !f.Major && !f.Minor && !f.Patch {
-			f.Patch = true
-		}
 		current := CurrentVersion(c.Dir)
 		c.Info("Current version: %s", current)
 		nv := IncrementVersion(current, f)

@@ -112,7 +112,10 @@ install_cli() {
   fi
   local os arch bin
   os=$(host_os); arch=$(host_arch); bin=$OUT/$(asset_name "$os" "$arch")
-  if [ ! -f "$bin" ] || [ "$(cat "$OUT/VERSION" 2>/dev/null)" != "$VER" ]; then
+  # Compila de novo sempre que a instalação é forçada (reinstall), o binário falta, é de outra versão, ou as fontes
+  # do CLI são mais recentes do que ele: a versão não muda a cada alteração, por isso não basta comparar versões.
+  if [ "$force" = force ] || [ ! -f "$bin" ] || [ "$(cat "$OUT/VERSION" 2>/dev/null)" != "$VER" ] \
+     || [ -n "$(find cli -type f \( -name '*.go' -o -name go.mod -o -name go.sum \) -newer "$bin" -print -quit)" ]; then
     echo "A compilar o kxf $VER para $os/$arch…"
     mkdir -p "$OUT"
     (cd cli && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VER" -o "$bin" ./cmd/kxf)

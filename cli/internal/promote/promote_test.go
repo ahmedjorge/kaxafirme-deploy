@@ -21,6 +21,31 @@ func TestIncrementVersionFollowsTheBashRules(t *testing.T) {
 		{"v1.2.3", ParseVersionFlags([]string{"--bump"}), "v2.1.0"},
 		{"v1.2.3", ParseVersionFlags([]string{"--full"}), "v2.1.1"},
 		{"v1.2", VersionFlags{Patch: true}, "v1.2.1"},
+		// no flag: the last segment is bumped, so a 3-segment version behaves as a patch bump
+		{"v1.2.3", VersionFlags{}, "v1.2.4"},
+		{"v1.2", VersionFlags{}, "v1.2.1"},
+	}
+	for _, c := range cases {
+		if got := IncrementVersion(c.in, c.flags); got != c.want {
+			t.Errorf("%s %+v = %s, want %s", c.in, c.flags, got, c.want)
+		}
+	}
+}
+
+// Projects that version with 4 segments (major.minor.patch.build) keep 4 segments after a bump.
+func TestIncrementVersionKeepsFourSegments(t *testing.T) {
+	cases := []struct {
+		in    string
+		flags VersionFlags
+		want  string
+	}{
+		{"v8.38.13.1", VersionFlags{}, "v8.38.13.2"},
+		{"v8.38.13.1", VersionFlags{Patch: true}, "v8.38.14.0"},
+		{"v8.38.13.1", VersionFlags{Minor: true}, "v8.39.0.0"},
+		{"v8.38.13.1", VersionFlags{Major: true}, "v9.0.0.0"},
+		{"v8.38.13.1", ParseVersionFlags([]string{"--bump"}), "v9.1.0.0"},
+		{"v8.38.13.1", ParseVersionFlags([]string{"--full"}), "v9.1.1.0"},
+		{"v1.2.3.4.5", VersionFlags{}, "v1.2.3.5"},
 	}
 	for _, c := range cases {
 		if got := IncrementVersion(c.in, c.flags); got != c.want {
