@@ -19,3 +19,13 @@
 
 Ao alterar diretivas de `.env.template`, aplicar [docs/env-templates.md](docs/env-templates.md).
 Atualizar os guias PT/EN descarregáveis, o engine, o formulário e os testes na mesma entrega.
+
+### `@network:subnet` (v1.9.0)
+
+`CHAVE=!@network:subnet:REDE` é resolvida **no servidor, no deploy** (`services/server/src/modules/stacks/network-subnet.ts`,
+chamada pelos dois scripts de deploy de `stacks.service.ts` logo a seguir a gravar o ficheiro de ambiente), não no browser. No
+browser o valor é a própria diretiva (`kind: 'network'`, `resolve-basic.ts`), só de leitura e sem `@validate` aplicado ao texto. Ao
+alterar a diretiva, manter o parser, o resolver, o formulário, o script, os dois guias, o README e os testes
+(`network.test.ts`, `network-subnet.spec.ts`) alinhados, e propagar a mudança às normas dos projetos que a usam
+(`SoT/engineering/environment-templates.md` em FlowCore, FlowDocs e FlowKey). Em templates: usar sempre a forma com `!` e a rede
+**privada da stack**, nunca `wnet`/`dbnet` nem redes `external`.
