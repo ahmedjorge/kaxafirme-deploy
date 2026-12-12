@@ -53,3 +53,17 @@ func TestRememberedCheckoutIsUsedOutsideIt(t *testing.T) {
 		t.Fatalf("got %q, %v", got, err)
 	}
 }
+
+// A new project has bin/promote but no promote.yml yet: `promote init` must be able to run there.
+func TestProjectWithoutPromoteYmlIsFound(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "bin", "promote"), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Find(func(string) string { return "" }, dir); err != nil || got != dir {
+		t.Fatalf("got %q, %v", got, err)
+	}
+}

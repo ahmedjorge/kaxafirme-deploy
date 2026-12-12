@@ -1,0 +1,48 @@
+# Runs the kxf CLI (cli/) tests and a smoke test on the three supported operating systems.
+# `kxf promote` is a native Go port of bin/promote and must work on Linux, macOS and Windows without Bash.
+name: kxf-cli
+
+on:
+  push:
+    paths: ["cli/**", "bin/**", ".github/workflows/kxf-cli.yml"]
+  pull_request:
+    paths: ["cli/**", "bin/**", ".github/workflows/kxf-cli.yml"]
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Check out the bin submodule (help-text drift tests read it)
+        working-directory: .
+        run: git submodule update --init bin
+        continue-on-error: true
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Build
+        run: go build -o kxf${{ matrix.os == 'windows-latest' && '.exe' || '' }} ./cmd/kxf
+      - name: Smoke test (no Bash involved)
+        shell: pwsh
+        run: |
+          ./kxf version
+          ./kxf promote --help | Select-Object -First 3
+          $dir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "kxfproj") -Force
+          New-Item -ItemType Directory -Path (Join-Path $dir "bin") -Force | Out-Null
+          Set-Content -Path (Join-Path $dir "bin/promote") -Value ""
+          Push-Location $dir
+          & (Join-Path $env:GITHUB_WORKSPACE "cli/kxf$(if ($IsWindows) { '.exe' })") promote stages list
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location

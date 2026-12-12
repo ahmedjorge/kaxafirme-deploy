@@ -1,6 +1,7 @@
 package promote
 
 import (
+	"golang.org/x/term"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -135,8 +136,8 @@ func (c *Ctx) isTerminal() bool {
 	if !ok {
 		return false
 	}
-	st, err := f.Stat()
-	return err == nil && st.Mode()&os.ModeCharDevice != 0
+	// A real tty check (isatty): /dev/null is a character device too but is not interactive.
+	return term.IsTerminal(int(f.Fd()))
 }
 
 func (c *Ctx) prompt(msg string) string {
@@ -305,22 +306,10 @@ func (c *Ctx) installInfraService(svc string) {
 			if containsPrefix(strings.Split(example, "\n"), key+"=") {
 				continue
 			}
-			msg := "    " + key
-			if def != "" {
-				msg += " [" + def + "]"
-			}
-			msg += ": "
-			val := ""
-			if c.isTerminal() {
-				val = c.prompt(msg)
-			} else {
-				c.Info("    %s=%s (default)", key, def)
-				val = def
-			}
-			if val == "" {
-				val = def
-			}
-			resolved = append(resolved, key+"="+val)
+			// bin/promote reads this block through a here-string, so its `[ -t 0 ]` test is always false here
+			// and the variables are never prompted for: the defaults are used (the same as in the Bash).
+			c.Info("    %s=%s (default)", key, def)
+			resolved = append(resolved, key+"="+def)
 		}
 	}
 	for _, file := range []string{".env.example", ".env"} {
