@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+### Chat d470bf67-d66c-4e7e-b14e-7b0d1110fca0 (2026-12-12)
+
+- **publish.template › `domains` opcional**: o domínio público (`server_name`) deixa de ser exigido ao projeto — é escolhido por quem publica, na interface (Domínios › Novo site › Stack, novo campo «Domínios públicos»). Um `domains` declarado é só sugestão e uma `{{VAR}}` sem valor nele já não é erro. O engine (`publish-template.ts`, `publication-config.ts`) valida o template sem domínios e continua a exigi-los ao publicar; a pré-visualização usa `DOMINIO_A_DEFINIR`. Guias PT/EN e `AGENTS.md` atualizados; removida a variável `KXF_PUBLIC_DOMAINS` do próprio KaxaFirme.
+
 ### Chat 74b5f409-acfa-4550-bf09-dcffdd45ff0a (2026-12-12)
 
 - **publish.template** (norma nova, PT/EN em Documentação): cada projeto declara em YAML as suas publicações — várias por template, cada uma com domínios (via `{{VAR}}` do ambiente), TLS, zonas e o destino (alias e porta na wnet). As rotas geram um `location` cada, podem ir para outro serviço e têm um perfil: `http`, `sse` (sem buffer nem gzip — por HTTPS o nginx retinha os eventos até 16 KiB), `websocket`, `static` e `upload`. Pré-visualização sem tocar em servidores: `POST /api/domain-publications/template/preview`. As publicações guardam as rotas em `nginxOptions.routes` (sem migração); sem rotas, o site é o de sempre.
