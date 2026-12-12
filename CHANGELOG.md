@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+### Chat 4f34611a-42bc-4afc-ba39-bef495e55bcd (2026-12-12)
+
+- Nova diretiva `CHAVE=!@network:subnet:REDE` (v1.9.0): vale as sub-redes, em CIDR, da rede Compose `REDE` da própria stack. O servidor resolve-a em cada deploy, depois de gravar o ficheiro de ambiente e antes de o Compose o ler, e cria a rede com as etiquetas do Compose quando ainda não existe (o `up` adota-a e a sub-rede mantém-se). No formulário é só de leitura, não aparece em «Por configurar» e não é validada como valor escrito. Guias PT/EN, README, `docs/env-templates.md` e `AGENTS.md` atualizados; testes `network.test.ts` e `network-subnet.spec.ts`.
+
 ### Chat a2986ebb-3aac-4c0b-b2ee-8f58c91bdfd1 (2026-12-12)
 
 - Detalhe da stack: novo botão **Ambientes** junto às outras ações. O popup lista as stacks irmãs noutros ambientes (reconhecidas automaticamente pelo mesmo prefixo de nome ou pelo mesmo repositório) e só muda de ambiente ao escolher uma. É possível remover uma relação ou adicionar outra com **Relacionar stack**; as relações manuais ficam guardadas no browser.

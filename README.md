@@ -170,4 +170,7 @@ ao atualizar uma stack, o formulário permite manter o valor anterior ou repor u
 aplicados em atualizações passadas («Valores anteriores», até 10 por variável). Variáveis derivadas cuja origem ainda está a ser pedida não
 aparecem em «Por configurar». `# @immutable CHAVE` deixa fechada no formulário uma variável que não
 deve mudar depois de definida; o operador pode abri-la, com aviso. Os guias PT/EN descarregáveis incluem todas estas diretivas e a
-ordem de escolha para pedir o mínimo ao operador.
+ordem de escolha para pedir o mínimo ao operador. `CHAVE=!@network:subnet:REDE` (v1.9.0) vale as
+sub-redes da rede Compose `REDE` da própria stack: o servidor resolve-a em cada deploy, criando a rede com as etiquetas do
+Compose se ainda não existir, e o formulário mostra-a só de leitura. Serve para valores que só existem depois de a rede, como
+`AUTH_TRUSTED_PROXY_CIDRS` do FlowCore; ver `docs/env-templates.md` e os guias.
