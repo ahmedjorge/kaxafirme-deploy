@@ -3,6 +3,8 @@
 ## Unreleased
 ### Chat 2efb07ae-c470-468f-80e8-6315d4fabe65 (2026-12-12)
 
+- Stacks Git e projetos carregados: se o projeto tem `promote.yml`, os seus `stages` passam a ser as opções de `STAGE`, que o operador tem de escolher (o stage atual fica selecionado numa atualização). Evita duas stacks do mesmo projeto no mesmo stage e servidor, que partilham aliases de rede, e o deploy de imagens de outro stage. Guias PT/EN e `docs/env-templates.md` atualizados. Versão `v1.7.0`.
+- Atualizar stack: o `.env.template` e os ficheiros lidos por `!@file:` (por exemplo `VERSION`) vinham de um clone temporário reutilizado sem ir buscar os commits novos da branch, por isso o formulário mostrava valores e descrições antigos e parecia ignorar o `!`. O clone reutilizado é agora levado à ponta da branch em cada leitura (`GitPreviewWorkspace`), e «Próximo» volta a fazer Git pull sempre que a caixa Git está marcada, em vez de só na primeira vez. Versão `v1.6.1`.
 - Stacks: o servidor guarda o histórico dos valores de cada variável antes de cada atualização (`Stack.envHistoryJson`, até 10 por variável; migração `20261212050000_stack_env_history`). Em `!@interpolate`, o formulário lista esses valores em «Valores anteriores» (mascarados quando são segredo) para repor qualquer um. Teste de `!@interpolate` alinhado com o contrato editável. Guias PT/EN, i18n, README e `docs/env-templates.md` atualizados. Versão `v1.6.0`.
 
 
