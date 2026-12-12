@@ -114,12 +114,12 @@ func TestStagesKeepTheRestOfPromoteYml(t *testing.T) {
 	}
 }
 
-// The build policy forces BUILD_WITH_TEST=true over the caller's environment and the .env files.
+// The build policy forces BUILD_WITH_TEST=false over the caller's environment and the .env files.
 func TestBuildPolicyOverridesCallerAndEnvFiles(t *testing.T) {
 	dir := t.TempDir()
 	for name, body := range map[string]string{
 		"promote.yml": "project: fixture\ncurrent_stage: main\n",
-		".env.main":   "BUILD_WITH_TEST=false\nPROFILE=default\n",
+		".env.main":   "BUILD_WITH_TEST=true\nPROFILE=default\n",
 		"VERSION":     "v1.0.0\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
@@ -128,19 +128,19 @@ func TestBuildPolicyOverridesCallerAndEnvFiles(t *testing.T) {
 	}
 	getenv := func(k string) string {
 		if k == "BUILD_WITH_TEST" {
-			return "false"
+			return "true"
 		}
 		return ""
 	}
 	var out bytes.Buffer
 	c := NewCtx(dir, filepath.Join(dir, "bin"), getenv, nil, &out, &out)
 	c.LoadEnv("")
-	c.Setenv("BUILD_WITH_TEST", "true")
-	if got := c.Getenv("BUILD_WITH_TEST"); got != "true" {
+	c.Setenv("BUILD_WITH_TEST", "false")
+	if got := c.Getenv("BUILD_WITH_TEST"); got != "false" {
 		t.Fatalf("BUILD_WITH_TEST = %q", got)
 	}
 	for _, kv := range c.Environ() {
-		if strings.HasPrefix(kv, "BUILD_WITH_TEST=") && kv != "BUILD_WITH_TEST=true" {
+		if strings.HasPrefix(kv, "BUILD_WITH_TEST=") && kv != "BUILD_WITH_TEST=false" {
 			t.Fatalf("child environment leaks %q", kv)
 		}
 	}
