@@ -67,3 +67,30 @@ func TestProjectWithoutPromoteYmlIsFound(t *testing.T) {
 		t.Fatalf("got %q, %v", got, err)
 	}
 }
+
+// A project without the bin/ submodule is identified by its promote.yml and must win over the remembered checkout.
+func TestProjectWithoutBinIsFoundAndBeatsRememberedCheckout(t *testing.T) {
+	remembered := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(remembered, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(remembered, "bin", "promote"), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	config := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", config)
+	if err := Remember(remembered); err != nil {
+		t.Fatal(err)
+	}
+	project := t.TempDir()
+	if err := os.WriteFile(filepath.Join(project, "promote.yml"), []byte("stages: {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sub := filepath.Join(project, "services", "app")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Find(func(string) string { return "" }, sub); err != nil || got != project {
+		t.Fatalf("got %q, %v; want %q", got, err, project)
+	}
+}

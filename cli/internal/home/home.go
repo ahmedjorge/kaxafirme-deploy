@@ -8,14 +8,19 @@ import (
 	"strings"
 )
 
-// Marker that identifies a KXF project: the promote tooling checked out at bin/. promote.yml is not required,
-// because `promote init` is what creates it in a new project.
-var marker = filepath.Join("bin", "promote")
+// Markers that identify a promote project: its promote.yml, or the legacy promote tooling checked out at bin/
+// (`promote init` creates promote.yml in a new project, so a bin/promote alone is still accepted). A project that
+// dropped the bin/ submodule is recognised by its promote.yml, so it never falls back to another checkout.
+var markers = []string{"promote.yml", filepath.Join("bin", "promote")}
 
-// IsHome reports whether dir is a KXF project (a directory that holds bin/promote).
+// IsHome reports whether dir is a promote project (a directory that holds promote.yml or bin/promote).
 func IsHome(dir string) bool {
-	_, err := os.Stat(filepath.Join(dir, marker))
-	return err == nil
+	for _, m := range markers {
+		if _, err := os.Stat(filepath.Join(dir, m)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // ConfigFile is where `kxf home set` (and the installer) remember the checkout.
@@ -33,7 +38,7 @@ func ConfigFile() string {
 func Find(getenv func(string) string, cwd string) (string, error) {
 	if dir := strings.TrimSpace(getenv("KXF_HOME")); dir != "" {
 		if !IsHome(dir) {
-			return "", errors.New("KXF_HOME=" + dir + " is not a KaxaFirme checkout (bin/promote expected)")
+			return "", errors.New("KXF_HOME=" + dir + " is not a promote project (promote.yml or bin/promote expected)")
 		}
 		return dir, nil
 	}
@@ -60,7 +65,7 @@ func Remember(dir string) error {
 		return err
 	}
 	if !IsHome(abs) {
-		return errors.New(abs + " is not a KaxaFirme checkout (bin/promote expected)")
+		return errors.New(abs + " is not a promote project (promote.yml or bin/promote expected)")
 	}
 	file := ConfigFile()
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
