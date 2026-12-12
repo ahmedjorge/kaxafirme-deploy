@@ -164,7 +164,7 @@ O próprio `.env.template` usa descrições bilingues, grupos, campos opcionais,
 condições para email, monitorização e agente de backup. `@reference` acompanha a origem e
 herda a ocultação de segredo; `@keypair` gera pares RSA correspondentes quando necessários
 nos projetos geridos. `@interpolate:texto {{CHAVE}}` compõe um valor padrão a partir de outras
-variáveis (URLs de ligação, listas de origens): acompanha as origens até o operador escrever
+variáveis (URLs de ligação, listas de origens; `{{CHAVE|urlencode}}` codifica, `{{CHAVE|host}}` extrai o domínio de uma URL): acompanha as origens até o operador escrever
 outro valor, que pode depois repor. `!@interpolate` recalcula em cada resolução e continua editável;
 ao atualizar uma stack, o formulário permite manter o valor anterior ou repor um dos valores
 aplicados em atualizações passadas («Valores anteriores», até 10 por variável). Variáveis derivadas cuja origem ainda está a ser pedida não
