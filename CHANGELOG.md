@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat a2986ebb-3aac-4c0b-b2ee-8f58c91bdfd1 (2026-12-12)
+
+_(reserved — no entries yet)_
+
+
 ### Chat b9e842e9-38e3-4d17-9c62-291732ca6cf4 (2026-12-12)
 
 - Novo binário **`kxf`** (alias **`kaxf`**), a linha de comandos principal do KaxaFirme para o computador onde corre uma instância local (código em `cli/`, Go): `kxf promote` (corre o `bin/promote` do checkout, encontrado pela pasta atual, por `KXF_HOME` ou por `kxf home set <dir>`), `kxf sign` (o antigo `kxf-sign`, agora em `cli/internal/sign`; `kxf-sign` continua a compilar-se à parte para os scripts), `kxf desk start|stop|restart|status|logs`, `kxf completion bash` e `kxf version`. `tools/kxf-sign` foi movido para `cli/`.
