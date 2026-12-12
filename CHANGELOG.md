@@ -4,6 +4,7 @@
 ### Chat 74b5f409-acfa-4550-bf09-dcffdd45ff0a (2026-12-12)
 
 - **publish.template** (norma nova, PT/EN em Documentação): cada projeto declara em YAML as suas publicações — várias por template, cada uma com domínios (via `{{VAR}}` do ambiente), TLS, zonas e o destino (alias e porta na wnet). As rotas geram um `location` cada, podem ir para outro serviço e têm um perfil: `http`, `sse` (sem buffer nem gzip — por HTTPS o nginx retinha os eventos até 16 KiB), `websocket`, `static` e `upload`. Pré-visualização sem tocar em servidores: `POST /api/domain-publications/template/preview`. As publicações guardam as rotas em `nginxOptions.routes` (sem migração); sem rotas, o site é o de sempre.
+- `publish.template` do próprio KaxaFirme (frontend como entrada: `/api/` em upload até 10 GiB, `/connection/` WebSocket, `/emulation` SSE) e nova variável `KXF_PUBLIC_DOMAINS`; o nginx do frontend passa `X-Accel-Buffering`. Regra em `AGENTS.md`; templates também em FlowCore, FlowDocs, FlowKey e DRCAE.
 
 ### Chat 452f4962-bc46-4442-83ba-76dedfd4ccb5 (2026-12-12)
 
