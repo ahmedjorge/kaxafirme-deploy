@@ -149,6 +149,12 @@ Em **Definições → Assinatura**, o KaxaFirme guarda os certificados de assina
 servidor e assina os executáveis Windows das compilações através do cliente `tools/kxf-sign`. Ver
 [assinatura de binários](docs/binary-signing.md).
 
+Em **Cofre**, o KaxaFirme guarda senhas de sistemas cifradas de ponta a ponta: as de cada servidor
+ficam no próprio servidor (o agente só vê blocos opacos) e são partilhadas com os KaxaFirmes a quem
+um membro deu acesso; as privadas ficam só na instância de cada pessoa, sob uma senha-mestra. As
+senhas exportam-se e importam-se num ficheiro protegido por uma senha forte, e um KaxaFirme pode ser
+banido de um servidor. Ver [cofre de senhas](docs/vault.md), incluindo os limites do modelo.
+
 O mesmo documento pode ser lido dentro da aplicação em **Documentação** (`/documentation`), aberta
 pelo botão **Documentação** da página inicial: a página mostra o guia formatado, com índice de secções, permite alternar entre
 português e inglês e descarrega o `.md` do idioma em leitura. Os documentos publicados estão

@@ -10,7 +10,12 @@
 
 ### Chat 118e0501-b90c-48b6-9179-da633e2b3437 (2026-12-12)
 
-_(reserved — no entries yet)_
+- Novo **Cofre** de senhas (`/vault` e separador **Cofre** de cada servidor). O cofre de um servidor fica guardado no próprio servidor pelo agente v2, cifrado de ponta a ponta: o agente e o servidor só veem blocos opacos (AES-256-GCM por entrada; a chave do cofre é embrulhada para a chave X25519 de cada KaxaFirme). Um KaxaFirme aprovado pede acesso e um membro dá-o depois de comparar impressões digitais; quem cria o cofre recebe uma chave de recuperação, mostrada uma única vez. Entradas com nome, utilizador, endereço, senha, notas e etiquetas, versões anteriores, registo de quem abriu cada senha, gerador de senhas, ocultação e limpeza da área de transferência ao fim de 30 segundos. Permissões novas: `vault.view`, `vault.reveal`, `vault.manage`, `vault.export`. Ver `docs/vault.md`.
+- **Senhas privadas**: cada pessoa tem um cofre privado que fica só na sua instância do KaxaFirme, cifrado com uma senha-mestra (scrypt) diferente da palavra-passe da conta; nem um administrador o lê. Migração `20261212060000_private_vault`.
+- **Exportar e importar senhas** de um ou vários servidores de uma vez (e do cofre privado) num ficheiro `.kxfvault` cifrado com uma senha forte definida na exportação (16+ caracteres, quatro classes), exigida na importação. Na importação escolhe-se o destino de cada origem e o que fazer às entradas que já existem.
+- **Banir um KaxaFirme de um servidor** (Acesso → KaxaFirmes neste servidor, ou `agent clients ban|unban` no servidor): o banido deixa de poder usar o agente, não volta com código por email, os pedidos abertos são cortados, perde o acesso ao cofre (a chave é renovada e as senhas que abriu ficam marcadas por trocar), o token do agente é substituído e os emails de aviso são notificados. O banimento não retira chaves SSH: o diálogo avisa para as retirar também.
+- Segurança do cofre: operações sensíveis exigem confirmar a palavra-passe da conta (5 minutos); tentativas erradas são limitadas; tokens de API não entram no cofre; respostas com `Cache-Control: no-store`; o registo de auditoria não guarda o corpo dos pedidos do cofre. O servidor não decide quem é membro: cada membro tem uma prova feita com a chave do cofre (um membro forjado aparece como «Não verificado» e fica de fora na renovação seguinte) e cada KaxaFirme recusa um cofre que não descenda do que conhecia (`vault_replaced`).
+- Agente 2.14.1: API `/v2/vault`, estado `banned` e rotação do token.
 
 
 ### Chat 4cd9dae6-7a8e-427f-9fa0-b9dd120415bf (2026-12-12)
