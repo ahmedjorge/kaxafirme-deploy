@@ -46,39 +46,77 @@ func TestResolveVersions(t *testing.T) {
 	}
 }
 
+func stagesCtx(t *testing.T, dir string, out *bytes.Buffer) *Ctx {
+	t.Helper()
+	c := NewCtx(dir, filepath.Join(dir, "bin"), func(string) string { return "" }, nil, out, out)
+	c.Setenv("STAGE", "main")
+	return c
+}
+
 func TestStagesKeepTheRestOfPromoteYml(t *testing.T) {
 	dir := t.TempDir()
-	t.Chdir(dir)
-	src := "# header\nstages:\n  - main\n  - test\n  - prod\n\ncurrent_stage: main\nproject: demo\n"
+	src := "# header\nstages:\n  - main\n  - test\n  - prod\n\ncurrent_stage: main\nproject: demo\ncompose_files:\n  - docker-compose.yml\n"
 	if err := os.WriteFile(filepath.Join(dir, "promote.yml"), []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	env := func(string) string { return "" }
 	var out bytes.Buffer
-	if code := runStages([]string{"create", "dev", "--after", "main"}, env, &out, &out); code != 0 {
+	c := stagesCtx(t, dir, &out)
+	if code := Guard(func() int { return c.CmdStages([]string{"create", "dev", "--after", "main"}) }); code != 0 {
 		t.Fatalf("create: %d %s", code, out.String())
 	}
-	c, _ := loadConfig(dir)
-	if got := c.Stages(); !reflect.DeepEqual(got, []string{"main", "dev", "test", "prod"}) {
+	cfg, _ := loadConfig(dir)
+	if got := cfg.Stages(); !reflect.DeepEqual(got, []string{"main", "dev", "test", "prod"}) {
 		t.Fatalf("stages %v", got)
 	}
 	data, _ := os.ReadFile(filepath.Join(dir, "promote.yml"))
-	if !strings.Contains(string(data), "project: demo") || !strings.Contains(string(data), "# header") {
+	if !strings.Contains(string(data), "project: demo") || !strings.Contains(string(data), "# header") || !strings.Contains(string(data), "docker-compose.yml") {
 		t.Fatalf("other content lost:\n%s", data)
 	}
 	out.Reset()
-	if code := runStages([]string{"remove", "main"}, env, &out, &out); code != 1 || !strings.Contains(out.String(), "Cannot remove 'main'") {
+	if code := Guard(func() int { return c.CmdStages([]string{"remove", "main"}) }); code != 1 || !strings.Contains(out.String(), "Cannot remove 'main'") {
 		t.Fatalf("remove main: %d %s", code, out.String())
 	}
-	if code := runStages([]string{"create", "dev"}, env, &out, &out); code != 1 {
+	if code := Guard(func() int { return c.CmdStages([]string{"create", "dev"}) }); code != 1 {
 		t.Fatalf("duplicate must fail: %d", code)
 	}
 	out.Reset()
-	runStages([]string{"list"}, env, &out, &out)
-	if !strings.Contains(out.String(), "[0] main ← current") {
+	c.CmdStages([]string{"list"})
+	if !strings.Contains(out.String(), "[0] main ← current") || strings.Contains(out.String(), "docker-compose") {
 		t.Fatalf("list:\n%s", out.String())
 	}
-	if PreviousStage(c.Stages(), "dev") != "main" || NextStage(c.Stages(), "prod") != "" {
+	if PreviousStage(cfg.Stages(), "dev") != "main" || NextStage(cfg.Stages(), "prod") != "" {
 		t.Fatal("previous/next stage")
+	}
+}
+
+// The build policy forces BUILD_WITH_TEST=true over the caller's environment and the .env files.
+func TestBuildPolicyOverridesCallerAndEnvFiles(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"promote.yml": "project: fixture\ncurrent_stage: main\n",
+		".env.main":   "BUILD_WITH_TEST=false\nPROFILE=default\n",
+		"VERSION":     "v1.0.0\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	getenv := func(k string) string {
+		if k == "BUILD_WITH_TEST" {
+			return "false"
+		}
+		return ""
+	}
+	var out bytes.Buffer
+	c := NewCtx(dir, filepath.Join(dir, "bin"), getenv, nil, &out, &out)
+	c.LoadEnv("")
+	c.Setenv("BUILD_WITH_TEST", "true")
+	if got := c.Getenv("BUILD_WITH_TEST"); got != "true" {
+		t.Fatalf("BUILD_WITH_TEST = %q", got)
+	}
+	for _, kv := range c.Environ() {
+		if strings.HasPrefix(kv, "BUILD_WITH_TEST=") && kv != "BUILD_WITH_TEST=true" {
+			t.Fatalf("child environment leaks %q", kv)
+		}
 	}
 }

@@ -1,137 +1,311 @@
-// Package promote is the Go port of bin/promote. Commands already ported run natively, on every operating
-// system, without Bash; the others still run the checkout's bin/promote (Linux and macOS only) until they
-// are ported. See docs/kxf-cli.md for the porting status.
+// Package promote is the Go port of bin/promote: every command runs natively, on Linux, macOS and Windows,
+// without Bash. It works on the consumer project (the directory that holds bin/ and promote.yml) and still
+// uses the helper assets in the project's bin directory (infrastructure templates, the dockerize and
+// context-export tools).
 package promote
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
+	"slices"
+	"sort"
+	"strings"
 
 	"kaxafirme/kxf/internal/home"
 )
 
-// native lists the commands implemented in Go.
-var native = map[string]func(args []string, getenv func(string) string, stdout, stderr io.Writer) int{
-	"stages": runStages,
-}
+// Commands lists every promote command, in the order of the main help.
+var Commands = []string{"init", "plan", "stage", "promote", "publish", "main", "republish", "build", "pull", "downgrade",
+	"status", "stages", "normalize", "auth", "install", "env", "declare", "run", "stop", "dev", "watch", "check", "context"}
 
-// Native reports whether a promote command is implemented in Go.
-func Native(command string) bool { _, ok := native[command]; return ok }
-
-// NativeCommands lists the ported commands (for docs and tests).
-func NativeCommands() []string {
-	var out []string
-	for name := range native {
-		out = append(out, name)
-	}
-	return out
-}
-
-// Run executes a promote command and returns its exit code.
-func Run(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
-	if len(args) > 0 {
-		if fn, ok := native[args[0]]; ok && !wantsHelp(args[1:]) {
-			return fn(args[1:], getenv, stdout, stderr)
-		}
-	}
-	return runBash(args, getenv, stdout, stderr)
-}
-
-func wantsHelp(args []string) bool {
-	for _, a := range args {
-		if a == "-h" || a == "--help" {
-			return true
-		}
-	}
-	return false
-}
-
-// runBash delegates a not-yet-ported command to the checkout's bin/promote.
-func runBash(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
-	if runtime.GOOS == "windows" {
-		cmd := "(none)"
-		if len(args) > 0 {
-			cmd = args[0]
-		}
-		fmt.Fprintf(stderr, "kxf promote: %q is not ported to Go yet and needs Bash, which this system does not provide.\n", cmd)
-		return 1
-	}
+// Run executes `promote <args>` for the project that contains the working directory.
+func Run(args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
 	cwd, _ := os.Getwd()
 	dir, err := home.Find(getenv, cwd)
 	if err != nil {
 		fmt.Fprintln(stderr, "kxf promote:", err)
 		return 1
 	}
-	cmd := exec.Command(filepath.Join(dir, "bin", "promote"), args...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, stdout, stderr
-	cmd.Env = append(os.Environ(), "KXF_HOME="+dir)
-	if err := cmd.Run(); err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			return exit.ExitCode()
-		}
-		fmt.Fprintln(stderr, "kxf promote:", err)
-		return 1
-	}
-	return 0
+	c := NewCtx(dir, filepath.Join(dir, "bin"), getenv, stdin, stdout, stderr)
+	return Guard(func() int { return c.dispatch(args) })
 }
 
-// runStages implements `promote stages list|create|remove`.
-func runStages(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
-	l := logger{out: stdout}
-	fail := func(err error) int { fmt.Fprintf(stdout, "❌ %s\n", err); return 1 }
+func (c *Ctx) dispatch(args []string) int {
+	first := ""
+	if len(args) > 0 {
+		first = args[0]
+	}
+	c.LoadEnv(first)
+	c.LoadComposeFiles()
+	// Build policy: every build validates tests, overriding caller, environment and .env files.
+	c.Setenv("BUILD_WITH_TEST", "true")
+
+	if c.lookup("PROMOTE_DOCKERHUB_FANOUT") != "1" {
+		if code, handled := c.runDockerHubFanout(args); handled {
+			return code
+		}
+	}
+
+	help := false
+	for _, a := range args {
+		if a == "--help" || a == "-h" {
+			help = true
+		}
+	}
+	if !help {
+		switch first {
+		case "context", "-h", "--help", "help", "", "normalize", "env", "declare", "stages", "auth":
+		case "run", "stop", "dev", "watch", "check":
+			c.CheckPrerequisites()
+		default:
+			c.CheckPrerequisites()
+		}
+	}
+	rest := []string{}
+	if len(args) > 0 {
+		rest = args[1:]
+	}
+	switch first {
+	case "init":
+		return c.CmdInit(rest)
+	case "plan":
+		return c.CmdPlan(rest)
+	case "stage", "promote":
+		return c.CmdStage(rest)
+	case "publish", "main":
+		return c.CmdPublish(rest)
+	case "republish":
+		return c.CmdRepublish(rest)
+	case "build":
+		return c.CmdBuild(rest)
+	case "pull":
+		return c.CmdPull(rest)
+	case "downgrade":
+		return c.CmdDowngrade(rest)
+	case "status":
+		return c.CmdStatus(rest)
+	case "stages":
+		return c.CmdStages(rest)
+	case "normalize":
+		return c.CmdNormalize(rest)
+	case "auth":
+		return c.CmdAuth(rest)
+	case "install":
+		return c.CmdInstall(rest)
+	case "env":
+		return c.CmdEnv(rest)
+	case "declare":
+		return c.CmdDeclare(rest)
+	case "run":
+		return c.CmdRun(rest)
+	case "stop":
+		return c.CmdStop(rest)
+	case "dev":
+		return c.CmdDev(rest)
+	case "watch":
+		return c.CmdWatch(rest)
+	case "check":
+		return c.CmdCheck(rest)
+	case "context":
+		return c.CmdContext(rest)
+	case "-h", "--help", "help", "":
+		c.ShowHelp("usage")
+		return 0
+	}
+	c.Error("Unknown command: %s", first)
+	c.ShowHelp("usage")
+	return 1
+}
+
+// CmdStages implements `promote stages list|create|remove`.
+func (c *Ctx) CmdStages(args []string) int {
 	sub := ""
 	if len(args) > 0 {
 		sub, args = args[0], args[1:]
 	}
-	if sub != "list" && sub != "ls" && sub != "create" && sub != "add" && sub != "remove" && sub != "delete" && sub != "rm" {
-		l.error("Unknown stages command: " + sub)
-		fmt.Fprintln(stdout, "Usage: promote stages list | create <name> [--before <stage>|--after <stage>] | remove <name>")
-		return 1
-	}
-	cwd, _ := os.Getwd()
-	c, err := loadConfig(cwd)
-	if err != nil {
-		return fail(err)
-	}
 	switch sub {
 	case "list", "ls":
-		ListStages(l, c, getenv)
-	case "create", "add":
-		name := ""
-		if len(args) > 0 {
-			name, args = args[0], args[1:]
+		stages := c.Stages()
+		c.Header("Stage Hierarchy")
+		current := c.lookup("STAGE")
+		for i, s := range stages {
+			marker := ""
+			if s == current {
+				marker = " ← current"
+			}
+			c.Printf("  [%d] %s%s\n", i, s, marker)
 		}
+		return 0
+	case "create", "add":
+		name := argAt(args, 0)
 		var before, after string
-		for len(args) > 0 {
-			switch {
-			case (args[0] == "--before" || args[0] == "--after") && len(args) >= 2:
-				if args[0] == "--before" {
-					before = args[1]
-				} else {
-					after = args[1]
-				}
-				args = args[2:]
+		if len(args) > 0 {
+			args = args[1:]
+		}
+		for i := 0; i < len(args); {
+			switch args[i] {
+			case "--before":
+				before, i = argAt(args, i+1), i+2
+			case "--after":
+				after, i = argAt(args, i+1), i+2
 			default:
-				return fail(fmt.Errorf("Unknown option: %s", args[0]))
+				c.Error("Unknown option: %s", args[i])
+				c.Exit(1)
 			}
 		}
-		if err := CreateStage(l, c, name, before, after); err != nil {
-			return fail(err)
+		c.Stages() // ensure_stages_file
+		cfg, err := loadConfig(c.Dir)
+		if err == nil {
+			err = CreateStage(logger{out: c.Out}, cfg, name, before, after)
 		}
-	default:
-		name := ""
-		if len(args) > 0 {
-			name = args[0]
+		if err != nil {
+			c.Error("%s", err)
+			c.Exit(1)
 		}
-		if err := RemoveStage(l, c, name); err != nil {
-			return fail(err)
+		return 0
+	case "remove", "delete", "rm":
+		c.Stages()
+		cfg, err := loadConfig(c.Dir)
+		if err == nil {
+			err = RemoveStage(logger{out: c.Out}, cfg, argAt(args, 0))
+		}
+		if err != nil {
+			c.Error("%s", err)
+			c.Exit(1)
+		}
+		return 0
+	}
+	c.Error("Unknown stages command: %s", sub)
+	c.ShowHelp("usage")
+	return 1
+}
+
+// CmdContext implements `promote context export|serve`, which run the project's Python helpers.
+func (c *Ctx) CmdContext(args []string) int {
+	sub := argAt(args, 0)
+	switch sub {
+	case "export", "serve":
+		script := "context_export_cli.py"
+		if sub == "serve" {
+			script = "context_export_server.py"
+		}
+		python := "python3"
+		if !c.HasCommand(python) {
+			python = "python"
+		}
+		return c.Run(python, append([]string{filepath.Join(c.Home, script), "--project-root", c.Dir}, args[1:]...)...)
+	case "-h", "--help", "help", "":
+		c.Printf("%s", contextHelp)
+		return 0
+	}
+	c.Error("Unknown context command: %s", sub)
+	c.CmdContext([]string{"--help"})
+	return 1
+}
+
+// runDockerHubFanout runs the command once per Docker Hub account when --dockerhub is repeated or is '*'.
+// handled is false when there is no multi-account request.
+func (c *Ctx) runDockerHubFanout(args []string) (int, bool) {
+	command := argAt(args, 0)
+	if !slices.Contains([]string{"plan", "stage", "promote", "publish", "main", "republish", "build", "downgrade"}, command) {
+		return 0, false
+	}
+	var forwarded, requested []string
+	rest := args[1:]
+	for i := 0; i < len(rest); {
+		if rest[i] != "--dockerhub" {
+			forwarded, i = append(forwarded, rest[i]), i+1
+			continue
+		}
+		next := argAt(rest, i+1)
+		if i+1 >= len(rest) || next == "" || strings.HasPrefix(next, "--") {
+			c.Error("--dockerhub requires a Docker Hub account/namespace")
+			c.Exit(1)
+		}
+		if next != "*" && !dockerHubAccount.MatchString(next) {
+			// An unquoted * is expanded by the shell before kxf starts: recognise that exact expansion.
+			expanded := c.shellGlobStar()
+			if len(expanded) > 0 && len(rest)-(i+1) >= len(expanded) && sameNames(rest[i+1:i+1+len(expanded)], expanded) {
+				c.Warn("Interpretando a expansão de ficheiros após --dockerhub como o curinga '*'.")
+				requested = append(requested, "*")
+				i += 1 + len(expanded)
+				continue
+			}
+			c.Error("Conta Docker Hub inválida: '%s'", next)
+			c.Info("Para usar todos os perfis locais, passe: --dockerhub '*'")
+			c.Info("As aspas impedem o shell de expandir * em nomes de ficheiros.")
+			c.Exit(1)
+		}
+		requested, i = append(requested, next), i+2
+	}
+	fan := len(requested) > 1 || slices.Contains(requested, "*")
+	if !fan {
+		return 0, false
+	}
+	var accounts []string
+	for _, a := range requested {
+		if a == "*" {
+			accounts = append(accounts, c.ProjectDockerHubProfiles()...)
+		} else {
+			accounts = append(accounts, a)
 		}
 	}
-	return 0
+	var unique []string
+	for _, a := range accounts {
+		if !slices.Contains(unique, a) {
+			unique = append(unique, a)
+		}
+	}
+	if len(unique) == 0 {
+		c.Error("--dockerhub '*' found no copied profiles in %s/.promote", c.Dir)
+		c.Info("Copy one first with: bin/promote auth copy <username>")
+		return 1, true
+	}
+	c.Info("Running '%s' for %d Docker Hub account(s): %s", command, len(unique), strings.Join(unique, " "))
+	self := c.lookup("PROMOTE_FANOUT_EXECUTABLE")
+	var selfArgs []string
+	if self == "" {
+		self, _ = os.Executable()
+		selfArgs = []string{"promote"}
+	}
+	status, skip := 0, false
+	for _, account := range unique {
+		c.Header("Docker Hub account: " + account)
+		env := []string{"PROMOTE_DOCKERHUB_FANOUT=1"}
+		if skip {
+			env = append(env, "PROMOTE_FANOUT_SKIP_VERSION_INCREMENT=1")
+		}
+		argv := append(append(append([]string{}, selfArgs...), command), forwarded...)
+		argv = append(argv, "--dockerhub", account)
+		if c.RunEnv(env, self, argv...) != 0 {
+			status = 1
+		}
+		// `build --next` and `publish next` mutate VERSION once; the other accounts reuse the resolved version.
+		skip = true
+	}
+	return status, true
+}
+
+// shellGlobStar lists what an unquoted * would expand to in the project directory.
+func (c *Ctx) shellGlobStar() []string {
+	entries, _ := os.ReadDir(c.Dir)
+	var names []string
+	for _, e := range entries {
+		if !strings.HasPrefix(e.Name(), ".") {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+// sameNames compares two name lists ignoring order: the shell that expanded the * and this process may
+// collate names differently (locale), so only the set of names is meaningful.
+func sameNames(a, b []string) bool {
+	x, y := slices.Clone(a), slices.Clone(b)
+	sort.Strings(x)
+	sort.Strings(y)
+	return slices.Equal(x, y)
 }

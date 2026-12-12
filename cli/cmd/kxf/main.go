@@ -20,7 +20,7 @@ var version = "dev"
 
 const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
 
-  kxf promote <args...>      build, run and promote stacks (the repository's bin/promote)
+  kxf promote <args...>      build, run and promote stacks (native Go port of bin/promote)
   kxf sign <args...>         sign Windows executables with the KaxaFirme certificate (formerly kxf-sign)
   kxf desk <action>          start|stop|restart|status|logs of the installed native desk service
   kxf home [set <dir>]       show or remember the KaxaFirme checkout used by promote
@@ -28,9 +28,9 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
   kxf version                print the version
 `
 
-func main() { os.Exit(run(os.Args[1:], os.Getenv, os.Stdout, os.Stderr)) }
+func main() { os.Exit(run(os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr)) }
 
-func run(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+func run(args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprintf(stderr, usage, version)
 		return 2
@@ -38,7 +38,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 	rest := args[1:]
 	switch args[0] {
 	case "promote":
-		return promote.Run(rest, getenv, stdout, stderr)
+		return promote.Run(rest, getenv, stdin, stdout, stderr)
 	case "sign":
 		return sign.Main(rest, getenv, stdout, stderr)
 	case "desk":
