@@ -3,7 +3,7 @@
 ## Unreleased
 ### Chat a2986ebb-3aac-4c0b-b2ee-8f58c91bdfd1 (2026-12-12)
 
-_(reserved — no entries yet)_
+- Detalhe da stack: novo botão **Ambientes** junto às outras ações. O popup lista as stacks irmãs noutros ambientes (reconhecidas automaticamente pelo mesmo prefixo de nome ou pelo mesmo repositório) e só muda de ambiente ao escolher uma. É possível remover uma relação ou adicionar outra com **Relacionar stack**; as relações manuais ficam guardadas no browser.
 
 
 ### Chat b9e842e9-38e3-4d17-9c62-291732ca6cf4 (2026-12-12)
