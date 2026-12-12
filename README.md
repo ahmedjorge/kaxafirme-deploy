@@ -160,7 +160,8 @@ herda a ocultação de segredo; `@keypair` gera pares RSA correspondentes quando
 nos projetos geridos. `@interpolate:texto {{CHAVE}}` compõe um valor padrão a partir de outras
 variáveis (URLs de ligação, listas de origens): acompanha as origens até o operador escrever
 outro valor, que pode depois repor. `!@interpolate` recalcula em cada resolução e continua editável;
-ao atualizar uma stack, o formulário permite manter o valor anterior. Variáveis derivadas cuja origem ainda está a ser pedida não
+ao atualizar uma stack, o formulário permite manter o valor anterior ou repor um dos valores
+aplicados em atualizações passadas («Valores anteriores», até 10 por variável). Variáveis derivadas cuja origem ainda está a ser pedida não
 aparecem em «Por configurar». `# @immutable CHAVE` deixa fechada no formulário uma variável que não
 deve mudar depois de definida; o operador pode abri-la, com aviso. Os guias PT/EN descarregáveis incluem todas estas diretivas e a
 ordem de escolha para pedir o mínimo ao operador.
