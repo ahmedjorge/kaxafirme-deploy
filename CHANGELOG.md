@@ -16,16 +16,15 @@
 - **Banir um KaxaFirme de um servidor** (Acesso → KaxaFirmes neste servidor, ou `agent clients ban|unban` no servidor): o banido deixa de poder usar o agente, não volta com código por email, os pedidos abertos são cortados, perde o acesso ao cofre (a chave é renovada e as senhas que abriu ficam marcadas por trocar), o token do agente é substituído e os emails de aviso são notificados. O banimento não retira chaves SSH: o diálogo avisa para as retirar também.
 - Segurança do cofre: operações sensíveis exigem confirmar a palavra-passe da conta (5 minutos); tentativas erradas são limitadas; tokens de API não entram no cofre; respostas com `Cache-Control: no-store`; o registo de auditoria não guarda o corpo dos pedidos do cofre. O servidor não decide quem é membro: cada membro tem uma prova feita com a chave do cofre (um membro forjado aparece como «Não verificado» e fica de fora na renovação seguinte) e cada KaxaFirme recusa um cofre que não descenda do que conhecia (`vault_replaced`).
 - Agente 2.14.1: API `/v2/vault`, estado `banned` e rotação do token.
+- Stacks — **stage e versão**: a listagem mostra o `STAGE` e a `VERSION` de cada stack (colunas próprias, filtro por stage, incluídos na pesquisa) e a página da stack mostra-os junto ao nome. Nas stacks sem Git (Compose), `STAGE` e `VERSION` são obrigatórios e indicados pelo utilizador na criação, na edição e na duplicação (campos próprios no passo das variáveis, que prevalecem sobre os valores das variáveis); o servidor recusa guardá-las sem eles. As stacks registadas a partir do que já corre num servidor não são bloqueadas.
+- Stacks sem `STAGE` ou `VERSION`: **Definir** (na listagem) e **Definir stage e versão** (na página da stack) abrem uma janela que grava só essas variáveis (`PUT /stacks/:id/identity`), sem redeploy nem paragem dos serviços; os valores entram no próximo deploy. O histórico de valores das variáveis e o documento `.env` da stack são atualizados.
+- Confirmações de ações destrutivas: a janela muda de cor conforme a gravidade — amarelo (atenção), laranja (interrompe serviços ou remove o que pode ser recriado) e vermelho (os dados perdem-se de vez). Aplica-se à confirmação genérica (gravidade indicada pela ação ou deduzida: contagem decrescente ou rótulo que apaga dados → vermelho; nome a escrever → laranja; resto → amarelo) e ao **Down** de stacks (laranja para «Só os serviços», vermelho para «Serviços e dados»).
+- Caixas de confirmação por texto: um ícone de **colar** aparece ao passar o rato no canto inferior esquerdo da caixa (ou ao receber o foco pelo teclado) e cola o conteúdo da área de transferência. Se o navegador recusar o acesso, o ícone fica destacado e sugere Ctrl+V. Disponível na confirmação genérica, no Down de stacks e na conversão de stacks.
 
 
 ### Chat 4cd9dae6-7a8e-427f-9fa0-b9dd120415bf (2026-12-12)
 
 - `.env.template`: `!@interpolate` continua a recalcular valores derivados em cada resolução, mas agora deixa o valor editável. Em atualizações de stacks, o formulário permite editar o resultado, repor o calculado ou manter o valor anterior da stack. Guias PT/EN, catálogo i18n e README atualizados. Versão `v1.5.0`.
-
-
-### Chat e76d6ea6-dc53-4df1-924c-ab8711424331 (2026-12-11)
-
-_(reserved — no entries yet)_
 
 
 ### Chat d22e5340-d146-48d5-8841-09838b61f1c8 (2026-12-11)
