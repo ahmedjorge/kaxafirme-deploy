@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 118e0501-b90c-48b6-9179-da633e2b3437 (2026-12-12)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 4cd9dae6-7a8e-427f-9fa0-b9dd120415bf (2026-12-12)
 
 - `.env.template`: `!@interpolate` continua a recalcular valores derivados em cada resolução, mas agora deixa o valor editável. Em atualizações de stacks, o formulário permite editar o resultado, repor o calculado ou manter o valor anterior da stack. Guias PT/EN, catálogo i18n e README atualizados. Versão `v1.5.0`.
