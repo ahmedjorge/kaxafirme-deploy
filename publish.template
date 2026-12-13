@@ -1,0 +1,18 @@
+# publish.template — publicação do KaxaFirme (KXF) no nginx gerido por outra instalação KXF.
+# Norma: services/app/public/docs/publish-template.pt-PT.md (página Documentação).
+# O frontend (nginx de services/app) é o ponto de entrada: /api/ → backend, /connection/ e /emulation → Centrifugo.
+version: 1
+publications:
+  - name: "{{STAGE}}.kaxafirme"
+    description: { pt-PT: "KaxaFirme — consola, API e tempo real", en-US: "KaxaFirme — console, API and realtime" }
+    target: { service: frontend, alias: "{{STAGE}}.frontend.kaxafirme.wnet", port: 80 }
+    limits: { bodySize: 100 }
+    # Saúde: a API (através do frontend) responde {"status":"ok"}.
+    health: { path: /api/health, method: GET, expect: 200, contains: '"status":"ok"' }
+    routes:
+      # Restauros e uploads de backups: até 10 GiB, corpo em fluxo, ligações longas.
+      - { path: /api/, profile: upload, bodySize: 10240, readTimeout: 3600, sendTimeout: 3600 }
+      # Centrifugo: WebSocket e emulação HTTP (stream sem buffer).
+      - { path: /connection/, profile: websocket }
+      - { path: /emulation, profile: sse }
+      - { path: /, profile: http }

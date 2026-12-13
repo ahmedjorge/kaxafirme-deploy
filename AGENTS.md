@@ -19,3 +19,29 @@
 
 Ao alterar diretivas de `.env.template`, aplicar [docs/env-templates.md](docs/env-templates.md).
 Atualizar os guias PT/EN descarregáveis, o engine, o formulário e os testes na mesma entrega.
+
+### `@network:subnet` (v1.9.0)
+
+`CHAVE=!@network:subnet:REDE` é resolvida **no servidor, no deploy** (`services/server/src/modules/stacks/network-subnet.ts`,
+chamada pelos dois scripts de deploy de `stacks.service.ts` logo a seguir a gravar o ficheiro de ambiente), não no browser. No
+browser o valor é a própria diretiva (`kind: 'network'`, `resolve-basic.ts`), só de leitura e sem `@validate` aplicado ao texto. Ao
+alterar a diretiva, manter o parser, o resolver, o formulário, o script, os dois guias, o README e os testes
+(`network.test.ts`, `network-subnet.spec.ts`) alinhados, e propagar a mudança às normas dos projetos que a usam
+(`SoT/engineering/environment-templates.md` em FlowCore, FlowDocs e FlowKey). Em templates: usar sempre a forma com `!` e a rede
+**privada da stack**, nunca `wnet`/`dbnet` nem redes `external`.
+
+## Publicação (publish.template)
+
+O domínio público (`server_name`) **nunca** é exigido ao projeto: o `publish.template` não declara `domains` (se
+declarar, é só sugestão) e o `.env.template` não define variáveis de domínio para ele. Quem publica escolhe os
+domínios na interface do KXF, no momento da publicação.
+
+O próprio KaxaFirme declara a sua publicação em `publish.template` (raiz), segundo a norma
+`services/app/public/docs/publish-template.*.md`. Um caminho novo de WebSocket, SSE ou upload no nginx de
+`services/app` atualiza o template na mesma entrega. Cada publicação declara `health` (rota e método de
+verificação pelo gateway público, secção «Saúde» da norma): mudar a rota de saúde da API ou do frontend atualiza-o
+também. Ao mudar o parser ou os perfis
+(`services/server/src/modules/domain-publications/publish-template.ts`, `publication-routes.ts`,
+`publication-health.ts`, `services/server/src/modules/domains/site-probe.ts`), atualizar os
+dois guias e propagar a mudança aos templates e ao `SoT/engineering/publication.md` (ou `SoT/PUBLICATION.md`) dos
+projetos que a usam: FlowCore, FlowDocs, FlowKey e DRCAE.

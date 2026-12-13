@@ -11,6 +11,12 @@ e o formulário. Não criar uma segunda cópia do contrato apenas para servir o 
 O assistente de criação de stack oferece «Descarregar normas do .env.template» junto a
 «Carregar .env.template», no passo de variáveis; a ligação segue o idioma ativo da interface.
 
+A página **Documentação** (`/documentation`) lê estes mesmos ficheiros, apresenta-os formatados
+e oferece o download no idioma em leitura. O registo dos documentos publicados é
+`services/app/src/lib/docs-library.ts`: um novo documento precisa dos ficheiros `pt-PT` e `en-US`
+em `services/app/public/docs/`, de uma entrada no registo e do título e descrição nos dois
+catálogos i18n. O caminho da página não é `/docs`, que é a pasta estática dos ficheiros.
+
 ## Protocolo de manutenção
 
 1. Novas diretivas alteram o parser/resolver e o formulário na mesma entrega, com tipos explícitos,
@@ -51,6 +57,34 @@ nem `${VAR}`: segue as origens enquanto for igual ao valor calculado, preserva o
 escrever e herda a ocultação de qualquer origem secreta. Valores derivados vazios por falta de
 uma origem que já está a ser pedida não entram em «Por configurar». O código vive em
 `services/app/src/lib/env-template/interpolate.ts` e `rules/values.ts` (`changeTemplateValue`).
+Com `!@interpolate`, o valor é recalculado ao resolver o template, mas continua editável; a
+atualização de uma stack oferece o valor anteriormente guardado para ser mantido se o operador
+descartar o valor novo. O campo não fica bloqueado. Desde v1.6.0 o servidor guarda em
+`Stack.envHistoryJson` os valores que cada variável tinha antes de cada atualização (até 10, mais
+recente primeiro; `services/server/src/modules/stacks/env-history.ts`) e o formulário oferece-os
+em «Valores anteriores».
+Na atualização de uma stack Git, o template e os ficheiros de `!@file:` são lidos da ponta atual da
+branch: o clone temporário do backend é atualizado em cada leitura e o passo «Atualização» faz Git
+pull sempre que a caixa Git está marcada (v1.6.1).
+Com `promote.yml` no projeto, `stages` desse ficheiro tornam `STAGE` uma escolha obrigatória
+(`readPromoteStages` no servidor, `applyPromoteStages` no formulário; v1.7.0).
+No deploy de uma stack Git (v1.9.1), o `project` do `promote.yml` é aplicado a `PROJECT`, como a `VERSION`
+vem do ficheiro `VERSION`: o `bin/promote` publica as imagens como `<project>-<serviço>-<stage>-<versão>`, e um
+`PROJECT` diferente guardado na stack pedia tags nunca publicadas (`manifest unknown`). Só muda uma linha
+`PROJECT=` já presente; sem `promote.yml` ou sem `project` válido nada muda (`promoteProjectScript` em
+`services/server/src/modules/stacks/promote-project.ts`). Quando o pull de uma imagem falha, o log do deploy
+acrescenta uma pista fixa (`IMAGE_PULL_HINT`) para conferir a publicação e PROJECT/STAGE/VERSION.
+@immutable (v1.4.0) marca, em comentário, uma variável que não deve mudar depois de definida. O
+formulário mostra-a fechada quando tem valor e só a deixa alterar, ou gerar de novo, depois de o
+operador a abrir, com um aviso. Não altera a resolução e é recusada em variáveis com `!`. O código
+vive em `rules/parse.ts` e `services/app/src/components/EnvTemplateImmutable.tsx`. Usar apenas no
+que parte dados ou acessos ao mudar (credenciais de inicialização, chaves de cifragem, nomes).
 Antes de marcar uma variável com `@ask`, aplicar a ordem de escolha «Valores padrão» dos guias.
 Ao alterar este contrato, atualizar os dois guias públicos e os testes de exemplos, parser,
-resolução e formulário. O suporte de metadados corresponde a v1.2.0 e o de `@interpolate` a v1.3.0.
+resolução e formulário. O suporte de metadados corresponde a v1.2.0, o de `@interpolate` a v1.3.0, o de `@immutable` a v1.4.0 a interpolação forçada editável a v1.5.0 e o histórico de valores anteriores a v1.6.0.
+`{{CHAVE|host}}` em `@interpolate` (v1.12.0) extrai o nome de anfitrião de uma URL (ou de um anfitrião sem esquema) e deixa o valor vazio se for inválido; só existe no formulário (`services/app/src/lib/env-template/interpolate.ts`), o servidor recebe o valor já calculado. Serve para derivar `PUBLIC_*_DOMAINS` de `PUBLIC_*_URL`.
+`@network:subnet:NOME` (v1.9.0) resolve-se no servidor, no deploy: `networkSubnetScript`
+(`services/server/src/modules/stacks/network-subnet.ts`) substitui a diretiva, no ficheiro de ambiente
+gravado, pelas sub-redes da rede `<projeto>_<NOME>`, criando-a com as etiquetas do Compose quando falta. No
+formulário é só de leitura e a variável guarda a diretiva (`kind: 'network'` em `env-template.ts`; valor em
+`resolve-basic.ts`). Usada por `AUTH_TRUSTED_PROXY_CIDRS` no FlowCore.

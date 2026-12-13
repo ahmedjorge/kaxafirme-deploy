@@ -145,11 +145,32 @@ No passo de variáveis, **Descarregar normas do .env.template** fornece um fiche
 português ou inglês conforme o idioma da interface. O documento inclui todas as diretivas,
 limites, regras de segredos e exemplos. Ver [norma de manutenção](docs/env-templates.md).
 
+Em **Definições → Assinatura**, o KaxaFirme guarda os certificados de assinatura de código num
+servidor e assina os executáveis Windows das compilações através do cliente `kxf sign` (`cli/`). Ver
+[assinatura de binários](docs/binary-signing.md).
+
+Em **Cofre**, o KaxaFirme guarda senhas de sistemas cifradas de ponta a ponta: as de cada servidor
+ficam no próprio servidor (o agente só vê blocos opacos) e são partilhadas com os KaxaFirmes a quem
+um membro deu acesso; as privadas ficam só na instância de cada pessoa, sob uma senha-mestra. As
+senhas exportam-se e importam-se num ficheiro protegido por uma senha forte, e um KaxaFirme pode ser
+banido de um servidor. Ver [cofre de senhas](docs/vault.md), incluindo os limites do modelo.
+
+O mesmo documento pode ser lido dentro da aplicação em **Documentação** (`/documentation`), aberta
+pelo botão **Documentação** da página inicial: a página mostra o guia formatado, com índice de secções, permite alternar entre
+português e inglês e descarrega o `.md` do idioma em leitura. Os documentos publicados estão
+registados em `services/app/src/lib/docs-library.ts`.
+
 O próprio `.env.template` usa descrições bilingues, grupos, campos opcionais, formatos e
 condições para email, monitorização e agente de backup. `@reference` acompanha a origem e
 herda a ocultação de segredo; `@keypair` gera pares RSA correspondentes quando necessários
 nos projetos geridos. `@interpolate:texto {{CHAVE}}` compõe um valor padrão a partir de outras
-variáveis (URLs de ligação, listas de origens): acompanha as origens até o operador escrever
-outro valor, que pode depois repor. Variáveis derivadas cuja origem ainda está a ser pedida não
-aparecem em «Por configurar». Os guias PT/EN descarregáveis incluem todas estas diretivas e a
-ordem de escolha para pedir o mínimo ao operador.
+variáveis (URLs de ligação, listas de origens; `{{CHAVE|urlencode}}` codifica, `{{CHAVE|host}}` extrai o domínio de uma URL): acompanha as origens até o operador escrever
+outro valor, que pode depois repor. `!@interpolate` recalcula em cada resolução e continua editável;
+ao atualizar uma stack, o formulário permite manter o valor anterior ou repor um dos valores
+aplicados em atualizações passadas («Valores anteriores», até 10 por variável). Variáveis derivadas cuja origem ainda está a ser pedida não
+aparecem em «Por configurar». `# @immutable CHAVE` deixa fechada no formulário uma variável que não
+deve mudar depois de definida; o operador pode abri-la, com aviso. Os guias PT/EN descarregáveis incluem todas estas diretivas e a
+ordem de escolha para pedir o mínimo ao operador. `CHAVE=!@network:subnet:REDE` (v1.9.0) vale as
+sub-redes da rede Compose `REDE` da própria stack: o servidor resolve-a em cada deploy, criando a rede com as etiquetas do
+Compose se ainda não existir, e o formulário mostra-a só de leitura. Serve para valores que só existem depois de a rede, como
+`AUTH_TRUSTED_PROXY_CIDRS` do FlowCore; ver `docs/env-templates.md` e os guias.

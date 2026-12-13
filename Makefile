@@ -1,4 +1,4 @@
-.PHONY: release build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all clean publish republish help
+.PHONY: release build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all clean publish republish help bin-build bin-build-cli bin-build-desk bin-release bin-release-cli bin-release-desk bin-publish bin-publish-cli bin-publish-desk bin-install bin-install-cli bin-install-desk bin-reinstall bin-reinstall-cli bin-reinstall-desk bin-uninstall bin-uninstall-cli bin-uninstall-desk bin-clean bin-clean-cli bin-clean-desk
 
 .DEFAULT_GOAL := run
 
@@ -108,8 +108,36 @@ release:
 republish:
 	@./bin/promote republish
 
+## Binaries: the `kxf` command line (alias `kaxf`) and the native KaxaFirme Desk. See scripts/bin-tool.sh.
+## bin-build cleans older binaries, then compiles; bin-release publishes them to GitHub (building first if missing);
+## bin-publish always builds, then releases; bin-install skips when the current version is installed (bin-reinstall does not).
+bin-build:            ; @./scripts/bin-tool.sh build all
+bin-build-cli:        ; @./scripts/bin-tool.sh build cli
+bin-build-desk:       ; @./scripts/bin-tool.sh build desk
+bin-release:          ; @./scripts/bin-tool.sh release all
+bin-release-cli:      ; @./scripts/bin-tool.sh release cli
+bin-release-desk:     ; @./scripts/bin-tool.sh release desk
+bin-publish:          ; @./scripts/bin-tool.sh publish all
+bin-publish-cli:      ; @./scripts/bin-tool.sh publish cli
+bin-publish-desk:     ; @./scripts/bin-tool.sh publish desk
+bin-install:          ; @./scripts/bin-tool.sh install all
+bin-install-cli:      ; @./scripts/bin-tool.sh install cli
+bin-install-desk:     ; @./scripts/bin-tool.sh install desk
+bin-reinstall:        ; @./scripts/bin-tool.sh reinstall all
+bin-reinstall-cli:    ; @./scripts/bin-tool.sh reinstall cli
+bin-reinstall-desk:   ; @./scripts/bin-tool.sh reinstall desk
+bin-uninstall:        ; @./scripts/bin-tool.sh uninstall all
+bin-uninstall-cli:    ; @./scripts/bin-tool.sh uninstall cli
+bin-uninstall-desk:   ; @./scripts/bin-tool.sh uninstall desk
+bin-clean:            ; @./scripts/bin-tool.sh clean all
+bin-clean-cli:        ; @./scripts/bin-tool.sh clean cli
+bin-clean-desk:       ; @./scripts/bin-tool.sh clean desk
+
 help:
 	@echo "Available targets:"
+	@echo "  bin-build | bin-release | bin-publish           - kxf CLI + desk binaries (suffix -cli / -desk for one)"
+	@echo "  bin-install | bin-reinstall | bin-uninstall     - install on this computer (PATH + bash completion)"
+	@echo "  bin-clean                                       - remove built binaries"
 	@echo "  dev          - Start dev stack with fast named-volume mode"
 	@echo "  watch        - Watch all services (exec on file changes)"
 	@echo "  watch-app    - Watch frontend service only"
