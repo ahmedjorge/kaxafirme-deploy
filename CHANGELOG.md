@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 087570df-5ceb-47f5-8856-91356c473c55 (2026-12-13)
+
+_(reserved — no entries yet)_
+
+
 ### Chat d470bf67-d66c-4e7e-b14e-7b0d1110fca0 (2026-12-12)
 
 - **publish.template › `domains` opcional**: o domínio público (`server_name`) deixa de ser exigido ao projeto — é escolhido por quem publica, na interface (Domínios › Novo site › Stack, novo campo «Domínios públicos»). Um `domains` declarado é só sugestão e uma `{{VAR}}` sem valor nele já não é erro. O engine (`publish-template.ts`, `publication-config.ts`) valida o template sem domínios e continua a exigi-los ao publicar; a pré-visualização usa `DOMINIO_A_DEFINIR`. Guias PT/EN e `AGENTS.md` atualizados; removida a variável `KXF_PUBLIC_DOMAINS` do próprio KaxaFirme.
