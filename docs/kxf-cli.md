@@ -1,0 +1,51 @@
+# KXF CLI (`kxf` / `kaxf`) e alvos `bin-*`
+
+O `kxf` (alias `kaxf`) é a linha de comandos principal do KaxaFirme (KXF) para o computador onde corre uma
+instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
+
+| Comando | O que faz |
+| --- | --- |
+| `kxf promote <args>` | Port nativo em Go de todo o `bin/promote` (plan, stage, publish, republish, build, pull, downgrade, status, stages, normalize, auth, install, env, declare, run, stop, dev, watch, check, init, context, `--dockerhub` multi-conta). Corre em Linux, macOS e Windows sem Bash. O projeto é a pasta atual (ou uma acima), `KXF_HOME`, ou o guardado com `kxf home set <dir>`; os assets (`bin/src/repo/*.yml`, `dockerize`, `context_export_*.py`) continuam a ser lidos de `bin/`. `tsc`, `node`, `python3` e `docker` continuam a ser necessários onde o Bash já os usava. |
+| `kxf sign <args>` | Assinatura Authenticode remota (antigo `kxf-sign`; ver [binary-signing.md](binary-signing.md)). |
+| `kxf desk start\|stop\|restart\|status\|logs` | Gere o serviço systemd do KaxaFirme Desk instalado (utilizador, depois sistema). |
+| `kxf home [set <dir>]` | Mostra ou memoriza o checkout. |
+| `kxf completion bash` | Completion do `kxf`/`kaxf`; `kxf promote <TAB>` usa o completion do `bin/promote`. |
+
+## Alvos make
+
+| Alvo | Efeito |
+| --- | --- |
+| `make bin-build[-cli\|-desk]` | Apaga os binários de versões anteriores e compila o CLI (`dist/bin/kxf-<versão>-<os>-<arch>` para linux/darwin amd64+arm64 e windows amd64, com `SHA256SUMS`) e o desk. |
+| `make bin-release[-cli\|-desk]` | Publica em GitHub releases (`kxf-v<versão>`; o desk usa a sua convenção). Se não houver binários da versão atual, compila antes com `bin-build`. |
+| `make bin-publish[-cli\|-desk]` | Compila sempre (`bin-build`) e publica (`bin-release`). `DRY_RUN=1` mostra os passos de publicação. |
+| `make bin-install[-cli\|-desk]` | Instala o CLI em `~/.local/bin` (`KXF_BIN_PREFIX`) com o alias `kaxf`, `PATH` e bash completion via bloco em `~/.bashrc`; o desk com `desk/installer/install.sh --user`. Ignora se a versão atual já está instalada. |
+| `make bin-reinstall[-cli\|-desk]` | Reinstala sempre. |
+| `make bin-uninstall[-cli\|-desk]` | Para o serviço e os processos do desk e remove os binários, o bloco do `~/.bashrc` e o completion. Os dados do desk ficam (use `desk/installer/uninstall.sh --user --purge` para os apagar). |
+| `make bin-clean[-cli\|-desk]` | Remove os binários compilados. |
+
+A versão é a do ficheiro `VERSION`. O instalador do desk só corre em Linux; no Windows use `desk/installer/install.ps1`.
+
+## Portar o `bin/promote` para Go
+
+O `kxf promote` está totalmente portado para Go (`cli/internal/promote`) e já não delega no Bash. Verificação: testes
+unitários e uma comparação diferencial `bin/promote` vs `kxf promote` com um `docker` falso (mesmas saídas e mesmas
+chamadas ao Docker, sem tocar no Docker Hub real).
+
+Diferenças deliberadas face ao Bash (bugs do Bash corrigidos):
+- `stages` lê só a chave `stages:` (o Bash lia todas as linhas `  - x` do ficheiro); `stages create|remove` preservam o resto do `promote.yml`; `status` itera os stages reais.
+- `stage --from X --to Y` com X depois de Y falha com uma só mensagem (o Bash tratava o texto do erro como cadeia).
+- `--dockerhub *` sem aspas é reconhecido mesmo que o shell ordene os nomes de outra forma (o Bash compara a ordem exata).
+- `watch` usa eventos nativos (fsnotify) com polling de fallback, em vez de `inotifywait`/`md5sum`.
+- `jq` já não é necessário (o `docker compose config --format json` é lido nativamente).
+
+No Windows, `bin/promote.ps1` delega no `kxf promote` quando o `kxf` está no `PATH` (`PROMOTE_FORCE_BASH=1` força o Bash via Git Bash).
+
+## Verificação
+
+- `go test ./...` inclui testes de deriva: os textos de ajuda do Go têm de ser iguais aos do Bash (`bin/src/*.sh`).
+- `.github/workflows/kxf-cli.yml` corre `go vet`, `go test`, a compilação e um teste de fumo (`kxf promote stages list`) em Linux, macOS e Windows. É a verificação real nos sistemas que não se podem correr localmente.
+- Foi também comparado com o `bin/promote` contra um daemon Docker real (sem publicar nada): `run`, `stop`, `dev`, `watch` (com `docker cp`, `exec` e `restart` reais), `init`, `install` e `auth setup` interativos num terminal real (pseudo-tty), com ficheiros gerados idênticos e validados por `docker compose config`.
+
+Comportamentos do Bash reproduzidos de propósito (para o Go e o Bash darem o mesmo resultado):
+- `install` pede a versão do serviço mas nunca pergunta as variáveis de ambiente (o `[ -t 0 ]` do Bash é falso dentro do ciclo que lê o bloco): usa os valores por omissão.
+- `install` exige `docker-compose.base.yml`, mas o `init` só cria `docker-compose.services.yml`: sem esse ficheiro `install` falha com "docker-compose.base.yml not found" (a corrigir em `bin/`).
