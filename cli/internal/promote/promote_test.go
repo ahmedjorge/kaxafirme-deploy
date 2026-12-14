@@ -2,6 +2,7 @@ package promote
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -143,5 +144,35 @@ func TestBuildPolicyOverridesCallerAndEnvFiles(t *testing.T) {
 		if strings.HasPrefix(kv, "BUILD_WITH_TEST=") && kv != "BUILD_WITH_TEST=false" {
 			t.Fatalf("child environment leaks %q", kv)
 		}
+	}
+}
+
+func TestUnifiedManifestPreservesPromotionAndBinaryConfiguration(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "kaxf.yml")
+	original := "project: demo\nstages: [main, test]\ncurrent_stage: main\nbin:\n  targets:\n    cli: {dir: cli, main: ./cmd/kxf}\n"
+	if err := os.WriteFile(file, []byte(original), 0644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := loadConfig(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = CreateStage(logger{out: io.Discard}, cfg, "prod", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "cli: {dir: cli, main: ./cmd/kxf}") || !strings.Contains(string(data), "prod") {
+		t.Fatal(string(data))
+	}
+	if _, err = os.Stat(filepath.Join(dir, "promote.yml")); !os.IsNotExist(err) {
+		t.Fatal("created legacy manifest")
+	}
+	c := NewCtx(dir, filepath.Join(dir, "bin"), func(string) string { return "" }, strings.NewReader(""), io.Discard, io.Discard)
+	if c.topLevelScalar("project") != "demo" {
+		t.Fatal("promotion ignored unified manifest")
 	}
 }

@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"kaxafirme/kxf/internal/project"
 	"os"
-	"path/filepath"
 	"slices"
 
 	"gopkg.in/yaml.v3"
@@ -22,7 +22,10 @@ type config struct {
 }
 
 func loadConfig(dir string) (*config, error) {
-	path := filepath.Join(dir, stagesFile)
+	path, err := project.File(dir)
+	if err != nil {
+		return nil, err
+	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		data = []byte(defaultStages) // ensure_stages_file creates it

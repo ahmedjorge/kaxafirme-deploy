@@ -7,6 +7,11 @@ var helpTexts = map[string]string{
 
 Build policy: promote only builds images; all builds export BUILD_WITH_TEST=false, overriding caller/env values.
 Build concurrency: services build in parallel (PROMOTE_BUILD_JOBS, default 3; 1 = serial).
+Registry concurrency: an authenticated publish pushes and promotes services in parallel
+(PROMOTE_PUSH_JOBS, default 3; 1 = serial). PROMOTE_API_THROTTLE=1 restores the paced, serial calls.
+Publish pipeline: 'publish next' pushes each image as soon as its build ends, while the others still build
+(PROMOTE_PUBLISH_PIPELINE=0 = build everything first, then push). A build is retried only after a network or
+registry failure; PROMOTE_BUILD_RETRY_ALL=1 retries every failure.
 
 Commands:
   init [--force]
@@ -25,7 +30,7 @@ Commands:
     Republish local main images to remote (overwrites if exists)
     If stage is specified, also promotes from main to that stage
 
-  publish next <stage> [--major] [--minor] [--patch] [--bump] [--full] [--dockerhub <account>] [--service <name>] [--no-git]
+  publish next <stage> [--major] [--minor] [--patch] [--bump] [--full] [--dockerhub <account>] [--service <name>] [--with-git]
     Increment version, build, publish and promote to target stage
 
   build [--next] [--major] [--minor] [--patch] [--bump] [--full] [--dockerhub <account>] [service...]
@@ -214,7 +219,7 @@ Examples:
 `,
 	"next": `Increment version, build, publish and promote to target stage
 
-Usage: bin/promote publish next <stage> [--major] [--minor] [--patch] [--bump] [--full] [--dockerhub <account>] [--service <name>] [--no-git]
+Usage: bin/promote publish next <stage> [--major] [--minor] [--patch] [--bump] [--full] [--dockerhub <account>] [--service <name>] [--with-git]
 
 Arguments:
   stage                  Target stage to promote to
@@ -227,7 +232,7 @@ Options:
   --full                 Increment major, minor and patch (e.g., v1.0.1 -> v2.1.1)
   --dockerhub <account>  Target an account; repeat it for multiple accounts, or use '*' for copied local profiles
   --service <name>       Specific service to promote (can be used multiple times)
-  --no-git               Do not commit and push the VERSION file
+  --with-git             Also publish the release in Git: the version and latest tags of every service
 
 Description:
   Complete promotion cycle with version increment:
@@ -320,7 +325,7 @@ Examples:
 	"publish": `Publish local main images to remote
 
 Usage: bin/promote publish|main [--build] [--dockerhub <account>] [--service <name>]
-       bin/promote publish next [stage] [--major] [--minor] [--patch] [--bump] [--full] [--dockerhub <account>] [--service <name>] [--no-git]
+       bin/promote publish next [stage] [--major] [--minor] [--patch] [--bump] [--full] [--dockerhub <account>] [--service <name>] [--with-git]
 
 Options:
   --build                Build images before publishing
@@ -349,10 +354,11 @@ Description:
   2. Builds images with new version
   3. Republishes main images to remote (overwrites if exists)
 
-  In both cases 'publish next' then commits the VERSION file alone and pushes it
-  to the upstream of the current branch. If the branch is behind its upstream
-  the command aborts before changing VERSION; if the push is rejected the commit
-  is undone and VERSION is restored. Use --no-git to skip the commit and push.
+  'publish next' always publishes the images to Docker Hub and then commits the VERSION
+  file alone and pushes it to the upstream of the current branch. If the branch is behind
+  its upstream the command aborts before changing VERSION; if the push is rejected the
+  commit is undone and VERSION is restored. --with-git only adds the Git release: the
+  version and latest tags of every service, created and pushed (off by default).
 
   When using --build flag with 'publish' (without 'next'), the command will:
   1. Build specified images (or all if none specified)

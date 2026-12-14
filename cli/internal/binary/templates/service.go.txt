@@ -1,0 +1,35 @@
+package main
+
+import (
+ "fmt"
+ "os"
+ "os/exec"
+ "time"
+
+ "golang.org/x/sys/windows/svc"
+)
+
+type handler struct { command []string }
+func (h handler) Execute(_ []string,requests <-chan svc.ChangeRequest,status chan<- svc.Status)(bool,uint32){
+ status<-svc.Status{State:svc.StartPending}
+ cmd:=exec.Command(h.command[0],h.command[1:]...)
+ cmd.Dir=filepathDir(h.command[0])
+ if err:=cmd.Start();err!=nil{return false,1}
+ done:=make(chan error,1);go func(){done<-cmd.Wait()}()
+ state:=svc.Status{State:svc.Running,Accepts:svc.AcceptStop|svc.AcceptShutdown};status<-state
+ for {select {
+ case err:=<-done:if err!=nil{return false,1};return false,0
+ case request:=<-requests:
+  switch request.Cmd{
+  case svc.Interrogate:status<-state
+  case svc.Stop,svc.Shutdown:
+   status<-svc.Status{State:svc.StopPending,WaitHint:10000}
+   // Windows console programs cannot reliably receive os.Interrupt from services.
+   _=cmd.Process.Kill()
+   select{case <-done:case <-time.After(8*time.Second):}
+   return false,0
+  }
+ }}
+}
+func filepathDir(path string)string{for i:=len(path)-1;i>=0;i--{if path[i]=='\\'||path[i]=='/'{return path[:i]}};return "."}
+func main(){if len(os.Args)<3{fmt.Fprintln(os.Stderr,"service host requires NAME BINARY [ARGS...]");os.Exit(2)};if err:=svc.Run(os.Args[1],handler{command:os.Args[2:]});err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}}

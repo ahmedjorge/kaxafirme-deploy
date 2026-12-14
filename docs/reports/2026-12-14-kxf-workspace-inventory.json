@@ -1,0 +1,3122 @@
+[
+  {
+    "project": "Cabimentacao",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "node",
+        "name": "cabimentacao",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "DITEI-STP-dcpu-admin",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "react-example",
+        "scripts": [
+          "dev",
+          "build",
+          "preview",
+          "clean",
+          "lint"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "temp_repo",
+        "name": "react-example",
+        "scripts": [
+          "dev",
+          "build",
+          "preview",
+          "clean",
+          "lint"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "DataGripProjects",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "HelpDesk",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "helpdesck",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "lint"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "Lumaguita",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "com.brainsoftstp.maguita",
+        "scripts": [
+          "tsc",
+          "compile:bin",
+          "compile:build",
+          "compile:win_x64:realese",
+          "build:tsc",
+          "build:tsc-w",
+          "build:nodemon",
+          "test",
+          "test:nodemon:server",
+          "test:nodemon:root",
+          "test:nodemon:public",
+          "test:nodemon:public-nw",
+          "start:server",
+          "database:compile",
+          "database:upgrade",
+          "database:cataloger",
+          "app",
+          "commit-menu"
+        ],
+        "bin": {}
+      },
+      {
+        "dir": "client/app",
+        "name": "nw-splash-example",
+        "scripts": [
+          "start"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "LumaguitaFlocoto",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "lumaguita",
+        "scripts": [
+          "flocoto:setup",
+          "flocoto:application",
+          "tsc",
+          "win:build",
+          "lin:build",
+          "win:tsc -w",
+          "lin:tsc -w",
+          "build:catalog",
+          "build:clean"
+        ],
+        "bin": {}
+      },
+      {
+        "dir": "client/app",
+        "name": "nw-splash-example",
+        "scripts": [
+          "start"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "PCDIGA-EC",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "SGDP-DEPLOY",
+    "promote": true,
+    "go": [
+      "services/sgdp-formatter-auth"
+    ],
+    "packages": [
+      {
+        "dir": "services/sgdp-formatter",
+        "name": "sgdp-excel-mapper",
+        "scripts": [
+          "dev",
+          "build",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "ZULU-Desktop",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "zulu",
+        "scripts": [
+          "start",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "aidocer-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/aidocer-backend",
+        "name": "aidocer-backend",
+        "scripts": [
+          "build",
+          "start",
+          "start:dev",
+          "start:prod",
+          "lint",
+          "prisma:generate",
+          "prisma:migrate:dev",
+          "prisma:push"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/aidocer-frontend",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "app-01",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "auth",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "backup-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "service/kaxafirme",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "service/kaxafirme-be",
+        "name": "backupmaster-api",
+        "scripts": [
+          "build",
+          "start",
+          "start:dev",
+          "start:debug",
+          "lint",
+          "prisma:generate",
+          "prisma:migrate",
+          "prisma:deploy",
+          "prisma:seed"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "bi-deploy",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/reports",
+        "name": "bi-reports",
+        "scripts": [
+          "dev:server",
+          "dev:web",
+          "build",
+          "build:server",
+          "build:web",
+          "typecheck",
+          "test",
+          "check-i18n",
+          "import:metabase",
+          "users"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "bi-deploy-local-data",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "bi-ditei",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "bi-reports-materialize",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "bi-reports",
+        "scripts": [
+          "dev:server",
+          "dev:web",
+          "build",
+          "build:server",
+          "build:web",
+          "typecheck",
+          "test",
+          "check-i18n",
+          "import:metabase",
+          "users"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "bi-reports-redesign",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "bi-reports",
+        "scripts": [
+          "dev:server",
+          "dev:web",
+          "build",
+          "build:server",
+          "build:web",
+          "typecheck",
+          "test",
+          "check-i18n",
+          "import:metabase",
+          "users"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "bindnet",
+    "promote": true,
+    "go": [
+      "services/backend",
+      "services/worker/dns",
+      "services/worker/controller"
+    ],
+    "packages": [
+      {
+        "dir": "services/frontend",
+        "name": "bindnet-admin-frontend",
+        "scripts": [
+          "dev",
+          "build",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/migration",
+        "name": "bindnet-migration",
+        "scripts": [
+          "build",
+          "migrate:dev",
+          "migrate:deploy",
+          "start"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "brainsoft-releases",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "cadastro-deploy",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/dcpu-admin",
+        "name": "dcpu-admin",
+        "scripts": [
+          "dev",
+          "build",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "catalogacao",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "catalogacao",
+        "scripts": [
+          "build:clean",
+          "win:tsc -w",
+          "lin:tsc -w",
+          "launcher:start",
+          "build:setup",
+          "build:catalog"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "cc24-secrete",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "cossil-deploy",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "images/site-cossil-be",
+        "name": "site-cossil-be",
+        "scripts": [
+          "build",
+          "console",
+          "deploy",
+          "dev",
+          "develop",
+          "start",
+          "strapi",
+          "upgrade",
+          "upgrade:dry"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "images/site-cossil",
+        "name": "site-cossil",
+        "scripts": [
+          "pg-listener",
+          "dev",
+          "build",
+          "start",
+          "lint"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "images/site-cossil/services",
+        "name": "services",
+        "scripts": [
+          "pg-listener"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "cpanel",
+    "promote": false,
+    "go": [
+      "services/odyssey/repository/prometheus/exporter",
+      "services/odyssey/repository/benchmarks/client_max_routing"
+    ],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "credial",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "credial.socket",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "credial.socket",
+        "scripts": [
+          "start"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "teste",
+        "name": "credial.socket",
+        "scripts": [],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "dbtato_deploy",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "deploy-divida",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "desc-deploy",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/desc",
+        "name": "database-tools",
+        "scripts": [
+          "tsc",
+          "build",
+          "start",
+          "tsc-watch",
+          "nodemon:build",
+          "nodemon:server",
+          "@development",
+          "@michel",
+          "@local",
+          "@production"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "ditei-api",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "helpdesk",
+        "scripts": [
+          "helpdesk:setup",
+          "build:catalog",
+          "tsc",
+          "build-dev",
+          "build-prod",
+          "start",
+          "build:clean",
+          "win:tsc -w",
+          "lin:tsc -w",
+          "nodemon:build",
+          "nodemon:server"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "ditei-auth",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "ditei-cpanel",
+    "promote": false,
+    "go": [
+      "services/odyssey/repository/benchmarks/client_max_routing",
+      "services/odyssey/repository/docker/config-validation",
+      "services/odyssey/repository/docker/prep_stmts",
+      "services/odyssey/repository/docker/ody_integration_test"
+    ],
+    "packages": [
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "ditei-s3",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "ditei-website",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "site",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "lint"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "docker-cli",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "drcae-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "drcae-deploy-quality",
+        "scripts": [
+          "webview:storage",
+          "quality:gates",
+          "quality:structure",
+          "quality:security",
+          "quality:test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/drcae-analytics",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "analytic:dev",
+          "analytic:dev-demo",
+          "analytic:dev-fed",
+          "analytic:build",
+          "analytic:build:dev",
+          "analytic:lint",
+          "analytic:test:maps",
+          "analytic:preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/drcae-admin",
+        "name": "drcae",
+        "scripts": [
+          "admin:dev",
+          "admin:build",
+          "admin:start",
+          "admin:lint",
+          "admin:test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/drcae-portal",
+        "name": "drcae-portal",
+        "scripts": [
+          "portal:dev",
+          "portal:build",
+          "portal:preview",
+          "portal:lint",
+          "portal:test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/drcae-backend",
+        "name": "dercae-be",
+        "scripts": [
+          "be:build",
+          "be:format",
+          "be:start",
+          "be:dev",
+          "be:start:dev",
+          "be:start:debug",
+          "be:start:prod",
+          "be:lint",
+          "be:test",
+          "be:test:rls",
+          "be:test:watch",
+          "be:test:cov",
+          "be:test:debug",
+          "be:test:e2e",
+          "be:filename",
+          "be:generate:dbml",
+          "be:generate",
+          "be:database:generate",
+          "be:database:start",
+          "be:hydrate:verify",
+          "be:avatars:backfill",
+          "be:test:collection-migration"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/drcae-webview",
+        "name": "drcae",
+        "scripts": [
+          "android",
+          "ios",
+          "lint",
+          "postinstall",
+          "start",
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/drcae-app",
+        "name": "react-example",
+        "scripts": [
+          "dev",
+          "build",
+          "preview",
+          "clean",
+          "lint",
+          "test",
+          "test:watch"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "e-commerce-api",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "store",
+        "scripts": [
+          "dev",
+          "build",
+          "start"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "errors",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "fcpanel-secrete",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "ficha",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "flocoto-comopose",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "flocoto-deploy",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/workflow",
+        "name": "workflow",
+        "scripts": [
+          "tsc",
+          "win:build",
+          "lin:build",
+          "win:tsc -w",
+          "lin:tsc -w",
+          "flocoto:master",
+          "flocoto:application",
+          "flocoto:setup",
+          "flocoto:isolated",
+          "flocoto:integrated",
+          "build:catalog",
+          "build:clean",
+          "build:kitres"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/workflow/libs/integration.extension.workflow",
+        "name": "integration.extension.workflow",
+        "scripts": [
+          "installOn"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/workflow/client/next",
+        "name": "next-exp",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "lint"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/luma-next",
+        "name": "lumaguita",
+        "scripts": [
+          "flocoto:setup",
+          "flocoto:application",
+          "tsc",
+          "win:build",
+          "lin:build",
+          "win:tsc -w",
+          "lin:tsc -w",
+          "build:catalog",
+          "build:clean"
+        ],
+        "bin": {}
+      },
+      {
+        "dir": "services/luma-next/client/app",
+        "name": "nw-splash-example",
+        "scripts": [
+          "start"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/fcpanel",
+        "name": "cpanel",
+        "scripts": [
+          "tsc",
+          "tsc -w",
+          "flocoto:master",
+          "flocoto:application",
+          "flocoto:isolated",
+          "flocoto:integrated",
+          "build:catalog",
+          "build:clean",
+          "build:kitres"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/cc24",
+        "name": "cc24",
+        "scripts": [
+          "tsc",
+          "win:build",
+          "lin:build",
+          "win:tsc -w",
+          "lin:tsc -w",
+          "flocoto:master",
+          "flocoto:application",
+          "flocoto:setup",
+          "flocoto:isolated",
+          "flocoto:integrated",
+          "build:catalog",
+          "build:clean",
+          "build:kitres"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/cc24/libs/flocoto.integration.cc24",
+        "name": "flocoto.integration.cc24",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/flocoto",
+        "name": "flocoto",
+        "scripts": [
+          "tsc",
+          "win:build",
+          "lin:build",
+          "win:tsc -w",
+          "lin:tsc -w",
+          "flocoto:master",
+          "flocoto:integrated",
+          "build:clean",
+          "build:setup",
+          "build:catalog",
+          "build:publish -dev",
+          "build:publish -prod",
+          "build:publish -test",
+          "build:kitres"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/flocoto/libs/flocoto.integration",
+        "name": "flocoto.integration",
+        "scripts": [
+          "sync-dts",
+          "installOn",
+          "prepublishOnly"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "flocoto-secrete",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "flowKey-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "flowkey-workspace",
+        "scripts": [
+          "install:all",
+          "build",
+          "dev:backend",
+          "db:backfill-subscriptions",
+          "db:push",
+          "compose:run",
+          "compose:dev",
+          "compose:down",
+          "compose:logs",
+          "compose:ps"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/app",
+        "name": "license-client",
+        "scripts": [
+          "dev",
+          "build",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/server",
+        "name": "license-backend",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "db:backfill-subscriptions",
+          "db:push",
+          "db:seed-landing",
+          "prisma:generate",
+          "test:grants",
+          "test:observability",
+          "test:integrations",
+          "verify:drivers",
+          "driver:generate"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/portal",
+        "name": "flowkey-portal",
+        "scripts": [
+          "dev",
+          "build",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "flowcore",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "real",
+          "dev:demo",
+          "dev:real",
+          "build",
+          "build:demo",
+          "build:real",
+          "compose:start",
+          "lint",
+          "test:unit",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "flowcore-agentic",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "flowcore-be-golang",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "flowcore-cursor",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "dev:demo",
+          "dev:real",
+          "build",
+          "build:demo",
+          "build:real",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "flowcore-deploy",
+    "promote": true,
+    "go": [
+      "services/flowcore-agentic",
+      "services/flowcore-agentic/flowdocs-render",
+      "services/flowcore-worker",
+      "services/flowcore-be-golang",
+      "desk/launcher",
+      "desk/supervisor",
+      "desk/uninstaller"
+    ],
+    "packages": [
+      {
+        "dir": "services/flowcore-agentic/web",
+        "name": "flowcore-agentic-panel",
+        "scripts": [
+          "build",
+          "typecheck"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/flowcore-migration",
+        "name": "@brainsoftgit/flowcore-prisma-schema",
+        "scripts": [
+          "migrate:deploy",
+          "prisma:generate",
+          "pack:local"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/flowcore-app",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "build",
+          "flowcore:develop",
+          "flowcore:real",
+          "flowcore:dev:real",
+          "flowcore:build",
+          "flowcore:build:real",
+          "flowcore:compose:start",
+          "flowcore:lint",
+          "flowcore:test:unit",
+          "flowcore:test:unit:watch",
+          "flowcore:test:unit:coverage",
+          "flowcore:test:e2e",
+          "flowcore:test:e2e:ui",
+          "flowcore:test:e2e:debug",
+          "flowcore:test:e2e:report",
+          "flowcore:test",
+          "flowcore:preview",
+          "generate:search-client"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/flowcore-app/packages/form-runtime",
+        "name": "@flowcore/form-runtime",
+        "scripts": [],
+        "bin": null
+      },
+      {
+        "dir": "desk/mobile",
+        "name": "flowcore-collection-point",
+        "scripts": [
+          "sync",
+          "apk"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "desk/desktop",
+        "name": "flowcore-desktop",
+        "scripts": [
+          "start",
+          "test",
+          "pack",
+          "pack:linux",
+          "dist:linux",
+          "dist"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "flowcore-form-runtime",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "@flowcore/form-runtime",
+        "scripts": [],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "flowcore-win32",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "flowcore2",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "flowcore333",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "flowdocs",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "backend",
+        "name": "flowdocs-studio-backend",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "prisma:generate",
+          "prisma:migrate",
+          "prisma:deploy"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "frontend",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "flowdocs-deploy",
+    "promote": true,
+    "go": [
+      "services/be-golang",
+      "services/render"
+    ],
+    "packages": [
+      {
+        "dir": "services/app",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "flowdocs:dev",
+          "flowdocs:real",
+          "flowdocs:build",
+          "flowdocs:build:dev",
+          "flowdocs:build:real",
+          "flowdocs:lint",
+          "flowdocs:test",
+          "flowdocs:preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "fundoverde",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "helpdesk-compose",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "helpdesk-secrete",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "ilhas-mailserver",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "incident-brainsoftstp-20261207",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "infoplay",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "images/inforplay2/InforPlayPlus",
+        "name": "directus-cms-starter",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "images/inforplay2/InforPlayPlus/nextjs",
+        "name": "simple-cms-nextjs",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "generate:types",
+          "lint",
+          "lint:fix",
+          "format"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "images/inforplay2/InforPlayPlus/directus/template",
+        "name": "directus-template-cms",
+        "scripts": [],
+        "bin": null
+      },
+      {
+        "dir": "images/inforplay2/InforPlayClean",
+        "name": "directus-blank-starter",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "images/inforplay2/InforPlay",
+        "name": "directus-cms-starter",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "images/inforplay2/InforPlay/nextjs",
+        "name": "simple-cms-nextjs",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "generate:types",
+          "lint",
+          "lint:fix",
+          "format"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "images/inforplay2/InforPlay/directus/template",
+        "name": "directus-template-cms",
+        "scripts": [],
+        "bin": null
+      },
+      {
+        "dir": "images/inforplay",
+        "name": "inforplay",
+        "scripts": [
+          "build",
+          "console",
+          "deploy",
+          "dev",
+          "develop",
+          "start",
+          "strapi",
+          "upgrade",
+          "upgrade:dry"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "inopu-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/inopu",
+        "name": "database-tools",
+        "scripts": [
+          "tsc",
+          "build",
+          "start",
+          "tsc-watch",
+          "nodemon:build",
+          "nodemon:server",
+          "cataloger",
+          "@development",
+          "@michel",
+          "@local",
+          "@production"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "kalculadora",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "kalculadora",
+        "scripts": [
+          "dev",
+          "build",
+          "preview",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "promote": true,
+    "go": [
+      "cli",
+      "services/backup-agent",
+      "services/server/agent",
+      "desk/launcher",
+      "desk/supervisor",
+      "desk/uninstaller"
+    ],
+    "packages": [
+      {
+        "dir": "services/app",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "predev",
+          "dev",
+          "prebuild",
+          "build",
+          "build:dev",
+          "i18n:check",
+          "i18n:audit",
+          "lint",
+          "test",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/server",
+        "name": "kaxafirme-api",
+        "scripts": [
+          "build",
+          "start",
+          "start:dev",
+          "start:debug",
+          "test:environments",
+          "test",
+          "lint",
+          "prisma:generate",
+          "prisma:migrate",
+          "prisma:deploy",
+          "prisma:seed"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "desk/desktop",
+        "name": "kaxafirme-desk-desktop",
+        "scripts": [
+          "start",
+          "test",
+          "pack:linux",
+          "pack:win",
+          "pack"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "kaxafirme-pgtest",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "kaxafirme-worktrees",
+    "promote": false,
+    "go": [
+      "portainer/server/agent",
+      "domains/server/agent",
+      "security/server/agent"
+    ],
+    "packages": [
+      {
+        "dir": "portainer/app",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "predev",
+          "dev",
+          "prebuild",
+          "build",
+          "build:dev",
+          "i18n:check",
+          "i18n:audit",
+          "lint",
+          "test",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "portainer/server",
+        "name": "kaxafirme-api",
+        "scripts": [
+          "build",
+          "start",
+          "start:dev",
+          "start:debug",
+          "test:environments",
+          "test",
+          "lint",
+          "prisma:generate",
+          "prisma:migrate",
+          "prisma:deploy",
+          "prisma:seed"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "domains/app",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "predev",
+          "dev",
+          "prebuild",
+          "build",
+          "build:dev",
+          "i18n:check",
+          "i18n:audit",
+          "lint",
+          "test",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "domains/server",
+        "name": "kaxafirme-api",
+        "scripts": [
+          "build",
+          "start",
+          "start:dev",
+          "start:debug",
+          "test:environments",
+          "test",
+          "lint",
+          "prisma:generate",
+          "prisma:migrate",
+          "prisma:deploy",
+          "prisma:seed"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "security/app",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "predev",
+          "dev",
+          "prebuild",
+          "build",
+          "build:dev",
+          "i18n:check",
+          "i18n:audit",
+          "lint",
+          "test",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "security/server",
+        "name": "kaxafirme-api",
+        "scripts": [
+          "build",
+          "start",
+          "start:dev",
+          "start:debug",
+          "test:environments",
+          "test",
+          "lint",
+          "prisma:generate",
+          "prisma:migrate",
+          "prisma:deploy",
+          "prisma:seed"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "kaxaforte-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/app",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/server",
+        "name": "kaxaforte-api",
+        "scripts": [
+          "build",
+          "db:generate",
+          "db:migrate",
+          "db:push",
+          "test",
+          "start",
+          "dev"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "kitres",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "kitres",
+        "scripts": [
+          "installOn:flocoto",
+          "installOn:workflow",
+          "installOn:Lumaguita",
+          "installOn:LumaguitaFlocoto",
+          "installOn:ContaCorrent",
+          "installOn:workflowExtension",
+          "installOn:Helpdesck",
+          "build:tsc-w",
+          "prepublish",
+          "test",
+          "readme",
+          "test:lumaguita",
+          "export",
+          "test:doc",
+          "test:upgrade",
+          "cataloger",
+          "clean",
+          "teste:cataloger",
+          "test:json"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "kkalculadora",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "knime",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "localsend",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "luma-deploy",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/luma",
+        "name": "com.brainsoftstp.maguita",
+        "scripts": [
+          "tsc",
+          "compile:bin",
+          "compile:build",
+          "compile:win_x64:realese",
+          "build:tsc",
+          "build:tsc-w",
+          "build:nodemon",
+          "test",
+          "test:nodemon:server",
+          "test:nodemon:root",
+          "test:nodemon:public",
+          "test:nodemon:public-nw",
+          "start:server",
+          "database:compile",
+          "database:upgrade",
+          "database:cataloger",
+          "app",
+          "commit-menu"
+        ],
+        "bin": {}
+      },
+      {
+        "dir": "services/luma/client/app",
+        "name": "nw-splash-example",
+        "scripts": [
+          "start"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "lumaguita-secrete",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "mef-inic-deploy",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "mefdeploy",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "images/site-mef-be",
+        "name": "site-mef-be",
+        "scripts": [
+          "build",
+          "console",
+          "deploy",
+          "dev",
+          "develop",
+          "start",
+          "strapi",
+          "upgrade",
+          "upgrade:dry"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "images/site-mef",
+        "name": "site-financa",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "lint"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "minio-s3",
+    "promote": false,
+    "go": [
+      "services/s3-resignor"
+    ],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "narto-drama.com",
+    "promote": false,
+    "go": [
+      "services/backend"
+    ],
+    "packages": [
+      {
+        "dir": "services/frontend",
+        "name": "narto-studio-frontend",
+        "scripts": [
+          "dev",
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "e2e",
+          "format:check",
+          "format"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "nestjs-studio",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "new-divida-deploy",
+    "promote": false,
+    "go": [
+      "services/s3/authelia"
+    ],
+    "packages": [
+      {
+        "dir": "services/s3/authelia/internal/templates/src",
+        "name": "authelia-email-templates",
+        "scripts": [
+          "dev",
+          "buildx",
+          "build",
+          "render"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/s3/authelia/docs",
+        "name": "authelia",
+        "scripts": [
+          "dev",
+          "dev:drafts",
+          "create",
+          "lint",
+          "lint:scripts",
+          "lint:styles",
+          "lint:markdown",
+          "test",
+          "build",
+          "preview",
+          "clean",
+          "clean:build",
+          "clean:install",
+          "clean:lint",
+          "preinfo",
+          "info",
+          "postinfo",
+          "postinstall"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/s3/authelia/web",
+        "name": "authelia",
+        "scripts": [
+          "prepare",
+          "start",
+          "build",
+          "coverage",
+          "lint",
+          "test",
+          "test:watch",
+          "test:preview",
+          "report"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "nginx",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "ocr",
+        "name": "ocr",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "nocobase",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": [
+      "[Errno 13] Permission denied: '/home/zootakuxy/workspace/nocobase/storage/db/postgres'"
+    ]
+  },
+  {
+    "project": "nxpm",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "oh",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "pg-backrest",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "portainer",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "portr",
+    "promote": false,
+    "go": [
+      "."
+    ],
+    "packages": [
+      {
+        "dir": "internal/client/dashboard/ui-v2",
+        "name": "ui-v2",
+        "scripts": [
+          "prebuild",
+          "dev",
+          "predev",
+          "build",
+          "lint",
+          "format",
+          "test",
+          "typecheck",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "internal/server/admin/web-v2",
+        "name": "web-v2",
+        "scripts": [
+          "prebuild",
+          "dev",
+          "predev",
+          "build",
+          "build:app",
+          "lint",
+          "test",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "docs-v2",
+        "name": "docs-v2",
+        "scripts": [
+          "prebuild",
+          "build",
+          "predev",
+          "dev",
+          "start",
+          "export",
+          "mdx",
+          "og",
+          "test:visual",
+          "test:visual:update"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "postgrade",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "postgrade",
+        "scripts": [
+          "lin:tsc -w",
+          "test",
+          "build:images"
+        ],
+        "bin": {
+          "postgrade": "bin/compose.sh",
+          "postgrade-up": "bin/up.sh",
+          "postgrade-init": "bin/init.sh",
+          "postgrade-down": "bin/down.sh"
+        }
+      },
+      {
+        "dir": "admin",
+        "name": "admin.postgrade",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "p2m",
+        "name": "p2m.postgrade",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "postgres",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "postgres-db",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "postgres-image",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "project-context",
+    "promote": false,
+    "go": [
+      "wharness/wharness-2/services/backend",
+      "wharness/wharness/services/backend"
+    ],
+    "packages": [
+      {
+        "dir": "wharness/wharness-2/kernl-context-ses_20260902T193605_0584cbf8ce231c03",
+        "name": "sgdp-excel-mapper",
+        "scripts": [
+          "dev",
+          "build",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "wharness/wharness-2/services/frontend",
+        "name": "kernl-harness-frontend",
+        "scripts": [
+          "dev",
+          "preview",
+          "build",
+          "typecheck",
+          "lint",
+          "test",
+          "e2e"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "wharness/wharness-2/services/desktop",
+        "name": "wharness-desktop",
+        "scripts": [
+          "start",
+          "dev",
+          "check",
+          "build"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "wharness/wharness/services/frontend",
+        "name": "kernl-harness-frontend",
+        "scripts": [
+          "dev",
+          "preview",
+          "build",
+          "typecheck",
+          "lint",
+          "test",
+          "e2e"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "wharness/wharness/services/desktop",
+        "name": "wharness-desktop",
+        "scripts": [
+          "start",
+          "dev",
+          "check",
+          "build"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "psm",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "psm",
+        "scripts": [
+          "publish"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "psm-core",
+        "name": "@prisma-psm/core",
+        "scripts": [
+          "test"
+        ],
+        "bin": {
+          "psm": "src/launcher/index.js"
+        }
+      },
+      {
+        "dir": "psm-pg",
+        "name": "@prisma-psm/pg",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "rae-builder-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/app",
+        "name": "rae-builder-app",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/server",
+        "name": "rae-builder-api",
+        "scripts": [
+          "dev",
+          "prisma:generate",
+          "build",
+          "start",
+          "lint",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "remotes",
+    "promote": false,
+    "go": [
+      "services/frp"
+    ],
+    "packages": [
+      {
+        "dir": "services/frp/web/frpc",
+        "name": "frpc-dashboard",
+        "scripts": [
+          "dev",
+          "build",
+          "preview",
+          "build-only",
+          "type-check",
+          "lint"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/frp/web/frps",
+        "name": "frps-dashboard",
+        "scripts": [
+          "dev",
+          "build",
+          "preview",
+          "build-only",
+          "type-check",
+          "lint"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "s3",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "safe-docs-pdf",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "services",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "setup.d",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "shared-images",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "siage-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "siage-deploy",
+        "scripts": [
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/app",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "start:dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/be",
+        "name": "siage-be",
+        "scripts": [
+          "build",
+          "format",
+          "start",
+          "start:dev",
+          "start:debug",
+          "start:prod",
+          "lint",
+          "test",
+          "test:watch",
+          "test:cov",
+          "test:debug",
+          "test:e2e",
+          "generate:typescript",
+          "filename",
+          "generate:dbml",
+          "database:generate",
+          "compose:start",
+          "prisma:generate",
+          "prisma:migration",
+          "prisma:migrate:deploy",
+          "prisma:migrate:dev",
+          "prisma:migrate:status",
+          "prisma:baseline",
+          "prisma:generate#windows"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "site-mef",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "site-financa",
+        "scripts": [
+          "dev",
+          "build",
+          "start",
+          "lint"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "site-mef-be",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "site-mef-be",
+        "scripts": [
+          "build",
+          "console",
+          "deploy",
+          "dev",
+          "develop",
+          "start",
+          "strapi",
+          "upgrade",
+          "upgrade:dry"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "snx-vpn",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "stp24-deploy",
+    "promote": true,
+    "go": [],
+    "packages": [
+      {
+        "dir": "services/admin",
+        "name": "stp24",
+        "scripts": [
+          "tsc",
+          "test:regression",
+          "postinstall",
+          "start",
+          "cataloger",
+          "nodemon:server",
+          "@development",
+          "@local",
+          "@production"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "teledrive",
+    "promote": true,
+    "go": [
+      "services/backend",
+      "services/worker"
+    ],
+    "packages": [
+      {
+        "dir": "services/migration/prisma",
+        "name": "@teledrive/prisma",
+        "scripts": [
+          "migrate:dev",
+          "migrate:deploy",
+          "migrate:status",
+          "generate",
+          "studio",
+          "format",
+          "validate"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/app",
+        "name": "@teledrive/app",
+        "scripts": [
+          "dev",
+          "build",
+          "preview",
+          "typecheck",
+          "lint"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "tokenshare",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "vite_react_shadcn_ts",
+        "scripts": [
+          "dev",
+          "build",
+          "build:dev",
+          "lint",
+          "preview"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "tomato-agent-policy",
+    "promote": false,
+    "go": [
+      "services/telegram-bot-api",
+      "services/gateway",
+      "services/backend",
+      "services/logs",
+      "services/tv-bridge",
+      "services/telegram-account",
+      "services/data-init",
+      "services/transfer-worker",
+      "services/local-worker-supervisor",
+      "services/shared",
+      "services/vpn-egress",
+      "services/extension-runtime",
+      "services/network-monitor",
+      "services/youtube"
+    ],
+    "packages": [
+      {
+        "dir": "services/frontend",
+        "name": "@webyomi/frontend",
+        "scripts": [
+          "build",
+          "check",
+          "dev",
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/test-runner",
+        "name": "@webyomi/test-runner",
+        "scripts": [
+          "test",
+          "smoke",
+          "subtitles",
+          "covers",
+          "subtitles:live",
+          "runtime",
+          "runtime:images",
+          "runtime:videos",
+          "runtime:animeito",
+          "runtime:vpn",
+          "runtime:install",
+          "probe:playback",
+          "probe:animeito:live",
+          "probe:catalog",
+          "probe:cast",
+          "quality",
+          "test:quality",
+          "home",
+          "pwa",
+          "catalogs:miyomi:works",
+          "catalogs:miyomi",
+          "repositories:activation",
+          "preferences",
+          "settings",
+          "covers:privacy",
+          "covers:recovery",
+          "home:latest",
+          "discovery:errors",
+          "hydration:panel",
+          "monitoring:panel",
+          "covers:health",
+          "details:refresh",
+          "details:titles",
+          "details:metadata",
+          "library:collections",
+          "library:playlists",
+          "downloads:offline",
+          "downloads",
+          "details:relations",
+          "runtime:latest",
+          "player",
+          "player:layout",
+          "reader",
+          "reader:cache",
+          "player:subtitle-style",
+          "player:quality",
+          "player:prefetch",
+          "player:seek:busy",
+          "player:buffering",
+          "player:buffering:paused",
+          "player:downloads",
+          "player:dlna",
+          "player:autoplay",
+          "player:autoplay:reload",
+          "player:audio:recovery",
+          "player:audio:position",
+          "player:resume",
+          "player:recovery",
+          "player:fallback",
+          "player:yokohama:live",
+          "player:animeonsen:live",
+          "player:anitube:live",
+          "player:animeito:live",
+          "player:animesdigital:live",
+          "player:tomato-app:live",
+          "covers:listing",
+          "covers:onsen",
+          "covers:adult:live",
+          "discovery:ranked",
+          "discovery:explore",
+          "discovery:scope",
+          "discovery:local",
+          "discovery:indexing",
+          "discovery:empty",
+          "discovery:extensions",
+          "discovery:languages",
+          "discovery:results",
+          "discovery:return",
+          "discovery:performance",
+          "sharing",
+          "sharing:popups",
+          "sharing:player",
+          "sharing:rich",
+          "sharing:metadata",
+          "archive:connections",
+          "catalogs:miyomi:external",
+          "player:fullscreen:gesture",
+          "player:interactions",
+          "player:navigation",
+          "player:floating",
+          "player:motion",
+          "player:picture",
+          "player:picture:native",
+          "downloads:destinations",
+          "downloads:works",
+          "downloads:control",
+          "downloads:speeds",
+          "workers:uploads",
+          "workers"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "tomato-apk",
+    "promote": false,
+    "go": [
+      "services/telegram-bot-api",
+      "services/gateway",
+      "services/backend",
+      "services/logs",
+      "services/tv-bridge",
+      "services/telegram-account",
+      "services/data-init",
+      "services/transfer-worker",
+      "services/local-worker-supervisor",
+      "services/shared",
+      "services/vpn-egress",
+      "services/extension-runtime",
+      "services/network-monitor",
+      "services/youtube"
+    ],
+    "packages": [
+      {
+        "dir": "services/frontend",
+        "name": "@webyomi/frontend",
+        "scripts": [
+          "build",
+          "check",
+          "dev",
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/test-runner",
+        "name": "@webyomi/test-runner",
+        "scripts": [
+          "test",
+          "smoke",
+          "subtitles",
+          "covers",
+          "subtitles:live",
+          "runtime",
+          "runtime:images",
+          "runtime:videos",
+          "runtime:animeito",
+          "runtime:vpn",
+          "runtime:install",
+          "probe:playback",
+          "probe:animeito:live",
+          "probe:catalog",
+          "probe:cast",
+          "quality",
+          "test:quality",
+          "home",
+          "pwa",
+          "catalogs:miyomi:works",
+          "catalogs:miyomi",
+          "repositories:activation",
+          "preferences",
+          "settings",
+          "covers:privacy",
+          "covers:recovery",
+          "home:latest",
+          "discovery:errors",
+          "hydration:panel",
+          "monitoring:panel",
+          "covers:health",
+          "details:refresh",
+          "details:titles",
+          "details:metadata",
+          "details:series",
+          "library:collections",
+          "library:playlists",
+          "downloads:offline",
+          "downloads",
+          "details:relations",
+          "runtime:latest",
+          "player",
+          "player:layout",
+          "reader",
+          "reader:cache",
+          "player:subtitle-style",
+          "player:quality",
+          "player:prefetch",
+          "player:seek:busy",
+          "player:buffering",
+          "player:buffering:paused",
+          "player:downloads",
+          "player:startup",
+          "player:cache-copy",
+          "player:dlna",
+          "player:autoplay",
+          "player:autoplay:reload",
+          "player:audio:recovery",
+          "player:audio:position",
+          "player:resume",
+          "player:recovery",
+          "player:fallback",
+          "player:yokohama:live",
+          "player:animeonsen:live",
+          "player:anitube:live",
+          "player:kairou:live",
+          "player:animeito:live",
+          "player:animesdigital:live",
+          "player:tomato-app:live",
+          "covers:listing",
+          "covers:onsen",
+          "covers:adult:live",
+          "discovery:ranked",
+          "discovery:load",
+          "discovery:explore",
+          "discovery:scope",
+          "discovery:local",
+          "discovery:indexing",
+          "discovery:empty",
+          "discovery:extensions",
+          "discovery:languages",
+          "discovery:results",
+          "discovery:return",
+          "discovery:performance",
+          "sharing",
+          "sharing:popups",
+          "sharing:player",
+          "sharing:rich",
+          "sharing:metadata",
+          "archive:connections",
+          "catalogs:miyomi:external",
+          "player:fullscreen:gesture",
+          "player:interactions",
+          "player:navigation",
+          "player:floating",
+          "player:motion",
+          "player:picture",
+          "player:picture:native",
+          "downloads:destinations",
+          "downloads:works",
+          "downloads:control",
+          "downloads:speeds",
+          "workers:uploads",
+          "workers",
+          "player:animekai:live"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "vibing",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "vpn-inic",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "wharnex",
+    "promote": false,
+    "go": [
+      "services/backend",
+      "desk/launcher",
+      "desk/supervisor",
+      "desk/uninstaller"
+    ],
+    "packages": [
+      {
+        "dir": "services/frontend",
+        "name": "kernl-harness-frontend",
+        "scripts": [
+          "dev",
+          "preview",
+          "build",
+          "typecheck",
+          "lint",
+          "test",
+          "e2e"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/desktop",
+        "name": "wharness-desktop",
+        "scripts": [
+          "start",
+          "dev",
+          "check",
+          "build"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/desktop/splash",
+        "name": "wharnex-splash",
+        "scripts": [],
+        "bin": null
+      },
+      {
+        "dir": "services/webapp",
+        "name": "wharnex-webapp",
+        "scripts": [
+          "dev",
+          "build",
+          "typecheck",
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "bin/dockerize",
+        "name": "docker-z",
+        "scripts": [
+          "tsc",
+          "test"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "desk/desktop-shell",
+        "name": "wharnex-desk-shell",
+        "scripts": [
+          "stage",
+          "start",
+          "test",
+          "pack:win",
+          "pack:linux"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "desk/desktop-shell/wharnex",
+        "name": "wharness-desktop",
+        "scripts": [
+          "start",
+          "dev",
+          "check",
+          "build"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "desk/desktop-shell/wharnex/splash",
+        "name": "wharnex-splash",
+        "scripts": [],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "wharnex-statable",
+    "promote": false,
+    "go": [
+      "services/backend"
+    ],
+    "packages": [
+      {
+        "dir": "services/frontend",
+        "name": "kernl-harness-frontend",
+        "scripts": [
+          "dev",
+          "preview",
+          "build",
+          "typecheck",
+          "lint",
+          "test",
+          "e2e"
+        ],
+        "bin": null
+      },
+      {
+        "dir": "services/desktop",
+        "name": "wharness-desktop",
+        "scripts": [
+          "start",
+          "dev",
+          "check",
+          "build"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "workflow-secrete",
+    "promote": false,
+    "go": [],
+    "packages": [],
+    "errors": []
+  },
+  {
+    "project": "zulu",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "database-tools",
+        "scripts": [
+          "tsc",
+          "build",
+          "start",
+          "cataloger",
+          "tsc-wath",
+          "nodemon:build",
+          "nodemon:server",
+          "@development",
+          "@local",
+          "@production"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  },
+  {
+    "project": "zulu-app",
+    "promote": false,
+    "go": [],
+    "packages": [
+      {
+        "dir": ".",
+        "name": "zuluTrue",
+        "scripts": [
+          "android",
+          "ios",
+          "lint",
+          "start",
+          "test"
+        ],
+        "bin": null
+      }
+    ],
+    "errors": []
+  }
+]

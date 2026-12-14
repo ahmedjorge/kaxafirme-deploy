@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -35,7 +36,19 @@ func (c *Ctx) runTimeout(d time.Duration, name string, args ...string) (string, 
 
 // CreateRemoteAlias creates a registry alias with retries and backoff (create_remote_alias).
 func (c *Ctx) CreateRemoteAlias(src, dest string, maxAttempts int, wait time.Duration) bool {
-	c.Info("Creating alias: %s -> %s", src, dest)
+	return c.CreateRemoteAliases(src, []string{dest}, maxAttempts, wait)
+}
+
+// CreateRemoteAliases gives src several names in one registry round trip: one manifest read, one write per tag.
+func (c *Ctx) CreateRemoteAliases(src string, dests []string, maxAttempts int, wait time.Duration) bool {
+	for _, d := range dests {
+		c.Info("Creating alias: %s -> %s", src, d)
+	}
+	tagArgs := []string{"buildx", "imagetools", "create"}
+	for _, d := range dests {
+		tagArgs = append(tagArgs, "--tag", d)
+	}
+	tagArgs = append(tagArgs, src)
 	attempt, result, rateLimited := 0, 1, false
 	for attempt < maxAttempts && result != 0 {
 		if attempt > 0 {
@@ -52,7 +65,7 @@ func (c *Ctx) CreateRemoteAlias(src, dest string, maxAttempts int, wait time.Dur
 		}
 		c.Throttle()
 		var out string
-		out, result = c.runTimeout(60*time.Second, "docker", c.dockerArgs("buildx", "imagetools", "create", "--tag", dest, src)...)
+		out, result = c.runTimeout(60*time.Second, "docker", c.dockerArgs(tagArgs...)...)
 		attempt++
 		if result == 0 {
 			break
@@ -99,7 +112,11 @@ func (c *Ctx) printReport() {
 	_ = os.Remove(planFile())
 }
 
+// authDelay spaces registry calls in a paced run (see paced); an authenticated run does not wait.
 func (c *Ctx) authDelay(unauth, auth time.Duration) {
+	if !c.paced() {
+		return
+	}
 	if c.CheckDockerAuth() == "unauthenticated" {
 		c.sleep(unauth)
 	} else {
@@ -117,28 +134,56 @@ func (c *Ctx) ExecutePromotionStep(from, to, fromVersion, toVersion, targets str
 			return
 		}
 		c.startReport("Promotion Report")
-		for n, e := range entries {
-			c.Info("Processing %s...", e.Service)
-			if n > 0 {
-				c.authDelay(3*time.Second, time.Second)
+		// Each service is two registry aliases (versioned and latest) that copy no layers: they run side by
+		// side. The report keeps the plan order whatever the order they finish in.
+		names := make([]string, len(entries))
+		for i, e := range entries {
+			names[i] = e.Service
+		}
+		report := make([][]string, len(entries))
+		var first atomic.Bool
+		first.Store(true)
+		done := c.eachService(c.registryJobs(), names, func(sub *Ctx, i int) bool {
+			e := entries[i]
+			sub.Info("Processing %s...", e.Service)
+			if !first.CompareAndSwap(true, false) {
+				sub.authDelay(3*time.Second, time.Second)
 			}
-			if c.CreateRemoteAlias(e.Src, e.Dest, 20, 5*time.Second) {
-				c.appendReport(fmt.Sprintf("[SUCCESS] %s: %s -> %s", e.Service, e.Src, e.Dest))
-				c.Success("%s promoted successfully (versioned)", e.Service)
-				success++
-				c.authDelay(2*time.Second, time.Second)
-				srcLatest, destLatest := LatestImageName(e.Src), LatestImageName(e.Dest)
-				c.Info("Promoting latest tag for %s...", e.Service)
-				if c.CreateRemoteAlias(srcLatest, destLatest, 20, 5*time.Second) {
-					c.appendReport(fmt.Sprintf("[SUCCESS] %s (latest): %s -> %s", e.Service, srcLatest, destLatest))
-					c.Success("%s latest promoted successfully", e.Service)
-				} else {
-					c.appendReport(fmt.Sprintf("[WARNING] %s (latest): Failed to promote %s -> %s", e.Service, srcLatest, destLatest))
-					c.Warn("%s latest promotion failed (non-critical)", e.Service)
-				}
+			srcLatest, destLatest := LatestImageName(e.Src), LatestImageName(e.Dest)
+			// For a release just published the two tags carry the same image: one call writes both.
+			if sub.latestFollowsSource && srcLatest != e.Src && destLatest != e.Dest &&
+				sub.CreateRemoteAliases(e.Src, []string{e.Dest, destLatest}, 20, 5*time.Second) {
+				report[i] = append(report[i],
+					fmt.Sprintf("[SUCCESS] %s: %s -> %s", e.Service, e.Src, e.Dest),
+					fmt.Sprintf("[SUCCESS] %s (latest): %s -> %s", e.Service, e.Src, destLatest))
+				sub.Success("%s promoted successfully (versioned + latest)", e.Service)
+				return true
+			}
+			if !sub.CreateRemoteAlias(e.Src, e.Dest, 20, 5*time.Second) {
+				report[i] = append(report[i], fmt.Sprintf("[FAILURE] %s: %s -> %s", e.Service, e.Src, e.Dest))
+				sub.Error("%s promotion failed", e.Service)
+				return false
+			}
+			report[i] = append(report[i], fmt.Sprintf("[SUCCESS] %s: %s -> %s", e.Service, e.Src, e.Dest))
+			sub.Success("%s promoted successfully (versioned)", e.Service)
+			sub.authDelay(2*time.Second, time.Second)
+			sub.Info("Promoting latest tag for %s...", e.Service)
+			if sub.CreateRemoteAlias(srcLatest, destLatest, 20, 5*time.Second) {
+				report[i] = append(report[i], fmt.Sprintf("[SUCCESS] %s (latest): %s -> %s", e.Service, srcLatest, destLatest))
+				sub.Success("%s latest promoted successfully", e.Service)
 			} else {
-				c.appendReport(fmt.Sprintf("[FAILURE] %s: %s -> %s", e.Service, e.Src, e.Dest))
-				c.Error("%s promotion failed", e.Service)
+				report[i] = append(report[i], fmt.Sprintf("[WARNING] %s (latest): Failed to promote %s -> %s", e.Service, srcLatest, destLatest))
+				sub.Warn("%s latest promotion failed (non-critical)", e.Service)
+			}
+			return true
+		})
+		for i, ok := range done {
+			for _, line := range report[i] {
+				c.appendReport(line)
+			}
+			if ok {
+				success++
+			} else {
 				failure++
 			}
 		}
@@ -180,7 +225,7 @@ func (c *Ctx) ExecutePromotionChain(from, to, fromVersion, toVersion, targets st
 			if c.CheckDockerAuth() == "unauthenticated" {
 				c.Info("Waiting 30s before next stage (unauthenticated - rate limit protection)...")
 				c.sleep(30 * time.Second)
-			} else {
+			} else if c.paced() {
 				c.Info("Waiting 15s before next stage promotion...")
 				c.sleep(15 * time.Second)
 			}
@@ -248,7 +293,9 @@ func (c *Ctx) ExecuteDowngrade(from, to, fromVersion, toVersion string) {
 	c.printReport()
 }
 
-// BuildServiceWithRetry builds one service, retrying up to maxAttempts times (build_service_with_retry).
+// BuildServiceWithRetry builds one service, retrying up to maxAttempts times (build_service_with_retry). Only a
+// failure that looks like network or registry trouble is repeated: a compile or Dockerfile error fails the
+// same way every time and aborts at once.
 func (c *Ctx) BuildServiceWithRetry(service string, maxAttempts int) bool {
 	c.Info("Building service: %s", service)
 	dockerfile := c.lookup("DOCKERFILE")
@@ -258,11 +305,22 @@ func (c *Ctx) BuildServiceWithRetry(service string, maxAttempts int) bool {
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		c.Info("Attempt %d of %d...", attempt, maxAttempts)
 		args := append(c.ComposeArgs(), "build", "--build-arg", "BUILD_VERSION="+c.Version(), service)
-		if c.RunNoStdin([]string{"DOCKERFILE=" + dockerfile}, "docker", args...) == 0 {
+		tail := newTailWriter(c.Out, 64<<10)
+		cmd := c.Cmd("docker", args...)
+		cmd.Env = c.Environ("DOCKERFILE=" + dockerfile)
+		cmd.Stdout, cmd.Stderr = tail, tail
+		if exitCodeOf(cmd.Run()) == 0 {
 			c.Success("Build successful on attempt %d", attempt)
 			return true
 		}
-		c.Warn("Build failed on attempt %d. Retrying in 10 seconds...", attempt)
+		if !c.transientBuildFailure(tail.String()) {
+			c.Error("Build of '%s' failed with an error that a retry will not fix (not a network or registry failure). Set PROMOTE_BUILD_RETRY_ALL=1 to retry every failure.", service)
+			return false
+		}
+		if attempt == maxAttempts {
+			break
+		}
+		c.Warn("Build failed on attempt %d (network or registry failure). Retrying in 10 seconds...", attempt)
 		for i := 10; i >= 1; i-- {
 			fmt.Fprintf(c.Out, "%d... ", i)
 			c.sleep(time.Second)
@@ -279,7 +337,7 @@ func (c *Ctx) BuildServiceWithRetry(service string, maxAttempts int) bool {
 func (c *Ctx) BuildServicesParallel(jobs, maxAttempts int, services []string) bool {
 	if jobs <= 1 || len(services) <= 1 {
 		for _, s := range services {
-			if !c.BuildServiceWithRetry(s, maxAttempts) {
+			if !c.buildOne(c, s, maxAttempts) {
 				return false
 			}
 		}
@@ -301,7 +359,7 @@ func (c *Ctx) BuildServicesParallel(jobs, maxAttempts int, services []string) bo
 			sub.Out, sub.Err, sub.logger = w, w, logger{out: w}
 			stop := make(chan struct{})
 			go heartbeat(out, w, s, buildHeartbeat, stop)
-			results[i] = sub.BuildServiceWithRetry(s, maxAttempts)
+			results[i] = c.buildOne(&sub, s, maxAttempts)
 			close(stop)
 			w.Flush()
 		}(i, s)
@@ -313,6 +371,18 @@ func (c *Ctx) BuildServicesParallel(jobs, maxAttempts int, services []string) bo
 			ok = false
 			c.Error("Build failed: %s", s)
 		}
+	}
+	return ok
+}
+
+// buildOne builds one service, records how long it took and hands the built service to builtHook (publish next
+// uses it to push the image while the others are still building).
+func (c *Ctx) buildOne(sub *Ctx, service string, maxAttempts int) bool {
+	done := c.timed("build " + service)
+	ok := sub.BuildServiceWithRetry(service, maxAttempts)
+	done()
+	if ok && c.builtHook != nil {
+		c.builtHook(sub, service)
 	}
 	return ok
 }

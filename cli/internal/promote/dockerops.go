@@ -17,7 +17,7 @@ const apiMinInterval = 2 * time.Second
 
 // Throttle spaces Docker API calls (promote-utils.sh throttle_docker_api), remembering the last call in a file.
 func (c *Ctx) Throttle() {
-	if c.getenv("KXF_NO_SLEEP") == "1" {
+	if c.getenv("KXF_NO_SLEEP") == "1" || !c.paced() {
 		return
 	}
 	file := filepath.Join(os.TempDir(), "docker_api_last_call")
@@ -91,13 +91,19 @@ func (c *Ctx) ProjectDockerHubProfiles() []string {
 	return out
 }
 
-// CheckDockerAuth returns "authenticated" when `docker info` reports a username.
+// CheckDockerAuth returns "authenticated" when `docker info` reports a username. The answer is asked once
+// per run and per credentials directory: it does not change while a command runs.
 func (c *Ctx) CheckDockerAuth() string {
+	if key := c.DockerConfig + "\x00"; strings.HasPrefix(c.authState, key) {
+		return strings.TrimPrefix(c.authState, key)
+	}
+	state := "unauthenticated"
 	out, _ := c.Combined(nil, "docker", c.dockerArgs("info")...)
 	if strings.Contains(strings.ToLower(out), "username") {
-		return "authenticated"
+		state = "authenticated"
 	}
-	return "unauthenticated"
+	c.authState = c.DockerConfig + "\x00" + state
+	return state
 }
 
 // WarnRateLimits explains the Docker Hub limits when not authenticated.
@@ -351,7 +357,8 @@ func jsonKeyOrder(doc, field string) []string {
 	return nil
 }
 
-var versionSuffix = regexp.MustCompile(`-v?[0-9]+\.[0-9]+\.[0-9]+$`)
+// versionSuffix is a version of any number of segments: v1.0.6, but also v8.38.85.3 (projects with four).
+var versionSuffix = regexp.MustCompile(`-v?[0-9]+(\.[0-9]+)+$`)
 
 // LatestImageName turns …-v1.0.6 into …-latest (get_latest_image_name / get_latest_git_tag).
 func LatestImageName(versioned string) string {
@@ -374,7 +381,7 @@ func (c *Ctx) TagAndPushWithLatest(versioned string) bool {
 		return false
 	}
 	c.Success("Pushed versioned: %s", versioned)
-	c.sleep(2 * time.Second)
+	c.authDelay(2*time.Second, 2*time.Second)
 	c.Info("Pushing latest image: %s", latest)
 	c.Throttle()
 	if c.Run("docker", c.dockerArgs("push", latest)...) != 0 {
@@ -447,8 +454,39 @@ func (c *Ctx) PushGitTags() {
 	}
 }
 
-// CreateGitTagsWithLatest creates the versioned tag and its -latest twin.
+// CreateGitTagsWithLatest creates the versioned tag and its -latest twin. In a submodule both are pushed in
+// one `git push` of just those two refs: `push --tags` once per tag sent every tag of the repository twice per
+// service, and that cost grows with every release.
 func (c *Ctx) CreateGitTagsWithLatest(tag, buildContext string) {
-	c.CreateGitTag(tag, buildContext)
-	c.CreateGitTag(LatestImageName(tag), buildContext)
+	latest := LatestImageName(tag)
+	dir := c.Path(buildContext)
+	if tag == "" || latest == tag || c.superprojectRoot(dir) == "" {
+		c.CreateGitTag(tag, buildContext)
+		c.CreateGitTag(latest, buildContext)
+		return
+	}
+	inDir := func(args ...string) (string, int) {
+		cmd := c.Cmd("git", args...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		return strings.TrimSpace(string(out)), exitCodeOf(err)
+	}
+	c.Info("Creating git tags in submodule: %s, %s", tag, latest)
+	for _, t := range []string{tag, latest} {
+		if out, code := inDir("tag", "-f", t); code != 0 {
+			c.Warn("Failed to create git tag in submodule: %s (%s)", t, out)
+			return
+		}
+	}
+	remote := "origin"
+	if branch, code := inDir("symbolic-ref", "--quiet", "--short", "HEAD"); code == 0 && branch != "" {
+		if r, code := inDir("config", "--get", "branch."+branch+".remote"); code == 0 && r != "" && r != "." {
+			remote = r
+		}
+	}
+	if out, code := inDir("push", "--force", remote, "refs/tags/"+tag, "refs/tags/"+latest); code == 0 {
+		c.Success("Git tags pushed to submodule remote: %s, %s", tag, latest)
+	} else {
+		c.Warn("Failed to push git tags to submodule remote '%s': %s", remote, out)
+	}
 }

@@ -1,0 +1,174 @@
+[
+  {
+    "project": "SGDP-DEPLOY",
+    "target": "sgdp-formatter-auth",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "bindnet",
+    "target": "backend",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "bindnet",
+    "target": "dns-provider",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "bindnet",
+    "target": "controller",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "flowcore-agentic",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "worker",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "flowkey-sync",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "grant-catalog",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "policy-catalog",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "backend",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "desk-launcher",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "desk-supervisor",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowcore-deploy",
+    "target": "desk-uninstaller",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowdocs-deploy",
+    "target": "flowkey-sync",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowdocs-deploy",
+    "target": "catalog",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowdocs-deploy",
+    "target": "flowkey-admin",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowdocs-deploy",
+    "target": "backend",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "flowdocs-deploy",
+    "target": "migrate",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "target": "kxf",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "target": "kxf-sign",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "target": "backup-agent",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "target": "agent",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "target": "vaultd",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "target": "desk-launcher",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "target": "desk-supervisor",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "target": "desk-uninstaller",
+    "passed": true,
+    "diagnostic": ""
+  },
+  {
+    "project": "teledrive",
+    "target": "backend",
+    "passed": false,
+    "diagnostic": "go list exceeded 45s",
+    "offline_diagnostic": "go: downloading github.com/klauspost/compress v1.18.6",
+    "offline_passed": true
+  },
+  {
+    "project": "teledrive",
+    "target": "worker",
+    "passed": false,
+    "diagnostic": "go list exceeded 45s",
+    "offline_diagnostic": "go: downloading github.com/klauspost/compress v1.16.7",
+    "offline_passed": true
+  }
+]

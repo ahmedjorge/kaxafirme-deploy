@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"kaxafirme/kxf/internal/home"
+	"kaxafirme/kxf/internal/project"
 )
 
 // Commands lists every promote command, in the order of the main help.
@@ -24,6 +25,9 @@ var Commands = []string{"init", "plan", "stage", "promote", "publish", "main", "
 func Run(args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
 	cwd, _ := os.Getwd()
 	dir, err := home.Find(getenv, cwd)
+	if err == nil {
+		_, err = project.File(dir)
+	}
 	if err != nil {
 		fmt.Fprintln(stderr, "kxf promote:", err)
 		return 1
