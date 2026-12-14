@@ -1,14 +1,14 @@
 # Changelog
 
 ## Unreleased
+### Chat 3867b7ca-ba51-4de9-a235-93612c91ce32 (2026-12-14)
+
+- perf(kxf promote): com a conta Docker Hub autenticada, `publish next` publica e promove até 3 serviços em simultâneo (`PROMOTE_PUSH_JOBS`), sem pausas entre chamadas ao registo; `latest` é um alias de registo e as tags Git de um submódulo seguem num só push. `PROMOTE_API_THROTTLE=1` repõe o ritmo antigo.
+- feat(kxf promote): `publish next` publica sempre no Docker Hub e faz sempre commit e push do `VERSION`; `--with-git` só decide se a release é também publicada no Git (tags da versão e `latest`).
+
 ### Chat f9807720-7960-4489-8553-11540e05ae4f (2026-12-14)
 
-_(reserved — no entries yet)_
-
-
-### Chat 087570df-5ceb-47f5-8856-91356c473c55 (2026-12-13)
-
-_(reserved — no entries yet)_
+- fix(stacks): atualizar uma stack Git de um projeto migrado para `kaxf.yml` já não falha com «O template não pode ler ligações simbólicas». O servidor lia os stages só do `promote.yml`, que a migração deixa como ligação simbólica para `kaxf.yml`; agora lê o manifesto pela ordem da CLI (`kaxf.yml`, `kaxf.yaml`, `kxf.yml`, `kxf.yaml`, `promote.yml`) e um manifesto ilegível deixa apenas de sugerir stages. O `project` aplicado a `PROJECT` no deploy segue a mesma ordem.
 
 
 ### Chat d470bf67-d66c-4e7e-b14e-7b0d1110fca0 (2026-12-12)
