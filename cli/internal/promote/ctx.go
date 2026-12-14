@@ -39,6 +39,10 @@ type Ctx struct {
 	logger       logger
 	reader       *bufio.Reader
 	watchStop    chan struct{}
+
+	phases              *phaseTimes                    // timing of the phases of a long command (nil: not collected)
+	builtHook           func(sub *Ctx, service string) // runs right after a service was built (publish next pushes it)
+	latestFollowsSource bool                           // the latest tag of the source stage is the version being promoted
 }
 
 // NewCtx prepares a context rooted at dir. home is the bin directory ("" when unknown).

@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -336,13 +337,8 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 		c.Warn("VERSION reverted to %s", current)
 	}
 
-	c.Step("Step 1", "Building images with version "+next)
-	if c.CmdBuild(targets) != 0 {
-		c.Error("Build failed. Aborting promotion.")
-		revert()
-		c.Exit(1)
-	}
-	c.Step("Step 2", "Publishing main images to remote")
+	// Everything that can fail without a build is checked first: a missing login or compose configuration must not
+	// surface only after the slowest build.
 	if c.CheckDockerAuth() == "unauthenticated" {
 		c.Error("Not authenticated with Docker Hub")
 		c.Info("Please run: docker login")
@@ -356,30 +352,92 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 		c.Exit(1)
 	}
 	services := cfg.BuildServices()
-	if len(services) == 0 {
-		c.Info("No services with build configuration found")
-	} else {
-		jobs := c.registryJobs()
+	c.phases = newPhaseTimes()
+	defer c.printTimings()
+
+	// Each image is pushed as soon as its build ends, while the others are still building (the slowest build no
+	// longer holds back the push of the rest). PROMOTE_PUBLISH_PIPELINE=0 returns to build everything, then push.
+	pipeline := len(services) > 0 && c.lookup("PROMOTE_PUBLISH_PIPELINE") != "0"
+	jobs := c.registryJobs()
+	var pushWG sync.WaitGroup
+	var pushMu sync.Mutex
+	pushed, pushFailed := map[string]bool{}, false
+	if pipeline {
 		if c.paced() {
 			c.Info("Using API throttling (2s min interval) to avoid Docker Hub abuse rate limits")
 		} else {
-			c.Info("Publishing up to %d services at a time (PROMOTE_PUSH_JOBS)", jobs)
+			c.Info("Pushing each image as soon as it is built, up to %d at a time (PROMOTE_PUSH_JOBS)", jobs)
 		}
-		var selected []string
-		for _, s := range services {
-			if len(targets) > 0 && !slices.Contains(targets, s) {
-				c.Info("Skipping %s (not in target services list)", s)
-				continue
+		slots := make(chan struct{}, jobs)
+		c.builtHook = func(built *Ctx, s string) {
+			sub := new(Ctx)
+			*sub = *built // an own copy: in a serial build the next build keeps using the original
+			pushWG.Add(1)
+			go func() {
+				defer pushWG.Done()
+				slots <- struct{}{}
+				defer func() { <-slots }()
+				if pw, ok := sub.Out.(*prefixWriter); ok {
+					defer pw.Flush()
+				}
+				ok := sub.publishService(cfg, s, gitRelease)
+				pushMu.Lock()
+				pushed[s] = true
+				if !ok {
+					pushFailed = true
+				}
+				pushMu.Unlock()
+			}()
+		}
+	}
+
+	c.Step("Step 1", "Building images with version "+next)
+	buildOK := c.CmdBuild(targets) == 0
+	c.builtHook = nil
+	endWait := c.timed("waiting for pushes")
+	pushWG.Wait()
+	endWait()
+	if !buildOK {
+		pushMu.Lock()
+		n := len(pushed)
+		pushMu.Unlock()
+		c.Error("Build failed. Aborting promotion.")
+		if n > 0 {
+			c.Warn("%d image(s) were already pushed with version %s; they are overwritten when the release is retried.", n, next)
+		}
+		revert()
+		c.Exit(1)
+	}
+	c.Step("Step 2", "Publishing main images to remote")
+	if !pipeline {
+		if len(services) == 0 {
+			c.Info("No services with build configuration found")
+		} else {
+			if c.paced() {
+				c.Info("Using API throttling (2s min interval) to avoid Docker Hub abuse rate limits")
+			} else {
+				c.Info("Publishing up to %d services at a time (PROMOTE_PUSH_JOBS)", jobs)
 			}
-			selected = append(selected, s)
+			var selected []string
+			for _, s := range services {
+				if len(targets) > 0 && !slices.Contains(targets, s) {
+					c.Info("Skipping %s (not in target services list)", s)
+					continue
+				}
+				selected = append(selected, s)
+			}
+			end := c.timed("push (all services)")
+			pushFailed = slices.Contains(c.eachService(jobs, selected, func(sub *Ctx, i int) bool {
+				return sub.publishService(cfg, selected[i], gitRelease)
+			}), false)
+			end()
 		}
-		failed := slices.Contains(c.eachService(jobs, selected, func(sub *Ctx, i int) bool {
-			return sub.publishService(cfg, selected[i], gitRelease)
-		}), false)
+	}
+	if len(services) > 0 {
 		if gitRelease {
 			c.PushGitTags()
 		}
-		if failed {
+		if pushFailed {
 			c.Error("Some services failed to publish")
 			revert()
 			c.Exit(1)
@@ -389,7 +447,10 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 	// Record the published version in the repository. A rejected push means the remote moved meanwhile.
 	if recordInGit {
 		c.Step("Git", "Committing and pushing VERSION "+next)
-		if !c.VersionGitCommitPush(vg, next) {
+		endGit := c.timed("git: commit and push VERSION")
+		committed := c.VersionGitCommitPush(vg, next)
+		endGit()
+		if !committed {
 			_ = SetVersion(c.Dir, current)
 			c.Warn("VERSION reverted to %s", current)
 			c.Exit(1)
@@ -401,7 +462,12 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 		for _, t := range targets {
 			stageArgs = append(stageArgs, "--service", t)
 		}
-		if c.CmdStage(stageArgs) != 0 {
+		// The latest tag of main was just aliased to this very version, so it can be promoted with the versioned tag.
+		c.latestFollowsSource = true
+		endPromote := c.timed("promotion main -> " + stage)
+		promoted := c.CmdStage(stageArgs) == 0
+		endPromote()
+		if !promoted {
 			c.Error("Promotion failed. VERSION remains at %s.", next)
 			c.Exit(1)
 		}
@@ -420,6 +486,7 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 // for a Git release (--with-git), tags its sources. The latest tag is a registry alias of the versioned image just pushed: no second upload
 // negotiation of every layer. It returns false when the versioned image could not be published.
 func (c *Ctx) publishService(cfg *ComposeConfig, s string, gitRelease bool) bool {
+	defer c.timed("push " + s)()
 	img := cfg.ServiceImage(s)
 	if img == "null" || img == "" {
 		c.Error("%s: No image defined", s)
