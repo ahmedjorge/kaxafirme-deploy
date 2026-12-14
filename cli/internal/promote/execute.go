@@ -99,7 +99,11 @@ func (c *Ctx) printReport() {
 	_ = os.Remove(planFile())
 }
 
+// authDelay spaces registry calls in a paced run (see paced); an authenticated run does not wait.
 func (c *Ctx) authDelay(unauth, auth time.Duration) {
+	if !c.paced() {
+		return
+	}
 	if c.CheckDockerAuth() == "unauthenticated" {
 		c.sleep(unauth)
 	} else {
@@ -117,28 +121,47 @@ func (c *Ctx) ExecutePromotionStep(from, to, fromVersion, toVersion, targets str
 			return
 		}
 		c.startReport("Promotion Report")
-		for n, e := range entries {
-			c.Info("Processing %s...", e.Service)
-			if n > 0 {
-				c.authDelay(3*time.Second, time.Second)
+		// Each service is two registry aliases (versioned and latest) that copy no layers: they run side by
+		// side. The report keeps the plan order whatever the order they finish in.
+		names := make([]string, len(entries))
+		for i, e := range entries {
+			names[i] = e.Service
+		}
+		report := make([][]string, len(entries))
+		first := true
+		done := c.eachService(c.registryJobs(), names, func(sub *Ctx, i int) bool {
+			e := entries[i]
+			sub.Info("Processing %s...", e.Service)
+			if !first {
+				sub.authDelay(3*time.Second, time.Second)
 			}
-			if c.CreateRemoteAlias(e.Src, e.Dest, 20, 5*time.Second) {
-				c.appendReport(fmt.Sprintf("[SUCCESS] %s: %s -> %s", e.Service, e.Src, e.Dest))
-				c.Success("%s promoted successfully (versioned)", e.Service)
-				success++
-				c.authDelay(2*time.Second, time.Second)
-				srcLatest, destLatest := LatestImageName(e.Src), LatestImageName(e.Dest)
-				c.Info("Promoting latest tag for %s...", e.Service)
-				if c.CreateRemoteAlias(srcLatest, destLatest, 20, 5*time.Second) {
-					c.appendReport(fmt.Sprintf("[SUCCESS] %s (latest): %s -> %s", e.Service, srcLatest, destLatest))
-					c.Success("%s latest promoted successfully", e.Service)
-				} else {
-					c.appendReport(fmt.Sprintf("[WARNING] %s (latest): Failed to promote %s -> %s", e.Service, srcLatest, destLatest))
-					c.Warn("%s latest promotion failed (non-critical)", e.Service)
-				}
+			first = false
+			if !sub.CreateRemoteAlias(e.Src, e.Dest, 20, 5*time.Second) {
+				report[i] = append(report[i], fmt.Sprintf("[FAILURE] %s: %s -> %s", e.Service, e.Src, e.Dest))
+				sub.Error("%s promotion failed", e.Service)
+				return false
+			}
+			report[i] = append(report[i], fmt.Sprintf("[SUCCESS] %s: %s -> %s", e.Service, e.Src, e.Dest))
+			sub.Success("%s promoted successfully (versioned)", e.Service)
+			sub.authDelay(2*time.Second, time.Second)
+			srcLatest, destLatest := LatestImageName(e.Src), LatestImageName(e.Dest)
+			sub.Info("Promoting latest tag for %s...", e.Service)
+			if sub.CreateRemoteAlias(srcLatest, destLatest, 20, 5*time.Second) {
+				report[i] = append(report[i], fmt.Sprintf("[SUCCESS] %s (latest): %s -> %s", e.Service, srcLatest, destLatest))
+				sub.Success("%s latest promoted successfully", e.Service)
 			} else {
-				c.appendReport(fmt.Sprintf("[FAILURE] %s: %s -> %s", e.Service, e.Src, e.Dest))
-				c.Error("%s promotion failed", e.Service)
+				report[i] = append(report[i], fmt.Sprintf("[WARNING] %s (latest): Failed to promote %s -> %s", e.Service, srcLatest, destLatest))
+				sub.Warn("%s latest promotion failed (non-critical)", e.Service)
+			}
+			return true
+		})
+		for i, ok := range done {
+			for _, line := range report[i] {
+				c.appendReport(line)
+			}
+			if ok {
+				success++
+			} else {
 				failure++
 			}
 		}
@@ -180,7 +203,7 @@ func (c *Ctx) ExecutePromotionChain(from, to, fromVersion, toVersion, targets st
 			if c.CheckDockerAuth() == "unauthenticated" {
 				c.Info("Waiting 30s before next stage (unauthenticated - rate limit protection)...")
 				c.sleep(30 * time.Second)
-			} else {
+			} else if c.paced() {
 				c.Info("Waiting 15s before next stage promotion...")
 				c.sleep(15 * time.Second)
 			}

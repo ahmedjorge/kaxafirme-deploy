@@ -60,9 +60,14 @@ func (c *Ctx) GeneratePlan(from, to, fromVersion, toVersion, targets string) []p
 	}
 	var entries []planEntry
 	var lines []string
-	for _, s := range services {
+	// One registry lookup per service: they do not depend on each other.
+	remote := c.eachService(c.registryJobs(), services, func(sub *Ctx, i int) bool {
+		img := src.ServiceImage(services[i])
+		return img != "null" && img != "" && sub.ImageExistsRemote(img)
+	})
+	for i, s := range services {
 		e := planEntry{Service: s, Src: src.ServiceImage(s), Dest: dst.ServiceImage(s), BuildAt: "N/A"}
-		if e.Src != "null" && e.Src != "" && c.ImageExistsRemote(e.Src) {
+		if remote[i] {
 			e.BuildAt = "REMOTE"
 		}
 		if e.BuildAt != "N/A" {
