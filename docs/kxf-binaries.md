@@ -217,6 +217,20 @@ uma janela nativa desenhada pelo WebView2 do sistema (sem navegador); aplicaçõ
 são atualizadas pelo serviço KXF Updater, que tem os privilégios necessários. No Linux/macOS usa
 os diálogos do sistema.
 
+No Windows e no Linux o KXF Updater mostra um ícone na bandeja desde o login (estado das
+atualizações, abrir a janela, procurar agora); fechar o ícone não para as atualizações. No macOS
+ainda não há ícone. / A tray icon (Windows, Linux) shows the update state and opens the window.
+
+### Desinstalação
+
+O desinstalador guardado na pasta da instalação corre sempre como cópia temporária separada,
+para a pasta não ter ficheiros abertos. Para e remove o serviço, termina todos os processos que
+correm da instalação (aplicação, ícone na bandeja, host do serviço) e só depois apaga os ficheiros;
+a cópia temporária é apagada quando termina.
+
+The uninstaller runs as a separate temporary copy; it stops and removes the service and ends
+every process of the installation before deleting its files.
+
 ### Ícone na bandeja de um serviço
 
 Um serviço corre fora da sessão do utilizador e não mostra ícone na bandeja.

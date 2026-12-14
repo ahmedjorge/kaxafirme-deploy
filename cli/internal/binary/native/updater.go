@@ -151,6 +151,10 @@ func updaterLauncher(icon []byte) {
 		if len(icon) > 0 {
 			_ = write(iconPath, icon, 0644)
 		}
+		// The tray icon starts at every login, and now.
+		if write(filepath.Join(h, ".config", "autostart", "kxf-updater-tray.desktop"), []byte("[Desktop Entry]\nType=Application\nName=KXF Updater\nExec="+desktopQuote(p)+" session\nIcon="+iconPath+"\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"), 0644) == nil {
+			_ = Launch(Record{Binary: p}, "session")
+		}
 		_ = write(filepath.Join(h, ".local", "share", "applications", "kxf-updater.desktop"), []byte("[Desktop Entry]\nType=Application\nName=KXF Updater\nName[pt]=Atualizações KaxaFirme\nComment=KaxaFirme application updates\nComment[pt]=Atualizações das aplicações KaxaFirme\nExec="+desktopQuote(p)+"\nIcon="+iconPath+"\nCategories=System;Settings;\nTerminal=false\n"), 0644)
 	}
 }

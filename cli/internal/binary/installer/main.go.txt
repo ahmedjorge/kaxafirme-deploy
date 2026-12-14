@@ -41,6 +41,11 @@ func main() {
 		fail(e)
 	}
 	s.ServiceHost, s.Icon, s.ICNS = servicePayload, iconPNG, iconICNS
+	// The uninstaller kept in the installation folder runs as a separate temporary copy, so
+	// the folder can be removed while it works.
+	if self, e := os.Executable(); e == nil && DetachUninstaller(s, self, interactive()) {
+		return
+	}
 	mode, result := "", ""
 	reinstall, uninstall, cli, gui, register := false, false, false, false, true
 	args := os.Args[1:]

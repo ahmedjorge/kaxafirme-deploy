@@ -85,6 +85,19 @@ main::-webkit-scrollbar { width: 10px; } main::-webkit-scrollbar-thumb { backgro
 .empty img { width: 72px; opacity: .9; border-radius: 18px; margin-bottom: 14px; }
 .empty h2 { color: var(--text); margin: 0 0 6px; font-size: 17px; font-weight: 600; }
 footer { display: flex; align-items: center; gap: 10px; padding: 12px 32px 16px; color: var(--faint); font-size: 12px; border-top: 1px solid var(--line); }
+.card { position: relative; }
+.actions { grid-column: 2 / -1; display: flex; gap: 6px; margin-top: -4px; padding-top: 12px; border-top: 1px dashed var(--line); flex-wrap: wrap; }
+.act { font-size: 12.5px; font-weight: 500; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+.act:hover:not(:disabled) { border-color: rgba(155, 226, 45, .55); background: var(--accent-soft); }
+.act.danger { color: var(--danger); margin-left: auto; } .act.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: transparent; }
+.act svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sep { width: 1px; background: var(--line); margin: 3px 2px; }
+.modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.35); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 9; animation: fade .15s ease; }
+@keyframes fade { from { opacity: 0; } }
+.modal { width: min(420px, 86vw); background: var(--surface); border-radius: 18px; padding: 22px 22px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); border: 1px solid var(--line); animation: rise .2s ease; }
+.modal h3 { margin: 0 0 8px; font-size: 16px; } .modal p { margin: 0 0 18px; color: var(--muted); }
+.modal .row { display: flex; justify-content: flex-end; gap: 8px; }
+.btn-danger { background: var(--danger); color: #fff; }
 .toast { position: fixed; left: 50%; bottom: 58px; transform: translate(-50%, 20px); opacity: 0; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow); transition: all .25s ease; z-index: 5; max-width: 80vw; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
@@ -112,7 +125,11 @@ const T = {
     running_n: n => n + " em execução", checked: t => "Última verificação às " + t, never: "Ainda não verificado",
     emptyTitle: "Nenhuma aplicação KXF instalada", emptyText: "As aplicações instaladas com o KaxaFirme aparecem aqui.",
     staged: "Descarregada; aguarda instalação", "pending-approval": "A aguardar a sua aprovação", approved: "Aprovada; a instalar", restart: "Atualizada; reinicia em breve", declined: "Adiada por si",
-    done: v => "Atualizada para " + v + ".", failed: "Não foi possível atualizar: ", offline: "Sem ligação às releases: ", open: "Abrir"
+    done: v => "Atualizada para " + v + ".", failed: "Não foi possível concluir: ", offline: "Sem ligação às releases: ", open: "Abrir",
+    notPublished: "Ainda não há releases com atualizações publicadas", stopApp: "Parar", restartApp: "Reiniciar", startService: "Iniciar serviço",
+    stopService: "Parar serviço", restartService: "Reiniciar serviço", appLogs: "Ver logs", folder: "Abrir pasta", uninstall: "Desinstalar",
+    confirmUninstall: t => "Desinstalar " + t + "?", confirmUninstallText: "O serviço é parado e removido, os processos terminados e os ficheiros apagados.",
+    cancel: "Cancelar", adminHint: "Pode ser pedida permissão de administrador.", actionDone: "Pedido enviado."
   },
   en: {
     title: "KaxaFirme Updates", subtitle: "KXF applications installed on this computer", check: "Check for updates",
@@ -124,7 +141,11 @@ const T = {
     running_n: n => n + " running", checked: t => "Last checked at " + t, never: "Not checked yet",
     emptyTitle: "No KXF applications installed", emptyText: "Applications installed with KaxaFirme appear here.",
     staged: "Downloaded; waiting to install", "pending-approval": "Waiting for your approval", approved: "Approved; installing", restart: "Updated; restarting soon", declined: "Postponed by you",
-    done: v => "Updated to " + v + ".", failed: "Could not update: ", offline: "Releases unreachable: ", open: "Open"
+    done: v => "Updated to " + v + ".", failed: "Could not complete: ", offline: "Releases unreachable: ", open: "Open",
+    notPublished: "No release with updates has been published yet", stopApp: "Stop", restartApp: "Restart", startService: "Start service",
+    stopService: "Stop service", restartService: "Restart service", appLogs: "View logs", folder: "Open folder", uninstall: "Uninstall",
+    confirmUninstall: t => "Uninstall " + t + "?", confirmUninstallText: "The service is stopped and removed, its processes ended and its files deleted.",
+    cancel: "Cancel", adminHint: "Administrator permission may be requested.", actionDone: "Request sent."
   }
 };
 let L = T.pt, apps = null, busy = {}, checking = false, checkedAt = null;
@@ -134,6 +155,37 @@ const send = (cmd, id) => window.kxf_request && window.kxf_request(JSON.stringif
 function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 4200); }
 function translate() { document.querySelectorAll("[data-t]").forEach(e => e.textContent = L[e.dataset.t]); document.title = L.title; }
 function initials(t) { return esc(t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("")); }
+const I = {
+  open: '<svg viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  start: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
+  restart: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>',
+  logs: '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h6"/></svg>',
+  folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>'
+};
+const act = (cmd, id, icon, label, cls = "") => `<button class="act ${cls}" data-act="${cmd}" data-id="${esc(id)}">${I[icon]}${label}</button>`;
+function actions(a) {
+  const b = [];
+  if (a.mode !== "service") {
+    b.push(a.running ? act("restart-app", a.id, "restart", L.restartApp) + act("stop-app", a.id, "stop", L.stopApp) : act("open", a.id, "open", L.open));
+  }
+  if (a.hasService) {
+    if (b.length) b.push('<span class="sep"></span>');
+    b.push(a.serviceRunning ? act("restart-service", a.id, "restart", L.restartService) + act("stop-service", a.id, "stop", L.stopService) : act("start-service", a.id, "start", L.startService));
+  }
+  b.push('<span class="sep"></span>');
+  if (a.hasLog) b.push(act("app-logs", a.id, "logs", L.appLogs));
+  b.push(act("folder", a.id, "folder", L.folder));
+  if (a.canUninstall) b.push(act("uninstall", a.id, "trash", L.uninstall, "danger"));
+  return `<div class="actions">${b.join("")}</div>`;
+}
+function confirmDialog(title, text, okLabel, onOk) {
+  const m = document.createElement("div"); m.className = "modal-back";
+  m.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button class="act" data-x="0">${L.cancel}</button><button class="btn-danger" data-x="1">${esc(okLabel)}</button></div></div>`;
+  m.onclick = e => { const x = e.target.dataset.x; if (e.target === m || x === "0") m.remove(); if (x === "1") { m.remove(); onOk(); } };
+  document.body.appendChild(m);
+}
 function card(a, i) {
   const hue = [...a.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const icon = a.icon ? `<img class="icon" src="${a.icon}" alt="">` : `<div class="icon initials" style="background:linear-gradient(135deg,hsl(${hue} 55% 46%),hsl(${(hue + 40) % 360} 60% 30%))">${initials(a.title)}</div>`;
@@ -143,11 +195,12 @@ function card(a, i) {
   if (a.urgency === "critical" && a.available) pills.push(`<span class="pill critical">${L.critical}</span>`);
   let side;
   if (busy[a.id]) side = `<button class="primary" disabled><span class="spinner"></span>${L.updating}</button><span class="hint">${esc(busy[a.id] === "queued" ? L.queued : "")}</span>`;
-  else if (a.available) side = `<span class="avail">${L.available} <b>${esc(a.latest)}</b></span><button class="primary" data-update="${esc(a.id)}">${L.update}</button><span class="hint">${esc(L[a.status] || L[a.policy] || "")}</span>`;
+  else if (a.available) side = `<span class="avail">${L.available} <b>${esc(String(a.latest).replace(/^v/, ""))}</b></span><button class="primary" data-update="${esc(a.id)}">${L.update}</button><span class="hint">${esc(L[a.status] || L[a.policy] || "")}</span>`;
   else if (!a.updates) side = `<span class="hint">${L.noUpdates}</span>`;
+  else if (a.errorCode === "not-published") side = `<span class="hint">${L.notPublished}</span>`;
   else if (a.error) side = `<span class="notice">${esc(L.offline + a.error)}</span>`;
   else side = `<span class="uptodate">✓ ${L.upToDate}</span><span class="hint">${esc(L[a.policy] || "")}</span>`;
-  return `<div class="card ${a.available ? "has-update" : ""}" style="animation-delay:${i * 40}ms">${icon}<div><div class="name">${esc(a.title)}<span class="version">v${esc(a.version)}</span></div><div class="meta">${pills.join("")}</div></div><div class="side">${side}</div></div>`;
+  return `<div class="card ${a.available ? "has-update" : ""}" style="animation-delay:${i * 40}ms">${icon}<div><div class="name">${esc(a.title)}<span class="version">v${esc(String(a.version).replace(/^v/, ""))}</span></div><div class="meta">${pills.join("")}</div></div><div class="side">${side}</div>${actions(a)}</div>`;
 }
 function render() {
   if (!apps) return;
@@ -157,12 +210,23 @@ function render() {
   const n = apps.filter(a => a.available).length, r = apps.filter(a => a.running || a.serviceRunning).length;
   if (apps.length) $("summary").innerHTML = `<span class="chip"><b>${L.apps(apps.length)}</b></span><span class="chip">${L.running_n(r)}</span>` + (n ? `<span class="chip" style="color:var(--text);border-color:rgba(155,226,45,.5)"><b>${L.updates(n)}</b></span>` : "");
   $("status").textContent = checkedAt ? L.checked(checkedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : L.never;
+  list.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+    const app = apps.find(x => x.id === b.dataset.id);
+    if (b.dataset.act === "uninstall") return confirmDialog(L.confirmUninstall(app.title), L.confirmUninstallText, L.uninstall, () => send("uninstall", app.id));
+    if (b.dataset.act.endsWith("-service")) toast(L.adminHint);
+    b.disabled = true; send(b.dataset.act, app.id);
+  });
   list.querySelectorAll("[data-update]").forEach(b => b.onclick = () => { busy[b.dataset.update] = "running"; render(); send("update", b.dataset.update); });
 }
 function setChecking(on) { checking = on; $("check").disabled = on; $("check-icon").outerHTML = on ? `<span id="check-icon" class="spinner"></span>` : `<span id="check-icon">↻</span>`; $("check").lastElementChild.textContent = on ? L.checking : L.check; }
 window.kxfEvent = (type, data) => {
   if (type === "info") { L = T[data.lang] || T.pt; translate(); render(); }
-  if (type === "apps") { apps = data.apps || []; if (data.online) { checkedAt = new Date(); setChecking(false); } render(); }
+  if (type === "apps") {
+    const fresh = data.apps || [];
+    if (data.refresh && apps) fresh.forEach(f => { const o = apps.find(x => x.id === f.id); if (o) ["latest", "policy", "urgency", "available", "error", "errorCode"].forEach(k => f[k] = o[k]); });
+    apps = fresh; if (data.online) { checkedAt = new Date(); setChecking(false); } render();
+  }
+  if (type === "done" && data.action === "uninstall") toast(L.actionDone);
   if (type === "updated") { delete busy[data.id]; toast(L.done(data.version)); send("check"); }
   if (type === "queued") { busy[data.id] = "queued"; render(); }
   if (type === "failed") { delete busy[data.id]; render(); toast(L.failed + data.error); }
