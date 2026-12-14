@@ -47,11 +47,39 @@ Application launchers are installed for the current user. Service mode is per-us
 on Linux/macOS and requires elevation on Windows. The generated installer accepts
 `--mode`, `--reinstall`, `--uninstall` and `--help`; flexible mode prompts in a terminal.
 
-Definir `KXF_URL` e `KXF_SIGN_TOKEN` no ambiente do comando, nunca no manifesto.
+Sem `KXF_URL`, o CLI descobre o backend KaxaFirme em execução no Docker local,
+incluindo Docker Desktop e instalações sem porta da API publicada. Sem token,
+usa autorização temporária de dois minutos, limitada ao produto, revogada após
+cada pedido. Isto exige acesso administrativo ao socket Docker e uma conta de
+administrador ativa no KaxaFirme; os pedidos passam pela API normal e são auditados.
+Não exporta segredos da instalação nem grava tokens no projeto. A autoridade e o
+produto devem estar previamente configurados em **Definições → Assinatura**.
+
+Without `KXF_URL`, the CLI discovers the running KaxaFirme backend on local Docker,
+including Docker Desktop and installations with no published API port. Without a
+token, it uses a two-minute product-scoped token, revoked after each request.
+This requires administrative access to the Docker socket and an active KaxaFirme
+administrator account. Requests use the normal authenticated and audited API;
+installation secrets are never exported and tokens are never saved to the project.
+Configure the signing authority and product in **Settings → Signing** first.
+
+Para usar outra instância, definir `KXF_URL` e `KXF_SIGN_TOKEN` no ambiente do
+comando, nunca no manifesto. Uma URL explícita exige token explícito e nunca usa
+credenciais da instalação local. Docker remoto e várias instalações locais exigem
+esta configuração explícita; uma recusa de assinatura nunca é contornada.
 O produto em `bin.product` deve estar registado no KXF. Windows usa Authenticode;
 Linux/macOS recebem assinatura destacada `.sig` (não substitui assinatura Apple).
-Credentials stay in the command environment. All builds require KXF signing;
+To select another instance, set `KXF_URL` and `KXF_SIGN_TOKEN` in the command
+environment. Explicit URLs always require explicit credentials; the CLI never
+borrows local credentials for them. Remote Docker contexts and multiple local
+instances require explicit configuration. Signing refusals are never bypassed.
+All builds require KXF signing;
 Linux/macOS detached signatures do not provide Apple notarization.
+
+O acesso à assinatura é verificado antes dos comandos `prepare` e da compilação,
+para detetar configuração em falta sem repetir builds dispendiosos.
+Signing access is checked before preparation and compilation, so missing
+configuration fails before expensive build steps.
 
 Artefactos: `dist/<VERSION>/<project>-<target>-<VERSION>-<os>-<arch>[.exe]`.
 Só artefactos com recibos KXF são limpos, por target/plataforma. Builds com erro
