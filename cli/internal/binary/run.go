@@ -20,7 +20,8 @@ const help = `kxf bin build|release|publish|clean|install|uninstall|installer ['
   --reinstall    replace an existing installation
   --mode application|service|both (when installer.flexible is true)
   --kind native|web|cli  installer flavours (repeatable; default: all three)
-  --installer    release/publish: also build and upload the installers
+  --installer, --installer-web, --installer-cli
+                 release/publish: also build and upload those installers (combinable)
 installer creates -installer (native windows), -installer-web (browser wizard) and -installer-cli.
 PT: Compilar, assinar, publicar, limpar, instalar e desinstalar binários.
 EN: Build, sign, release, clean, install and uninstall binaries.
@@ -82,8 +83,16 @@ func parse(args []string) (options, error) {
 			o.build = true
 		case "--reinstall":
 			o.reinstall = true
-		case "--installer", "--installers":
+		case "--installer", "--installers", "--installer-native", "--installer-web", "--installer-cli":
+			// --installer is the native installer; -web and -cli add those variants.
 			o.installer = true
+			k := map[string]string{"--installer-web": "web", "--installer-cli": "cli"}[a]
+			if k == "" {
+				k = "native"
+			}
+			if !slices.Contains(o.kinds, k) {
+				o.kinds = append(o.kinds, k)
+			}
 		default:
 			if strings.HasPrefix(a, "-") {
 				return o, fmt.Errorf(tr("unknown option: %s"), a)
@@ -218,11 +227,12 @@ func execute(dir string, o options, env func(string) string, in io.Reader, out, 
 		}
 	}
 	// --installer (release, publish) builds the installers too, so the release carries them.
+	// Without --kind only the native installer is built (web and cli on request).
 	if (o.action == "release" || o.action == "publish") && (o.installer || len(o.kinds) > 0) {
 		for _, j := range jobs {
 			kinds := o.kinds
 			if len(kinds) == 0 {
-				kinds = installerKinds
+				kinds = []string{"native"}
 			}
 			if err = installer(dir, c, v, j, kinds, env, out, stderr); err != nil {
 				return err

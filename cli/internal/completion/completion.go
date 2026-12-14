@@ -50,7 +50,7 @@ _kxf() {
         install) opts="--build --reinstall --mode --help" ;;
         uninstall) opts="--help" ;;
         build) opts="--platform -p --jobs --help" ;;
-        release|publish) opts="--platform -p --jobs --installer --kind --help" ;;
+        release|publish) opts="--platform -p --jobs --installer --installer-web --installer-cli --kind --help" ;;
         installer) opts="--platform -p --jobs --kind --help" ;;
       esac
       if [[ "$cur" == -* ]]; then
