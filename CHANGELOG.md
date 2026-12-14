@@ -1,9 +1,24 @@
 # Changelog
 
 ## Unreleased
-### Chat 03ace325-9d6e-4c4a-b5be-004f8448795a (2026-12-13)
+### Chat 40138d4f-a419-4fff-b0f9-b9969c767c9a (2026-12-14)
+
+- perf(kxf promote): `publish next` envia cada imagem assim que o seu build termina (antes esperava por todos os builds), verifica o login e o compose antes do primeiro build, promove a tag versionada e `latest` numa só chamada ao registo e imprime os tempos por fase. Um build só é repetido após falha de rede ou do registo; antes repetia 20 vezes qualquer erro, também os de compilação. `PROMOTE_PUBLISH_PIPELINE=0` e `PROMOTE_BUILD_RETRY_ALL=1` repõem o comportamento antigo. Corrigida uma corrida de dados na promoção em paralelo.
+- feat(stacks): a página de detalhes da stack tem, ao lado do nome, um seletor para alternar entre stacks (as do ambiente atual; ao pesquisar, também as de outros ambientes, que mudam o ambiente ao abrir). Componente `StackSwitcher`.
+
+### Chat 4f6007af-d3eb-43d6-a0e4-b54098f6a0ca (2026-12-14)
 
 _(reserved — no entries yet)_
+
+
+### Chat 3867b7ca-ba51-4de9-a235-93612c91ce32 (2026-12-14)
+
+- perf(kxf promote): com a conta Docker Hub autenticada, `publish next` publica e promove até 3 serviços em simultâneo (`PROMOTE_PUSH_JOBS`), sem pausas entre chamadas ao registo; `latest` é um alias de registo e as tags Git de um submódulo seguem num só push. `PROMOTE_API_THROTTLE=1` repõe o ritmo antigo.
+- feat(kxf promote): `publish next` publica sempre no Docker Hub e faz sempre commit e push do `VERSION`; `--with-git` só decide se a release é também publicada no Git (tags da versão e `latest`).
+
+### Chat f9807720-7960-4489-8553-11540e05ae4f (2026-12-14)
+
+- fix(stacks): atualizar uma stack Git de um projeto migrado para `kaxf.yml` já não falha com «O template não pode ler ligações simbólicas». O servidor lia os stages só do `promote.yml`, que a migração deixa como ligação simbólica para `kaxf.yml`; agora lê o manifesto pela ordem da CLI (`kaxf.yml`, `kaxf.yaml`, `kxf.yml`, `kxf.yaml`, `promote.yml`) e um manifesto ilegível deixa apenas de sugerir stages. O `project` aplicado a `PROJECT` no deploy segue a mesma ordem.
 
 
 ### Chat d470bf67-d66c-4e7e-b14e-7b0d1110fca0 (2026-12-12)

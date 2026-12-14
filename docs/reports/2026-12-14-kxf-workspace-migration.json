@@ -1,0 +1,183 @@
+[
+  {
+    "project": "SGDP-DEPLOY",
+    "targets": [
+      "sgdp-formatter-auth"
+    ],
+    "services": 10,
+    "go_modules": [
+      "services/sgdp-formatter-auth"
+    ],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "aidocer-deploy",
+    "targets": [],
+    "services": 10,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "backup-deploy",
+    "targets": [],
+    "services": 5,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "bindnet",
+    "targets": [
+      "backend",
+      "dns-provider",
+      "controller"
+    ],
+    "services": 15,
+    "go_modules": [
+      "services/backend",
+      "services/worker/dns",
+      "services/worker/controller"
+    ],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "drcae-deploy",
+    "targets": [],
+    "services": 18,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "flowKey-deploy",
+    "targets": [],
+    "services": 12,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "flowcore-deploy",
+    "targets": [
+      "flowcore-agentic",
+      "worker",
+      "flowkey-sync",
+      "grant-catalog",
+      "policy-catalog",
+      "backend",
+      "desk-launcher",
+      "desk-supervisor",
+      "desk-uninstaller"
+    ],
+    "services": 19,
+    "go_modules": [
+      "services/flowcore-agentic",
+      "services/flowcore-agentic/flowdocs-render",
+      "services/flowcore-worker",
+      "services/flowcore-be-golang",
+      "desk/launcher",
+      "desk/supervisor",
+      "desk/uninstaller"
+    ],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "flowdocs-deploy",
+    "targets": [
+      "flowkey-sync",
+      "catalog",
+      "flowkey-admin",
+      "backend",
+      "migrate"
+    ],
+    "services": 8,
+    "go_modules": [
+      "services/be-golang",
+      "services/render"
+    ],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "inopu-deploy",
+    "targets": [],
+    "services": 4,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "targets": [
+      "kxf",
+      "kxf-sign",
+      "backup-agent",
+      "agent",
+      "vaultd",
+      "desk-launcher",
+      "desk-supervisor",
+      "desk-uninstaller"
+    ],
+    "services": 10,
+    "go_modules": [
+      "cli",
+      "services/backup-agent",
+      "services/server/agent",
+      "desk/launcher",
+      "desk/supervisor",
+      "desk/uninstaller"
+    ],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "kaxaforte-deploy",
+    "targets": [],
+    "services": 8,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "rae-builder-deploy",
+    "targets": [],
+    "services": 9,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "siage-deploy",
+    "targets": [],
+    "services": 7,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "stp24-deploy",
+    "targets": [],
+    "services": 6,
+    "go_modules": [],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  },
+  {
+    "project": "teledrive",
+    "targets": [
+      "backend",
+      "worker"
+    ],
+    "services": 11,
+    "go_modules": [
+      "services/backend",
+      "services/worker"
+    ],
+    "migration": "kaxf.yml + promote.yml compatibility symlink",
+    "validation": "YAML semantic equality of legacy keys; source entry-point inventory; native builds pending"
+  }
+]

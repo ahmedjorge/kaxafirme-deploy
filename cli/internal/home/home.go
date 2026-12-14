@@ -11,7 +11,7 @@ import (
 // Markers that identify a promote project: its promote.yml, or the legacy promote tooling checked out at bin/
 // (`promote init` creates promote.yml in a new project, so a bin/promote alone is still accepted). A project that
 // dropped the bin/ submodule is recognised by its promote.yml, so it never falls back to another checkout.
-var markers = []string{"promote.yml", filepath.Join("bin", "promote")}
+var markers = []string{"kaxf.yml", "kaxf.yaml", "kxf.yml", "kxf.yaml", "promote.yml", filepath.Join("bin", "promote")}
 
 // IsHome reports whether dir is a promote project (a directory that holds promote.yml or bin/promote).
 func IsHome(dir string) bool {

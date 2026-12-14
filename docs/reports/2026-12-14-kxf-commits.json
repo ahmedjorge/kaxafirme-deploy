@@ -1,0 +1,24 @@
+[
+  {
+    "project": "tomato-agent-policy",
+    "commit": "31873a013c9559ece998dcb0e692e254e842ff61",
+    "files": [
+      "kaxf.yml",
+      "docs/kxf-binaries.md",
+      "docs/kxf-manifest.md",
+      "docs/reports/2026-12-14-0045-kxf-binaries.md",
+      "VERSION"
+    ]
+  },
+  {
+    "project": "tomato-apk",
+    "commit": "648dcca73cf260ee628370332b25534e3e90cbfc",
+    "files": [
+      "kaxf.yml",
+      "docs/kxf-binaries.md",
+      "docs/kxf-manifest.md",
+      "docs/reports/2026-12-14-0045-kxf-binaries.md",
+      "VERSION"
+    ]
+  }
+]

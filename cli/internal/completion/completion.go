@@ -7,7 +7,7 @@ _kxf() {
   local cur="${COMP_WORDS[COMP_CWORD]}" first="${COMP_WORDS[1]}"
   COMPREPLY=()
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "promote sign desk home version completion help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "bin promote sign desk home version completion help" -- "$cur") )
     return
   fi
   case "$first" in
@@ -24,9 +24,10 @@ _kxf() {
         case "${COMP_WORDS[2]}" in
           stages) COMPREPLY=( $(compgen -W "list create remove" -- "$cur") ) ;;
           run|stop) COMPREPLY=( $(compgen -W "main deploy infra service all -d --no-logs --build --dev --retry --force-recreate --no-deps -v" -- "$cur") ) ;;
-          *) COMPREPLY=( $(compgen -W "--from --to --version --service --dockerhub --no-git --help" -- "$cur") ) ;;
+          *) COMPREPLY=( $(compgen -W "--from --to --version --service --dockerhub --with-git --help" -- "$cur") ) ;;
         esac
       fi ;;
+    bin) COMPREPLY=( $(compgen -W "build release publish clean install uninstall installer --platform -p --build --reinstall --help" -- "$cur") ) ;;
     desk) COMPREPLY=( $(compgen -W "start stop restart status logs" -- "$cur") ) ;;
     home) COMPREPLY=( $(compgen -W "set" -- "$cur") ) ;;
     completion) COMPREPLY=( $(compgen -W "bash" -- "$cur") ) ;;

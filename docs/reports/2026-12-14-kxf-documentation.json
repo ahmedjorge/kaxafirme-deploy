@@ -1,0 +1,555 @@
+[
+  {
+    "project": "SGDP-DEPLOY",
+    "guide": "/home/zootakuxy/workspace/SGDP-DEPLOY/docs/kxf-manifest.md",
+    "bytes": 21165,
+    "targets": 1,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "aidocer-deploy",
+    "guide": "/home/zootakuxy/workspace/aidocer-deploy/docs/kxf-manifest.md",
+    "bytes": 21162,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "backup-deploy",
+    "guide": "/home/zootakuxy/workspace/backup-deploy/docs/kxf-manifest.md",
+    "bytes": 22312,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "bindnet",
+    "guide": "/home/zootakuxy/workspace/bindnet/docs/kxf-manifest.md",
+    "bytes": 25579,
+    "targets": 3,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "drcae-deploy",
+    "guide": "/home/zootakuxy/workspace/drcae-deploy/docs/kxf-manifest.md",
+    "bytes": 28676,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flowKey-deploy",
+    "guide": "/home/zootakuxy/workspace/flowKey-deploy/docs/kxf-manifest.md",
+    "bytes": 24597,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flowcore-deploy",
+    "guide": "/home/zootakuxy/workspace/flowcore-deploy/docs/kxf-manifest.md",
+    "bytes": 26263,
+    "targets": 9,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flowdocs-deploy",
+    "guide": "/home/zootakuxy/workspace/flowdocs-deploy/docs/kxf-manifest.md",
+    "bytes": 23704,
+    "targets": 5,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "inopu-deploy",
+    "guide": "/home/zootakuxy/workspace/inopu-deploy/docs/kxf-manifest.md",
+    "bytes": 20713,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "kaxafirme-deploy",
+    "guide": "/home/zootakuxy/workspace/kaxafirme-deploy/docs/kxf-manifest.md",
+    "bytes": 23131,
+    "targets": 8,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "kaxaforte-deploy",
+    "guide": "/home/zootakuxy/workspace/kaxaforte-deploy/docs/kxf-manifest.md",
+    "bytes": 21877,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "rae-builder-deploy",
+    "guide": "/home/zootakuxy/workspace/rae-builder-deploy/docs/kxf-manifest.md",
+    "bytes": 23787,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "siage-deploy",
+    "guide": "/home/zootakuxy/workspace/siage-deploy/docs/kxf-manifest.md",
+    "bytes": 25348,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "stp24-deploy",
+    "guide": "/home/zootakuxy/workspace/stp24-deploy/docs/kxf-manifest.md",
+    "bytes": 22382,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "teledrive",
+    "guide": "/home/zootakuxy/workspace/teledrive/docs/kxf-manifest.md",
+    "bytes": 24799,
+    "targets": 2,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "Cabimentacao",
+    "guide": "/home/zootakuxy/workspace/Cabimentacao/docs/kxf-manifest.md",
+    "bytes": 19939,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "DITEI-STP-dcpu-admin",
+    "guide": "/home/zootakuxy/workspace/DITEI-STP-dcpu-admin/docs/kxf-manifest.md",
+    "bytes": 19967,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "HelpDesk",
+    "guide": "/home/zootakuxy/workspace/HelpDesk/docs/kxf-manifest.md",
+    "bytes": 19853,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "Lumaguita",
+    "guide": "/home/zootakuxy/workspace/Lumaguita/docs/kxf-manifest.md",
+    "bytes": 19883,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "LumaguitaFlocoto",
+    "guide": "/home/zootakuxy/workspace/LumaguitaFlocoto/docs/kxf-manifest.md",
+    "bytes": 19912,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "PCDIGA-EC",
+    "guide": "/home/zootakuxy/workspace/PCDIGA-EC/docs/kxf-manifest.md",
+    "bytes": 19857,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "ZULU-Desktop",
+    "guide": "/home/zootakuxy/workspace/ZULU-Desktop/docs/kxf-manifest.md",
+    "bytes": 19869,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "auth",
+    "guide": "/home/zootakuxy/workspace/auth/docs/kxf-manifest.md",
+    "bytes": 20001,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "bi-deploy",
+    "guide": "/home/zootakuxy/workspace/bi-deploy/docs/kxf-manifest.md",
+    "bytes": 20910,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "bi-ditei",
+    "guide": "/home/zootakuxy/workspace/bi-ditei/docs/kxf-manifest.md",
+    "bytes": 20781,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "bi-reports-materialize",
+    "guide": "/home/zootakuxy/workspace/bi-reports-materialize/docs/kxf-manifest.md",
+    "bytes": 19909,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "bi-reports-redesign",
+    "guide": "/home/zootakuxy/workspace/bi-reports-redesign/docs/kxf-manifest.md",
+    "bytes": 19897,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "cadastro-deploy",
+    "guide": "/home/zootakuxy/workspace/cadastro-deploy/docs/kxf-manifest.md",
+    "bytes": 19899,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "catalogacao",
+    "guide": "/home/zootakuxy/workspace/catalogacao/docs/kxf-manifest.md",
+    "bytes": 19824,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "cossil-deploy",
+    "guide": "/home/zootakuxy/workspace/cossil-deploy/docs/kxf-manifest.md",
+    "bytes": 20236,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "cpanel",
+    "guide": "/home/zootakuxy/workspace/cpanel/docs/kxf-manifest.md",
+    "bytes": 20898,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "credial",
+    "guide": "/home/zootakuxy/workspace/credial/docs/kxf-manifest.md",
+    "bytes": 19853,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "credial.socket",
+    "guide": "/home/zootakuxy/workspace/credial.socket/docs/kxf-manifest.md",
+    "bytes": 19939,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "dbtato_deploy",
+    "guide": "/home/zootakuxy/workspace/dbtato_deploy/docs/kxf-manifest.md",
+    "bytes": 19915,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "deploy-divida",
+    "guide": "/home/zootakuxy/workspace/deploy-divida/docs/kxf-manifest.md",
+    "bytes": 21210,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "desc-deploy",
+    "guide": "/home/zootakuxy/workspace/desc-deploy/docs/kxf-manifest.md",
+    "bytes": 19942,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "ditei-api",
+    "guide": "/home/zootakuxy/workspace/ditei-api/docs/kxf-manifest.md",
+    "bytes": 19816,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "ditei-cpanel",
+    "guide": "/home/zootakuxy/workspace/ditei-cpanel/docs/kxf-manifest.md",
+    "bytes": 21385,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "ditei-s3",
+    "guide": "/home/zootakuxy/workspace/ditei-s3/docs/kxf-manifest.md",
+    "bytes": 19847,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "ditei-website",
+    "guide": "/home/zootakuxy/workspace/ditei-website/docs/kxf-manifest.md",
+    "bytes": 19873,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "e-commerce-api",
+    "guide": "/home/zootakuxy/workspace/e-commerce-api/docs/kxf-manifest.md",
+    "bytes": 19877,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flocoto-comopose",
+    "guide": "/home/zootakuxy/workspace/flocoto-comopose/docs/kxf-manifest.md",
+    "bytes": 19892,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flocoto-deploy",
+    "guide": "/home/zootakuxy/workspace/flocoto-deploy/docs/kxf-manifest.md",
+    "bytes": 20976,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flowcore",
+    "guide": "/home/zootakuxy/workspace/flowcore/docs/kxf-manifest.md",
+    "bytes": 19955,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flowcore-cursor",
+    "guide": "/home/zootakuxy/workspace/flowcore-cursor/docs/kxf-manifest.md",
+    "bytes": 19983,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flowcore-form-runtime",
+    "guide": "/home/zootakuxy/workspace/flowcore-form-runtime/docs/kxf-manifest.md",
+    "bytes": 19905,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "flowdocs",
+    "guide": "/home/zootakuxy/workspace/flowdocs/docs/kxf-manifest.md",
+    "bytes": 19979,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "fundoverde",
+    "guide": "/home/zootakuxy/workspace/fundoverde/docs/kxf-manifest.md",
+    "bytes": 19871,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "helpdesk-compose",
+    "guide": "/home/zootakuxy/workspace/helpdesk-compose/docs/kxf-manifest.md",
+    "bytes": 20355,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "ilhas-mailserver",
+    "guide": "/home/zootakuxy/workspace/ilhas-mailserver/docs/kxf-manifest.md",
+    "bytes": 20051,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "infoplay",
+    "guide": "/home/zootakuxy/workspace/infoplay/docs/kxf-manifest.md",
+    "bytes": 20689,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "kalculadora",
+    "guide": "/home/zootakuxy/workspace/kalculadora/docs/kxf-manifest.md",
+    "bytes": 19826,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "kitres",
+    "guide": "/home/zootakuxy/workspace/kitres/docs/kxf-manifest.md",
+    "bytes": 19845,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "luma-deploy",
+    "guide": "/home/zootakuxy/workspace/luma-deploy/docs/kxf-manifest.md",
+    "bytes": 20023,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "mef-inic-deploy",
+    "guide": "/home/zootakuxy/workspace/mef-inic-deploy/docs/kxf-manifest.md",
+    "bytes": 19875,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "mefdeploy",
+    "guide": "/home/zootakuxy/workspace/mefdeploy/docs/kxf-manifest.md",
+    "bytes": 20239,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "minio-s3",
+    "guide": "/home/zootakuxy/workspace/minio-s3/docs/kxf-manifest.md",
+    "bytes": 20095,
+    "targets": 1,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "narto-drama.com",
+    "guide": "/home/zootakuxy/workspace/narto-drama.com/docs/kxf-manifest.md",
+    "bytes": 20343,
+    "targets": 3,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "nestjs-studio",
+    "guide": "/home/zootakuxy/workspace/nestjs-studio/docs/kxf-manifest.md",
+    "bytes": 19873,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "new-divida-deploy",
+    "guide": "/home/zootakuxy/workspace/new-divida-deploy/docs/kxf-manifest.md",
+    "bytes": 20870,
+    "targets": 4,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "nginx",
+    "guide": "/home/zootakuxy/workspace/nginx/docs/kxf-manifest.md",
+    "bytes": 20037,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "pg-backrest",
+    "guide": "/home/zootakuxy/workspace/pg-backrest/docs/kxf-manifest.md",
+    "bytes": 20018,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "portainer",
+    "guide": "/home/zootakuxy/workspace/portainer/docs/kxf-manifest.md",
+    "bytes": 19854,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "portr",
+    "guide": "/home/zootakuxy/workspace/portr/docs/kxf-manifest.md",
+    "bytes": 20997,
+    "targets": 2,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "postgrade",
+    "guide": "/home/zootakuxy/workspace/postgrade/docs/kxf-manifest.md",
+    "bytes": 20178,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "postgres",
+    "guide": "/home/zootakuxy/workspace/postgres/docs/kxf-manifest.md",
+    "bytes": 19859,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "postgres-image",
+    "guide": "/home/zootakuxy/workspace/postgres-image/docs/kxf-manifest.md",
+    "bytes": 19902,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "remotes",
+    "guide": "/home/zootakuxy/workspace/remotes/docs/kxf-manifest.md",
+    "bytes": 20248,
+    "targets": 2,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "s3",
+    "guide": "/home/zootakuxy/workspace/s3/docs/kxf-manifest.md",
+    "bytes": 19780,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "safe-docs-pdf",
+    "guide": "/home/zootakuxy/workspace/safe-docs-pdf/docs/kxf-manifest.md",
+    "bytes": 19923,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "site-mef",
+    "guide": "/home/zootakuxy/workspace/site-mef/docs/kxf-manifest.md",
+    "bytes": 19853,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "site-mef-be",
+    "guide": "/home/zootakuxy/workspace/site-mef-be/docs/kxf-manifest.md",
+    "bytes": 20027,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "tokenshare",
+    "guide": "/home/zootakuxy/workspace/tokenshare/docs/kxf-manifest.md",
+    "bytes": 19861,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "tomato-agent-policy",
+    "guide": "/home/zootakuxy/workspace/tomato-agent-policy/docs/kxf-manifest.md",
+    "bytes": 24630,
+    "targets": 21,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "tomato-apk",
+    "guide": "/home/zootakuxy/workspace/tomato-apk/docs/kxf-manifest.md",
+    "bytes": 24630,
+    "targets": 21,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "wharnex",
+    "guide": "/home/zootakuxy/workspace/wharnex/docs/kxf-manifest.md",
+    "bytes": 21952,
+    "targets": 9,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "wharnex-statable",
+    "guide": "/home/zootakuxy/workspace/wharnex-statable/docs/kxf-manifest.md",
+    "bytes": 20663,
+    "targets": 4,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "zulu",
+    "guide": "/home/zootakuxy/workspace/zulu/docs/kxf-manifest.md",
+    "bytes": 19837,
+    "targets": 0,
+    "yaml_examples_valid": true
+  },
+  {
+    "project": "zulu-app",
+    "guide": "/home/zootakuxy/workspace/zulu-app/docs/kxf-manifest.md",
+    "bytes": 19853,
+    "targets": 0,
+    "yaml_examples_valid": true
+  }
+]
