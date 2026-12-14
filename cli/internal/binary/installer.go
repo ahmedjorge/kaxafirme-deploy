@@ -94,6 +94,7 @@ func installer(dir string, c Config, v string, j job, kinds []string, env func(s
 		s.Repository = ""
 	}
 	if s.Repository != "" {
+		s.Channel = channelTag(c, j.Name)
 		root, e := sign.Root(c.Bin.Product, env)
 		if e != nil {
 			return e

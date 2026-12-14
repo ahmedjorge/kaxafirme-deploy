@@ -31,6 +31,7 @@ top level, not under a new `promote:` wrapper.
 | `bin` | mapping | Configuração dos binários; coexiste com as chaves de promoção. Native distribution settings alongside promotion settings. |
 | `bin.product` | string | Produto de assinatura registado no KXF; por omissão igual a `project`. Registered KXF signing product; defaults to project. |
 | `bin.release.repository` | string | `project`, vazio ou omitido: repositório Git da pasta atual. `OWNER/REPO`: outro destino GitHub. Empty/omitted/project uses the current project's repository. |
+| `bin.release.tag` | string | Modelo da tag; padrão `v{version}`. Marcadores: `{project}`, `{target}` e `{version}` (obrigatório). Com `{target}`, cada target tem a sua release, para um repositório público partilhado entre projetos. Tag template, default `v{version}`; `{target}` gives each target its own release in a shared repository. |
 | `bin.platforms` | string[] | Plataformas padrão quando o target não declara a sua lista e não existe `-p`. Default platforms only when target platforms and CLI overrides are absent. |
 | `bin.targets` | mapping | Cada chave é um target compilável; vazio impede operações bin até definir uma receita. Names identify executable targets, not container services. |
 | `bin.targets.<nome>.dir` | string | Pasta relativa à raiz, padrão `.`; não pode sair do projeto. Relative module/build directory, defaults to project root. |
@@ -181,6 +182,34 @@ Release só compila os artefactos da versão/plataforma pedidos que faltarem ou
 cujo recibo/hash não corresponder. Publish recompila sempre e depois publica.
 Recompilar um binário invalida o seu instalador antigo da mesma versão; executar
 installer novamente antes de anexar um instalador atualizado.
+
+### Repositório partilhado entre projetos / Shared distribution repository
+
+Um repositório público de distribuição (por exemplo `BrainsoftGIt/releases`) pode receber os artefactos de
+vários projetos para clientes públicos. Cada artefacto precisa então de tags próprias:
+
+```yaml
+bin:
+  release:
+    repository: BrainsoftGIt/releases
+    tag: "{target}-v{version}"   # ou "{project}-{target}-v{version}" se os nomes dos targets colidirem
+```
+
+- Com `{target}` no modelo, cada target publica a sua release (`flowcore-agentic-v8.38.90.1`), com os seus
+  binários, instaladores e `kxf-update.json`. Sem `{target}`, todos os targets partilham a release do modelo.
+- Num repositório partilhado, a release «latest» do GitHub é de quem publicou por último. Por isso, um modelo
+  diferente do padrão cria também um canal por target: a release `<tag com latest no lugar da versão>`
+  (`flowcore-agentic-latest`). O canal só guarda `kxf-update.json` e a assinatura, e o publish substitui-os
+  depois de enviar os artefactos da versão. As releases versionadas e o canal são criados com `--latest=false`.
+- O instalador grava o canal no recibo (`Spec.Channel`). O KXF Updater lê o manifesto desse canal, e não de
+  `releases/latest`, e descarrega os binários da tag versionada indicada no manifesto. Instalações anteriores sem
+  canal continuam a ler `releases/latest` do repositório onde foram instaladas: reinstale-as para passarem a
+  seguir o canal.
+- Os nomes dos targets têm de ser únicos no repositório partilhado; use `{project}` no modelo se não forem.
+
+In a shared repository the GitHub latest release belongs to whoever published last, so a custom template adds a
+per-target channel release that only holds the newest signed `kxf-update.json`; installers record it and the
+updater reads it instead of `releases/latest`.
 
 ## Instalação, serviço e aplicação / Installation policy and OS locations
 

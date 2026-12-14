@@ -24,6 +24,9 @@ type Config struct {
 		Icon    string `yaml:"icon"`
 		Release struct {
 			Repository string `yaml:"repository"`
+			// Tag is the release tag template: v{version} by default; {project} and {target} name
+			// the artifact in a shared distribution repository ({target} gives each target its release).
+			Tag string `yaml:"tag"`
 		} `yaml:"release"`
 		Platforms []string          `yaml:"platforms"`
 		Targets   map[string]Target `yaml:"targets"`
@@ -128,6 +131,9 @@ func load(dir string) (Config, error) {
 		return c, fmt.Errorf(tr("invalid project name: %q"), c.Project)
 	}
 
+	if e := validateTag(c); e != nil {
+		return c, e
+	}
 	c.Bin.Update = c.Bin.Update.merge(Update{Policy: "user-decide", Urgency: "normal", Interval: "6h"})
 	if e := c.Bin.Update.validate("bin.update"); e != nil {
 		return c, e

@@ -58,4 +58,7 @@ var messages = map[string]string{
 	"KXF_URL and KXF_SIGN_TOKEN are required": "Defina KXF_URL e KXF_SIGN_TOKEN para assinar os binários",
 	"unknown option:":                         "Opção desconhecida:",
 	"target directory escapes project: %s":    "A pasta do target está fora do projeto: %s",
+	"invalid placeholder %s in bin.release.tag; use {project}, {target} and {version}":                 "Marcador inválido %s em bin.release.tag; use {project}, {target} e {version}",
+	"invalid bin.release.tag %q; it must contain {version} and only letters, digits, '.', '_' and '-'": "bin.release.tag inválido %q; tem de conter {version} e apenas letras, dígitos, '.', '_' e '-'",
+	"update channel %s (latest kxf-update.json of %s)":                                                 "Canal de atualização %s (kxf-update.json mais recente de %s)",
 }

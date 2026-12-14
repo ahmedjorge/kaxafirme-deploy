@@ -31,8 +31,8 @@ func repository(dir string, c Config) (string, error) {
 // updateManifest writes dist/<VERSION>/kxf-update.json (and its KXF signature): the update
 // strategy of each target, taken from kaxf.yml at release time, and the SHA-256 of every
 // artifact. The KXF updater service on each computer reads it from the latest release.
-func updateManifest(dir string, c Config, v, repo string, jobs []job, env func(string) string, out, stderr io.Writer) (string, error) {
-	m := updaterkit.Manifest{Schema: "kxf-update/v1", Project: c.Project, Version: v, Tag: "v" + strings.TrimPrefix(v, "v"), Repository: repo, Published: time.Now().UTC(), Targets: map[string]updaterkit.TargetRelease{}}
+func updateManifest(dir string, c Config, v, tag, repo string, jobs []job, env func(string) string, out, stderr io.Writer) (string, error) {
+	m := updaterkit.Manifest{Schema: "kxf-update/v1", Project: c.Project, Version: v, Tag: tag, Repository: repo, Published: time.Now().UTC(), Targets: map[string]updaterkit.TargetRelease{}}
 	for _, j := range jobs {
 		t := c.Bin.Targets[j.Name]
 		tr, ok := m.Targets[j.Name]

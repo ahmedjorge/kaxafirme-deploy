@@ -26,6 +26,9 @@ type Spec struct {
 	// KXF signing root that must sign it. Both are read by the KXF updater service.
 	Repository string `json:",omitempty"`
 	RootSHA256 string `json:",omitempty"`
+	// Channel is the release holding the target's newest kxf-update.json in a shared repository; empty means the
+	// repository's latest release.
+	Channel string `json:",omitempty"`
 	// Title is the launcher name; empty means "<project> <target>".
 	Title string `json:",omitempty"`
 	// Icon is a 256×256 PNG and ICNS the macOS icon; both are optional and installed with the launcher.
