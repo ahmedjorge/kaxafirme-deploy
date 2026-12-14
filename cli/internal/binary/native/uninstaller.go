@@ -119,11 +119,13 @@ func RegisterUninstaller(s Spec, self string) error {
 	if e != nil {
 		return e
 	}
+	registerTray(&r)
 	return save(r, dir)
 }
 
 // unregisterUninstaller removes what RegisterUninstaller created (paths were validated by Uninstall).
 func unregisterUninstaller(r Record) error {
+	unregisterTray(r)
 	if r.UninstallKey != "" && runtime.GOOS == "windows" {
 		if e := run("reg.exe", "delete", r.UninstallKey, "/f"); e != nil {
 			return e

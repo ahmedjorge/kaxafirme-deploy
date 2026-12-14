@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"unicode/utf16"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
 // WindowsSystem is the updater on Windows. The service (LocalSystem) finds the installations
@@ -85,4 +87,27 @@ func (WindowsSystem) Notify(title, text string) {
 	m, _ := syscall.UTF16PtrFromString(text)
 	const info, topmost = 0x40, 0x40000
 	go user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), info|topmost)
+}
+
+// ServiceRunning reads the service state with query rights only (no administrator needed).
+func (WindowsSystem) ServiceRunning(name string) bool {
+	m, err := windows.OpenSCManager(nil, nil, windows.SC_MANAGER_CONNECT)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseServiceHandle(m)
+	n, err := windows.UTF16PtrFromString(name)
+	if err != nil {
+		return false
+	}
+	h, err := windows.OpenService(m, n, windows.SERVICE_QUERY_STATUS)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseServiceHandle(h)
+	var st windows.SERVICE_STATUS
+	if windows.QueryServiceStatus(h, &st) != nil {
+		return false
+	}
+	return st.CurrentState == windows.SERVICE_RUNNING
 }

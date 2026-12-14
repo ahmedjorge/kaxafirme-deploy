@@ -133,3 +133,13 @@ func (UserSystem) Notify(title, text string) {
 }
 
 func escape(s string) string { return strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) }
+
+// ServiceRunning reports whether the user service (systemd unit or LaunchAgent) runs.
+func (UserSystem) ServiceRunning(name string) bool {
+	unit := serviceUnit(name)
+	if runtime.GOOS == "darwin" {
+		out, err := exec.Command("launchctl", "list", unit).Output()
+		return err == nil && strings.Contains(string(out), `"PID"`)
+	}
+	return exec.Command("systemctl", "--user", "is-active", "--quiet", unit+".service").Run() == nil
+}

@@ -20,6 +20,8 @@ type Spec struct {
 	Project, Target, Version, Mode string
 	Flexible                       bool
 	ServiceArgs                    []string
+	// TrayArgs start the program at login while it runs as a service (its tray icon).
+	TrayArgs []string `json:",omitempty"`
 	// Repository (OWNER/REPO) publishes the releases with kxf-update.json; RootSHA256 pins the
 	// KXF signing root that must sign it. Both are read by the KXF updater service.
 	Repository string `json:",omitempty"`
@@ -39,6 +41,9 @@ type Record struct {
 	Uninstaller       string `json:",omitempty"`
 	UninstallLauncher string `json:",omitempty"`
 	UninstallKey      string `json:",omitempty"`
+	// Tray is the login entry that starts the tray client of a service (Windows Run value
+	// name, or the Linux autostart file).
+	Tray string `json:",omitempty"`
 }
 
 func title(s Spec) string {

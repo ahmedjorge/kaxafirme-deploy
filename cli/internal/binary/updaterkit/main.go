@@ -13,15 +13,17 @@ import (
 
 // Main is the kxf-updater program:
 //
+//	(none)   the KXF Updater window (applications menu): installed applications and updates
 //	run      the service (Windows SCM, systemd --user, LaunchAgent): check and apply updates
 //	session  Windows only: started at login, asks the user and restarts applications
 //	check    one cycle in the foreground, with the log on stderr
 func Main(args []string) int {
-	if len(args) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: kxf-updater run|session|check")
-		return 2
+	if len(args) == 0 {
+		return ui() // opened from the applications menu
 	}
 	switch args[0] {
+	case "ui":
+		return ui()
 	case "run":
 		return run()
 	case "session":
@@ -32,7 +34,7 @@ func Main(args []string) int {
 		u.Check(context.Background())
 		return 0
 	}
-	fmt.Fprintln(os.Stderr, "usage: kxf-updater run|session|check")
+	fmt.Fprintln(os.Stderr, "usage: kxf-updater [ui|run|session|check]")
 	return 2
 }
 

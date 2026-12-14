@@ -1,7 +1,9 @@
 package binary
 
 import (
+	"bytes"
 	"embed"
+	"image/png"
 	"io"
 	"io/fs"
 	"os"
@@ -12,14 +14,31 @@ import (
 	"kaxafirme/kxf/internal/sign"
 )
 
-//go:embed updaterkit/*.go
+//go:embed updaterkit/*.go updaterkit/ui/*
 var updaterSources embed.FS
+
+//go:embed assets/kxf-icon.png
+var kxfIcon []byte
+
+// updaterVersion is the version of the KXF Updater program (Windows file version, About).
+const updaterVersion = "1.1.0"
 
 // updaterSource returns the kxf-updater program: the updaterkit package as package main.
 func updaterSource() (map[string][]byte, error) {
 	files := map[string][]byte{
-		"go.mod":  []byte("module kxf-updater\n\ngo 1.26.2\n\nrequire golang.org/x/sys v0.51.0\n"),
+		"go.mod":  []byte("module kxf-updater\n\ngo 1.26.2\n\nrequire (\n\tgolang.org/x/sys v0.51.0\n\tgithub.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808\n\tgithub.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1\n)\n"),
 		"main.go": []byte("package main\n\nimport \"os\"\n\nfunc main() { os.Exit(Main(os.Args[1:])) }\n"),
+	}
+	assets, err := fs.Glob(updaterSources, "updaterkit/ui/*")
+	if err != nil {
+		return nil, err
+	}
+	for _, n := range assets {
+		b, err := updaterSources.ReadFile(n)
+		if err != nil {
+			return nil, err
+		}
+		files["ui/"+path.Base(n)] = b
 	}
 	names, err := fs.Glob(updaterSources, "updaterkit/*.go")
 	if err != nil {
@@ -50,6 +69,9 @@ func updaterBinary(p Platform, c Config, env func(string) string, out, stderr io
 		return nil, err
 	}
 	for n, b := range files {
+		if err = os.MkdirAll(filepath.Dir(filepath.Join(dir, n)), 0o700); err != nil {
+			return nil, err
+		}
 		if err = os.WriteFile(filepath.Join(dir, n), b, 0o600); err != nil {
 			return nil, err
 		}
@@ -61,7 +83,14 @@ func updaterBinary(p Platform, c Config, env func(string) string, out, stderr io
 		flags += " -H=windowsgui" // service and login agent: never a console window
 	}
 	bin := filepath.Join(dir, name)
-	if err = command(dir, []string{"GOOS=" + p.OS, "GOARCH=" + p.Arch, "CGO_ENABLED=0", "GOWORK=off"}, out, stderr, "go", "build", "-mod=mod", "-trimpath", "-ldflags", flags, "-o", bin, "."); err != nil {
+	logo, err := png.Decode(bytes.NewReader(kxfIcon))
+	if err != nil {
+		return nil, err
+	}
+	brand := branding{Title: "KXF Updater", Product: "KaxaFirme", Version: updaterVersion, Icon: logo, GUI: true}
+	if err = withResources(dir, brand, p, io.Discard, func() error {
+		return command(dir, []string{"GOOS=" + p.OS, "GOARCH=" + p.Arch, "CGO_ENABLED=0", "GOWORK=off"}, out, stderr, "go", "build", "-mod=mod", "-trimpath", "-ldflags", flags, "-o", bin, ".")
+	}); err != nil {
 		return nil, err
 	}
 	if err = sign.Artifact(bin, c.Bin.Product, p.OS, env, out, stderr); err != nil {

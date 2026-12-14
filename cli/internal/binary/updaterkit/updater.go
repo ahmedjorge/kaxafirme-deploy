@@ -22,6 +22,7 @@ type Receipt struct {
 		Repository, RootSHA256, Title  string
 	}
 	Binary, Launcher, Service string
+	Icon                      string `json:",omitempty"`
 	// File is the receipt's path (not part of the JSON).
 	File string `json:"-"`
 }
@@ -411,10 +412,12 @@ func text(key string) string {
 	en := map[string]string{
 		"update-question": "A new version of %s is available (%s; installed: %s).\nInstall it now? The program restarts.",
 		"updated":         "%s was updated to %s.",
+		"service-timeout": "the update service did not apply the update; check that the KXF Updater service is running",
 	}
 	ptm := map[string]string{
 		"update-question": "Está disponível uma nova versão de %s (%s; instalada: %s).\nInstalar agora? O programa é reiniciado.",
 		"updated":         "%s foi atualizado para %s.",
+		"service-timeout": "o serviço de atualizações não aplicou a atualização; confirme que o serviço KXF Updater está em execução",
 	}
 	if strings.HasPrefix(pt, "en") {
 		return en[key]
@@ -440,10 +443,14 @@ func (u *Updater) Loop(ctx context.Context, first time.Duration) {
 	u.Startup()
 	wait := first
 	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(wait):
+		// Wait for the interval, or for a check asked by the KXF Updater window.
+		deadline := u.Now().Add(wait)
+		for u.Now().Before(deadline) && !u.takeTrigger() {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(10 * time.Second):
+			}
 		}
 		wait = u.Check(ctx)
 	}

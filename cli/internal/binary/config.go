@@ -97,6 +97,9 @@ type Target struct {
 		Mode        string   `yaml:"mode"` // application, service, both
 		Flexible    bool     `yaml:"flexible"`
 		ServiceArgs []string `yaml:"service_args"`
+		// TrayArgs start the program in the user's session when it runs as a service (for
+		// example only its tray icon); empty means nothing is started at login.
+		TrayArgs []string `yaml:"tray_args"`
 	} `yaml:"installer"`
 }
 type Platform struct{ OS, Arch string }

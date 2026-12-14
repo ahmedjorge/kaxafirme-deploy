@@ -11,7 +11,7 @@ import (
 
 func specification(c Config, v, n string) native.Spec {
 	t := c.Bin.Targets[n]
-	return native.Spec{Project: c.Project, Target: n, Version: v, Mode: t.Installer.Mode, Flexible: t.Installer.Flexible, ServiceArgs: t.Installer.ServiceArgs, Title: t.Title}
+	return native.Spec{Project: c.Project, Target: n, Version: v, Mode: t.Installer.Mode, Flexible: t.Installer.Flexible, ServiceArgs: t.Installer.ServiceArgs, TrayArgs: t.Installer.TrayArgs, Title: t.Title}
 }
 func install(dir string, c Config, v string, j job, o options, env func(string) string, out, stderr io.Writer) error {
 	s := specification(c, v, j.Name)
@@ -21,15 +21,15 @@ func install(dir string, c Config, v string, j job, o options, env func(string) 
 	if o.mode != "" {
 		mode = o.mode
 	}
-	if mode != "application" {
-		s.ServiceHost, e = serviceHost(j.Platform, c, env, out, stderr)
-		if e != nil {
-			return e
-		}
-	}
 	brand, e := targetBranding(dir, c, j.Name, v)
 	if e != nil {
 		return e
+	}
+	if mode != "application" {
+		s.ServiceHost, e = serviceHost(j.Platform, c, brand, env, out, stderr)
+		if e != nil {
+			return e
+		}
 	}
 	if brand.Icon != nil {
 		if s.Icon, e = launcherIcon(brand); e != nil {
