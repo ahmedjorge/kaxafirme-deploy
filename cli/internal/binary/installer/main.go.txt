@@ -24,6 +24,9 @@ var iconPNG []byte
 //go:embed icon.icns
 var iconICNS []byte
 
+//go:embed updater
+var updaterPayload []byte
+
 const usageText = `--mode application|service|both  --reinstall  --uninstall  --cli  --gui
 PT: Sem opções abre o assistente de instalação; --cli instala no terminal.
 EN: Without options the setup wizard opens; --cli installs in the terminal.
@@ -83,12 +86,21 @@ func main() {
 	if relaunched(s, self) {
 		return
 	}
-	if !cli || gui {
-		e := wizard(s)
+	if (!cli || gui) && flavor != "cli" {
+		var e error
+		if flavor == "native" {
+			// A native window; without one (no graphical session or dialog tool) the
+			// terminal is used, and only then the browser.
+			if e = nativeWizard(s); errors.Is(e, errNoDialog) && !interactive() {
+				e = wizard(s)
+			}
+		} else {
+			e = wizard(s)
+		}
 		if e == nil {
 			return
 		}
-		if !errors.Is(e, errNoBrowser) || !interactive() {
+		if !errors.Is(e, errNoBrowser) && !errors.Is(e, errNoDialog) || !interactive() {
 			fail(e)
 		}
 		// No graphical session: continue in the terminal.
@@ -105,8 +117,8 @@ func main() {
 		e = Uninstall(s)
 	} else {
 		e = Install(s, payload, reinstall, mode)
-		if e == nil && register {
-			e = RegisterUninstaller(s, self)
+		if e == nil {
+			afterInstall(s, self, register)
 		}
 	}
 	if result != "" {
@@ -133,4 +145,20 @@ func title0() string {
 	var s Spec
 	_ = json.Unmarshal(specification, &s)
 	return title(s)
+}
+
+// afterInstall installs the KXF updater service (shared by all KXF applications) and, in the
+// user's own process, the uninstaller entries and the updater's login agent. An updater that
+// cannot be installed does not undo the installation.
+func afterInstall(s Spec, self string, register bool) {
+	if e := InstallUpdater(updaterPayload); e != nil {
+		fmt.Fprintln(os.Stderr, Text("the automatic update service could not be installed:"), e)
+	}
+	if !register {
+		return
+	}
+	if e := RegisterUninstaller(s, self); e != nil {
+		fmt.Fprintln(os.Stderr, e)
+	}
+	_ = RegisterUpdaterSession()
 }

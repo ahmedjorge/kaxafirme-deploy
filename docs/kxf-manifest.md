@@ -46,6 +46,10 @@ top level, not under a new `promote:` wrapper.
 | `bin.targets.<nome>.gui` | boolean | Programa de ambiente de trabalho: no Windows liga com `-H=windowsgui` (sem janela de consola). Desktop program without a console window on Windows. |
 | `bin.targets.<nome>.tags` | string[] | Build tags Go em todas as plataformas. Go build tags. |
 | `bin.targets.<nome>.os_tags` | mapping | Build tags adicionais por SO (`linux`, `windows`, `darwin`), p. ex. `darwin: [notray]`. Extra tags per operating system. |
+| `bin.update.policy` | enum | `auto`, `user-decide` (padrão) ou `auto-later`; publicada em cada release (`kxf-update.json`) e aplicada pelo KXF Updater. Update strategy published with each release. |
+| `bin.update.urgency` | enum | `low`, `normal` (padrão) ou `critical`; `critical` instala de imediato. Critical releases are installed at once. |
+| `bin.update.interval` | duration | Frequência da verificação, padrão `6h`, mínimo `5m`. Check interval. |
+| `bin.targets.<nome>.update` | mapping | Substitui `bin.update` neste target. Per-target override. |
 | `bin.targets.<nome>.installer.mode` | enum | `application` (padrão), `service` ou `both`. Application launchers, background service or both registrations. |
 | `bin.targets.<nome>.installer.flexible` | boolean | Padrão false: modo fixo. true permite escolher --mode; o assistente de instalação mostra a escolha. Fixed policy by default; flexible installers let the user choose in the setup wizard. |
 | `bin.targets.<nome>.installer.service_args` | string[] | Argumentos apenas do processo em serviço; padrão vazio. Arguments for the background service process, not the application launcher. |

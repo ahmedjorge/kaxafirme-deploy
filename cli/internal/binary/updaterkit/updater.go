@@ -1,0 +1,467 @@
+package updaterkit
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// Receipt is the part of an installation receipt (kxf-install.json) the updater uses.
+type Receipt struct {
+	Spec struct {
+		Project, Target, Version, Mode string
+		Repository, RootSHA256, Title  string
+	}
+	Binary, Launcher, Service string
+	// File is the receipt's path (not part of the JSON).
+	File string `json:"-"`
+}
+
+// ID identifies the installation, as the installer does (kxf-<project>-<target>).
+func (r Receipt) ID() string { return "kxf-" + r.Spec.Project + "-" + r.Spec.Target }
+
+func (r Receipt) title() string {
+	if r.Spec.Title != "" {
+		return r.Spec.Title
+	}
+	return r.Spec.Project + " " + r.Spec.Target
+}
+
+// System is what the updater needs from the operating system.
+type System interface {
+	Receipts() []Receipt
+	Platform() string
+	StopService(name string) error
+	StartService(name string) error
+	// Running reports whether the application binary is running; Restart stops and starts it.
+	Running(binary string) bool
+	Restart(binary string) error
+	// Ask shows a yes/no question to the logged-in user; ok is false when nobody answered.
+	Ask(title, text string) (yes, ok bool)
+	Notify(title, text string)
+}
+
+// State is the update status of one installation, kept in StateDir/<id>/state.json.
+type State struct {
+	Version string    `json:"version"`
+	Policy  string    `json:"policy"`
+	Staged  string    `json:"staged,omitempty"`
+	Status  string    `json:"status"` // staged, pending-approval, approved, declined, applied, restart
+	Binary  string    `json:"binary"`
+	Title   string    `json:"title"`
+	Changed time.Time `json:"changed"`
+}
+
+// Updater checks and applies updates. Approvals are written by the session agent (Windows)
+// to ApprovalDir/<id>.<version> files.
+type Updater struct {
+	Sys         System
+	Base        string // https://github.com
+	StateDir    string
+	ApprovalDir string
+	HTTP        *http.Client
+	Log         io.Writer
+	Now         func() time.Time
+	// Interactive is true when this process runs in the user's session and may ask the user
+	// and restart applications (always on Linux/macOS; the session agent on Windows).
+	Interactive bool
+}
+
+func (u *Updater) logf(format string, args ...any) {
+	if u.Log != nil {
+		fmt.Fprintf(u.Log, "%s kxf-updater: %s\n", u.Now().Format(time.RFC3339), fmt.Sprintf(format, args...))
+	}
+}
+
+func (u *Updater) get(ctx context.Context, url string, limit int64) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "kxf-updater")
+	res, err := u.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s: HTTP %d", url, res.StatusCode)
+	}
+	return io.ReadAll(io.LimitReader(res.Body, limit))
+}
+
+// manifest downloads and verifies the latest release manifest of a repository.
+func (u *Updater) manifest(ctx context.Context, repo, root string) (Manifest, error) {
+	var m Manifest
+	base := strings.TrimRight(u.Base, "/") + "/" + repo + "/releases/latest/download/"
+	data, err := u.get(ctx, base+ManifestName, 1<<20)
+	if err != nil {
+		return m, err
+	}
+	sig, err := u.get(ctx, base+ManifestName+".sig", 64<<10)
+	if err != nil {
+		return m, err
+	}
+	if err = Verify(data, sig, root, u.Now()); err != nil {
+		return m, err
+	}
+	if err = json.Unmarshal(data, &m); err != nil {
+		return m, err
+	}
+	if !strings.EqualFold(m.Repository, repo) {
+		return m, errors.New("update manifest belongs to another repository")
+	}
+	return m, nil
+}
+
+func (u *Updater) statePath(id string) string { return filepath.Join(u.StateDir, id, "state.json") }
+
+// LoadState returns the saved state of an installation (zero value when absent).
+func (u *Updater) LoadState(id string) State {
+	var s State
+	if b, err := os.ReadFile(u.statePath(id)); err == nil {
+		_ = json.Unmarshal(b, &s)
+	}
+	return s
+}
+
+func (u *Updater) saveState(id string, s State) {
+	s.Changed = u.Now()
+	b, _ := json.MarshalIndent(s, "", "  ")
+	_ = os.MkdirAll(filepath.Dir(u.statePath(id)), 0o755)
+	_ = os.WriteFile(u.statePath(id), b, 0o644)
+}
+
+func (u *Updater) approved(id, version string) bool {
+	if u.ApprovalDir == "" {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(u.ApprovalDir, id+"."+version))
+	return err == nil
+}
+
+// Approve records the user's consent (used by the session agent).
+func (u *Updater) Approve(id, version string) error {
+	if err := os.MkdirAll(u.ApprovalDir, 0o777); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(u.ApprovalDir, id+"."+version), []byte("yes\n"), 0o666)
+}
+
+// Check runs one update cycle and returns the shortest check interval the manifests asked for.
+func (u *Updater) Check(ctx context.Context) time.Duration {
+	next := 6 * time.Hour
+	manifests := map[string]Manifest{}
+	failed := map[string]bool{}
+	for _, r := range u.Sys.Receipts() {
+		repo, root := r.Spec.Repository, r.Spec.RootSHA256
+		if repo == "" || root == "" {
+			continue // installed before automatic updates, or without a release repository
+		}
+		key := repo + "|" + root
+		if failed[key] {
+			continue
+		}
+		m, ok := manifests[key]
+		if !ok {
+			var err error
+			if m, err = u.manifest(ctx, repo, root); err != nil {
+				u.logf("%s: %v", repo, err)
+				failed[key] = true
+				continue
+			}
+			manifests[key] = m
+		}
+		t, ok := m.Targets[r.Spec.Target]
+		if !ok {
+			continue
+		}
+		if d := Interval(t.Interval); d < next {
+			next = d
+		}
+		if err := u.handle(ctx, r, m, t); err != nil {
+			u.logf("%s: %v", r.ID(), err)
+		}
+	}
+	return next
+}
+
+func (u *Updater) handle(ctx context.Context, r Receipt, m Manifest, t TargetRelease) error {
+	id := r.ID()
+	st := u.LoadState(id)
+	u.sessionMarks(id, &st)
+	if !Newer(m.Version, r.Spec.Version) {
+		if st.Status != "" && st.Status != "applied" && st.Status != "restart" {
+			u.saveState(id, State{Version: r.Spec.Version, Status: "applied", Binary: r.Binary, Title: r.title()})
+		}
+		return nil
+	}
+	if st.Version == m.Version && st.Status == "declined" && !u.approved(id, m.Version) {
+		return nil
+	}
+	asset, ok := t.Platforms[u.Sys.Platform()]
+	if !ok {
+		return fmt.Errorf("release %s has no artifact for %s", m.Version, u.Sys.Platform())
+	}
+	policy := Effective(t)
+	if st.Version != m.Version || st.Staged == "" {
+		staged, err := u.download(ctx, r, m, asset)
+		if err != nil {
+			return err
+		}
+		st = State{Version: m.Version, Policy: policy, Staged: staged, Status: "staged", Binary: r.Binary, Title: r.title()}
+		u.logf("%s: %s downloaded (%s)", id, m.Version, policy)
+	}
+	st.Policy = policy
+	switch {
+	case policy == "auto" || u.approved(id, m.Version) || st.Status == "approved":
+		return u.apply(r, st)
+	case policy == "auto-later":
+		// Applied when the program is not running (next start) or when the updater starts.
+		if r.Service == "" && !u.Sys.Running(r.Binary) {
+			return u.apply(r, st)
+		}
+		st.Status = "staged"
+	case policy == "user-decide":
+		st.Status = "pending-approval"
+		if u.Interactive {
+			yes, answered := u.Sys.Ask(r.title(), fmt.Sprintf(text("update-question"), r.title(), m.Version, r.Spec.Version))
+			if answered && yes {
+				st.Status = "approved"
+				return u.apply(r, st)
+			}
+			if answered {
+				st.Status = "declined"
+			}
+		}
+	}
+	u.saveState(id, st)
+	return nil
+}
+
+func (u *Updater) download(ctx context.Context, r Receipt, m Manifest, a Asset) (string, error) {
+	if strings.ContainsAny(a.Name, `/\`) || a.Name == "" || a.Name == "." || a.Name == ".." {
+		return "", errors.New("invalid asset name")
+	}
+	dir := filepath.Join(u.StateDir, r.ID(), m.Version)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, a.Name)
+	url := strings.TrimRight(u.Base, "/") + "/" + r.Spec.Repository + "/releases/download/" + m.Tag + "/" + a.Name
+	data, err := u.get(ctx, url, 2<<30)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(data)
+	if !strings.EqualFold(hex.EncodeToString(sum[:]), a.SHA256) || (a.Size > 0 && int64(len(data)) != a.Size) {
+		return "", errors.New("downloaded artifact does not match the signed manifest")
+	}
+	if err = os.WriteFile(path+".part", data, 0o755); err != nil {
+		return "", err
+	}
+	return path, os.Rename(path+".part", path)
+}
+
+// apply replaces the binary (the running image keeps working until it restarts), updates the
+// receipt and restarts the service and, when this process can, the running application.
+func (u *Updater) apply(r Receipt, st State) error {
+	id := r.ID()
+	running := u.Interactive && r.Service == "" && u.Sys.Running(r.Binary)
+	if r.Service != "" {
+		if err := u.Sys.StopService(r.Service); err != nil {
+			u.logf("%s: stop service: %v", id, err)
+		}
+	}
+	err := replace(r.Binary, st.Staged)
+	if err == nil {
+		err = setVersion(r.File, st.Version)
+	}
+	if r.Service != "" {
+		if e := u.Sys.StartService(r.Service); e != nil && err == nil {
+			err = e
+		}
+	}
+	if err != nil {
+		return err
+	}
+	st.Status = "applied"
+	if r.Spec.Mode != "service" {
+		if running {
+			if e := u.Sys.Restart(r.Binary); e != nil {
+				u.logf("%s: restart: %v", id, e)
+			}
+		} else if !u.Interactive {
+			st.Status = "restart" // the session agent restarts the application if it is running
+		}
+	}
+	u.saveState(id, st)
+	_ = os.RemoveAll(filepath.Join(u.StateDir, id, st.Version))
+	u.logf("%s: updated to %s", id, st.Version)
+	if u.Interactive {
+		u.Sys.Notify(r.title(), fmt.Sprintf(text("updated"), r.title(), st.Version))
+	}
+	return nil
+}
+
+// replace swaps the binary. Windows can rename a running executable but not overwrite it.
+func replace(binary, staged string) error {
+	data, err := os.ReadFile(staged)
+	if err != nil {
+		return err
+	}
+	old := binary + ".old"
+	_ = os.Remove(old)
+	if err = os.Rename(binary, old); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err = os.WriteFile(binary, data, 0o755); err != nil {
+		_ = os.Rename(old, binary)
+		return err
+	}
+	_ = os.Remove(old) // fails on Windows while the old image runs; removed next time
+	return nil
+}
+
+func setVersion(file, version string) error {
+	if file == "" {
+		return nil
+	}
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	var doc map[string]any
+	if err = json.Unmarshal(b, &doc); err != nil {
+		return err
+	}
+	spec, _ := doc["Spec"].(map[string]any)
+	if spec == nil {
+		return errors.New("invalid installation receipt")
+	}
+	spec["Version"] = version
+	out, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(file, out, 0o644)
+}
+
+// Session runs one pass of the Windows session agent: it asks the logged-in user about
+// pending updates and restarts applications that the service updated.
+func (u *Updater) Session() {
+	for _, r := range u.Sys.Receipts() {
+		id := r.ID()
+		st := u.LoadState(id)
+		switch st.Status {
+		case "pending-approval":
+			if u.approved(id, st.Version) {
+				continue
+			}
+			yes, answered := u.Sys.Ask(r.title(), fmt.Sprintf(text("update-question"), r.title(), st.Version, r.Spec.Version))
+			if !answered {
+				continue
+			}
+			if yes {
+				if err := u.Approve(id, st.Version); err != nil {
+					u.logf("%s: approve: %v", id, err)
+				}
+				continue
+			}
+			_ = os.WriteFile(filepath.Join(u.ApprovalDir, id+"."+st.Version+".declined"), nil, 0o666)
+		case "restart":
+			if u.Sys.Running(r.Binary) {
+				if err := u.Sys.Restart(r.Binary); err != nil {
+					u.logf("%s: restart: %v", id, err)
+				}
+			}
+			u.Sys.Notify(r.title(), fmt.Sprintf(text("updated"), r.title(), st.Version))
+			_ = os.WriteFile(filepath.Join(u.ApprovalDir, id+"."+st.Version+".restarted"), nil, 0o666)
+		}
+	}
+}
+
+// Declined and restarted marks written by the session agent are read back by the service.
+func (u *Updater) sessionMarks(id string, st *State) {
+	if u.ApprovalDir == "" || u.Interactive {
+		return
+	}
+	if _, err := os.Stat(filepath.Join(u.ApprovalDir, id+"."+st.Version+".declined")); err == nil && st.Status == "pending-approval" {
+		st.Status = "declined"
+	}
+	if _, err := os.Stat(filepath.Join(u.ApprovalDir, id+"."+st.Version+".restarted")); err == nil && st.Status == "restart" {
+		st.Status = "applied"
+	}
+}
+
+func text(key string) string {
+	pt := os.Getenv("KXF_LANG")
+	if pt == "" {
+		pt = os.Getenv("LANG")
+	}
+	en := map[string]string{
+		"update-question": "A new version of %s is available (%s; installed: %s).\nInstall it now? The program restarts.",
+		"updated":         "%s was updated to %s.",
+	}
+	ptm := map[string]string{
+		"update-question": "Está disponível uma nova versão de %s (%s; instalada: %s).\nInstalar agora? O programa é reiniciado.",
+		"updated":         "%s foi atualizado para %s.",
+	}
+	if strings.HasPrefix(pt, "en") {
+		return en[key]
+	}
+	return ptm[key]
+}
+
+// Startup applies the auto-later updates downloaded before: it runs when the updater service
+// starts (computer start or login), before the user works with the programs.
+func (u *Updater) Startup() {
+	for _, r := range u.Sys.Receipts() {
+		st := u.LoadState(r.ID())
+		if st.Status == "staged" && st.Policy == "auto-later" && st.Staged != "" && Newer(st.Version, r.Spec.Version) {
+			if err := u.apply(r, st); err != nil {
+				u.logf("%s: %v", r.ID(), err)
+			}
+		}
+	}
+}
+
+// Loop checks for updates until ctx ends.
+func (u *Updater) Loop(ctx context.Context, first time.Duration) {
+	u.Startup()
+	wait := first
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		wait = u.Check(ctx)
+	}
+}
+
+func readReceipts(pattern string) []Receipt {
+	files, _ := filepath.Glob(pattern)
+	var out []Receipt
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		var r Receipt
+		if json.Unmarshal(b, &r) == nil && r.Binary != "" {
+			r.File = f
+			out = append(out, r)
+		}
+	}
+	return out
+}

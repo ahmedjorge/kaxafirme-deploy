@@ -7,6 +7,7 @@ import (
 	"kaxafirme/kxf/internal/binary/native"
 	"os"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -18,7 +19,8 @@ const help = `kxf bin build|release|publish|clean|install|uninstall|installer ['
   --build        rebuild before installation
   --reinstall    replace an existing installation
   --mode application|service|both (when installer.flexible is true)
-The generated installer opens a setup wizard (installer --cli installs in a terminal).
+  --kind native|web|cli  installer flavours (repeatable; default: all three)
+installer creates -installer (native windows), -installer-web (browser wizard) and -installer-cli.
 PT: Compilar, assinar, publicar, limpar, instalar e desinstalar binários.
 EN: Build, sign, release, clean, install and uninstall binaries.
 Configuration: kaxf.yml, kaxf.yaml, kxf.yml or kxf.yaml in the current directory.
@@ -30,6 +32,7 @@ type options struct {
 	jobs             int
 	build, reinstall bool
 	mode             string
+	kinds            []string
 }
 
 func parse(args []string) (options, error) {
@@ -46,7 +49,7 @@ func parse(args []string) (options, error) {
 			a = args[i]
 		}
 		switch a {
-		case "--platform", "--plataform", "-p", "--jobs", "--mode":
+		case "--platform", "--plataform", "-p", "--jobs", "--mode", "--kind":
 			if i+1 >= len(args) {
 				return o, fmt.Errorf(tr("%s requires a value"), a)
 			}
@@ -61,6 +64,15 @@ func parse(args []string) (options, error) {
 				o.jobs = n
 			case "--mode":
 				o.mode = v
+			case "--kind":
+				for _, k := range strings.Split(v, ",") {
+					if !slices.Contains(installerKinds, k) {
+						return o, fmt.Errorf(tr("invalid installer kind: %s; use native, web or cli"), k)
+					}
+					if !slices.Contains(o.kinds, k) {
+						o.kinds = append(o.kinds, k)
+					}
+				}
 			default:
 				o.platforms = append(o.platforms, strings.Split(v, ",")...)
 			}
@@ -99,6 +111,8 @@ func complete(kind string, out io.Writer) int {
 		fmt.Fprintln(out, "linux-amd64 linux-arm64 windows-amd64 windows-arm64 darwin-amd64 darwin-arm64 linux windows mac")
 	case "modes":
 		fmt.Fprintln(out, "application service both")
+	case "kinds":
+		fmt.Fprintln(out, "native web cli")
 	case "targets":
 		dir, err := os.Getwd()
 		if err != nil {
@@ -201,10 +215,14 @@ func execute(dir string, o options, env func(string) string, in io.Reader, out, 
 	}
 	switch o.action {
 	case "release", "publish":
-		return release(dir, c, v, jobs, out, stderr)
+		return release(dir, c, v, jobs, env, out, stderr)
 	case "installer":
 		for _, j := range jobs {
-			if err = installer(dir, c, v, j, env, out, stderr); err != nil {
+			kinds := o.kinds
+			if len(kinds) == 0 {
+				kinds = installerKinds
+			}
+			if err = installer(dir, c, v, j, kinds, env, out, stderr); err != nil {
 				return err
 			}
 		}

@@ -324,7 +324,11 @@ func removeReceipts(dir string, c Config, names, platforms []string, keep string
 			continue
 		}
 		base := strings.TrimSuffix(file, ".kxf.json")
-		if filepath.Base(base) != artifact(c, r.Target, r.Version, p) && filepath.Base(base) != installerName(c, r.Target, r.Version, p) {
+		known := filepath.Base(base) == artifact(c, r.Target, r.Version, p)
+		for _, kind := range installerKinds {
+			known = known || filepath.Base(base) == installerName(c, r.Target, r.Version, p, kind)
+		}
+		if !known {
 			continue
 		}
 		for _, suffix := range []string{"", ".sig", ".kxf.json"} {
@@ -337,7 +341,7 @@ func removeReceipts(dir string, c Config, names, platforms []string, keep string
 	}
 	return nil
 }
-func release(dir string, c Config, v string, jobs []job, out, stderr io.Writer) error {
+func release(dir string, c Config, v string, jobs []job, env func(string) string, out, stderr io.Writer) error {
 	// gh resolves the repository from cwd. Never create tags or releases after an authentication failure.
 	if e := command(dir, nil, out, stderr, "gh", "auth", "status"); e != nil {
 		return e
@@ -365,18 +369,29 @@ func release(dir string, c Config, v string, jobs []job, out, stderr io.Writer) 
 			return e
 		}
 	}
+	repo, e := repository(dir, c)
+	if e != nil {
+		return e
+	}
+	manifest, e := updateManifest(dir, c, v, repo, jobs, env, out, stderr)
+	if e != nil {
+		return e
+	}
 	args := append([]string{"release", "upload", tag, "--clobber"}, repoArgs...)
+	args = append(args, manifest, manifest+".sig")
 	for _, j := range jobs {
 		p := filepath.Join(dir, "dist", v, artifact(c, j.Name, v, j.Platform))
 		args = append(args, p, p+".kxf.json")
 		if j.Platform.OS != "windows" {
 			args = append(args, p+".sig")
 		}
-		inst := filepath.Join(dir, "dist", v, installerName(c, j.Name, v, j.Platform))
-		if ready(inst, c, v, j) {
-			args = append(args, inst, inst+".kxf.json")
-			if j.Platform.OS != "windows" {
-				args = append(args, inst+".sig")
+		for _, kind := range installerKinds {
+			inst := filepath.Join(dir, "dist", v, installerName(c, j.Name, v, j.Platform, kind))
+			if ready(inst, c, v, j) {
+				args = append(args, inst, inst+".kxf.json")
+				if j.Platform.OS != "windows" {
+					args = append(args, inst+".sig")
+				}
 			}
 		}
 	}
@@ -386,15 +401,17 @@ func release(dir string, c Config, v string, jobs []job, out, stderr io.Writer) 
 func removeInstaller(dir string, c Config, v string, j job) error {
 	cleanupMu.Lock()
 	defer cleanupMu.Unlock()
-	path := filepath.Join(dir, "dist", v, installerName(c, j.Name, v, j.Platform))
-	if _, e := os.Stat(path + ".kxf.json"); os.IsNotExist(e) {
-		return nil
-	} else if e != nil {
-		return e
-	}
-	for _, suffix := range []string{"", ".sig", ".kxf.json"} {
-		if e := os.Remove(path + suffix); e != nil && !os.IsNotExist(e) {
+	for _, kind := range installerKinds {
+		path := filepath.Join(dir, "dist", v, installerName(c, j.Name, v, j.Platform, kind))
+		if _, e := os.Stat(path + ".kxf.json"); os.IsNotExist(e) {
+			continue
+		} else if e != nil {
 			return e
+		}
+		for _, suffix := range []string{"", ".sig", ".kxf.json"} {
+			if e := os.Remove(path + suffix); e != nil && !os.IsNotExist(e) {
+				return e
+			}
 		}
 	}
 	return nil

@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 	"kaxafirme/kxf/internal/project"
@@ -26,8 +27,53 @@ type Config struct {
 		} `yaml:"release"`
 		Platforms []string          `yaml:"platforms"`
 		Targets   map[string]Target `yaml:"targets"`
+		// Update is the default update strategy, published with each release (kxf-update.json)
+		// and applied by the KXF updater service on every computer.
+		Update Update `yaml:"update"`
 	} `yaml:"bin"`
 }
+
+// Update policies: auto installs at once and restarts the application or service; user-decide
+// asks the user; auto-later downloads and applies at the next start. A critical urgency is
+// always installed at once.
+type Update struct {
+	Policy   string `yaml:"policy" json:"policy"`
+	Urgency  string `yaml:"urgency" json:"urgency"`
+	Interval string `yaml:"interval" json:"interval,omitempty"`
+}
+
+func (u Update) merge(base Update) Update {
+	if u.Policy == "" {
+		u.Policy = base.Policy
+	}
+	if u.Urgency == "" {
+		u.Urgency = base.Urgency
+	}
+	if u.Interval == "" {
+		u.Interval = base.Interval
+	}
+	return u
+}
+
+func (u Update) validate(where string) error {
+	switch u.Policy {
+	case "auto", "user-decide", "auto-later":
+	default:
+		return fmt.Errorf(tr("invalid update policy %q in %s; use auto, user-decide or auto-later"), u.Policy, where)
+	}
+	switch u.Urgency {
+	case "low", "normal", "critical":
+	default:
+		return fmt.Errorf(tr("invalid update urgency %q in %s; use low, normal or critical"), u.Urgency, where)
+	}
+	if u.Interval != "" {
+		if d, e := time.ParseDuration(u.Interval); e != nil || d < 5*time.Minute {
+			return fmt.Errorf(tr("invalid update interval %q in %s; use a duration of at least 5m, e.g. 6h"), u.Interval, where)
+		}
+	}
+	return nil
+}
+
 type Target struct {
 	Prepare   [][]string `yaml:"prepare"`
 	CGO       bool       `yaml:"cgo"`
@@ -43,8 +89,10 @@ type Target struct {
 	// GUI marks a desktop program: on Windows it is linked without a console window.
 	GUI bool `yaml:"gui"`
 	// Tags are Go build tags; OSTags adds tags per operating system (linux, windows, darwin).
-	Tags      []string            `yaml:"tags"`
-	OSTags    map[string][]string `yaml:"os_tags"`
+	Tags   []string            `yaml:"tags"`
+	OSTags map[string][]string `yaml:"os_tags"`
+	// Update overrides bin.update for this target.
+	Update    Update `yaml:"update"`
 	Installer struct {
 		Mode        string   `yaml:"mode"` // application, service, both
 		Flexible    bool     `yaml:"flexible"`
@@ -77,7 +125,15 @@ func load(dir string) (Config, error) {
 		return c, fmt.Errorf(tr("invalid project name: %q"), c.Project)
 	}
 
+	c.Bin.Update = c.Bin.Update.merge(Update{Policy: "user-decide", Urgency: "normal", Interval: "6h"})
+	if e := c.Bin.Update.validate("bin.update"); e != nil {
+		return c, e
+	}
 	for name, t := range c.Bin.Targets {
+		t.Update = t.Update.merge(c.Bin.Update)
+		if e := t.Update.validate("bin.targets." + name + ".update"); e != nil {
+			return c, e
+		}
 		if !safeName.MatchString(name) {
 			return c, fmt.Errorf(tr("invalid target: %q"), name)
 		}

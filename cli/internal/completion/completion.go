@@ -42,13 +42,15 @@ _kxf() {
           compopt -o nospace 2>/dev/null
           return ;;
         --mode) COMPREPLY=( $(compgen -W "$(kxf bin __complete modes 2>/dev/null)" -- "$cur") ); return ;;
+        --kind) COMPREPLY=( $(compgen -W "$(kxf bin __complete kinds 2>/dev/null)" -- "$cur") ); return ;;
         --jobs) COMPREPLY=( $(compgen -W "1 2 4 8" -- "$cur") ); return ;;
       esac
       local opts="--platform -p --help"
       case "${COMP_WORDS[2]}" in
         install) opts="--build --reinstall --mode --help" ;;
         uninstall) opts="--help" ;;
-        build|release|publish|installer) opts="--platform -p --jobs --help" ;;
+        build|release|publish) opts="--platform -p --jobs --help" ;;
+        installer) opts="--platform -p --jobs --kind --help" ;;
       esac
       if [[ "$cur" == -* ]]; then
         COMPREPLY=( $(compgen -W "$opts" -- "$cur") )

@@ -1,0 +1,234 @@
+//go:build windows
+
+package main
+
+import (
+	"encoding/binary"
+	"fmt"
+	"runtime"
+	"sync/atomic"
+	"syscall"
+	"unsafe"
+)
+
+// The native installer uses the Windows task dialog (comctl32 v6, enabled by the manifest
+// that kxf embeds): a real window, with no browser involved.
+
+var (
+	comctl32           = syscall.NewLazyDLL("comctl32.dll")
+	taskDialogIndirect = comctl32.NewProc("TaskDialogIndirect")
+	getModuleHandle    = kernel32.NewProc("GetModuleHandleW")
+	sendMessage        = user32.NewProc("SendMessageW")
+)
+
+const (
+	tdfAllowCancel     = 0x0008
+	tdfUseCommandLinks = 0x0010
+	tdfMarquee         = 0x0400
+	tdfCallbackTimer   = 0x0800
+	tdfSizeToContent   = 0x01000000
+	tdcbfCancel        = 0x0008
+	tdcbfClose         = 0x0020
+	tdnCreated         = 0
+	tdnTimer           = 4
+	tdmClickButton     = 0x0400 + 102
+	tdmSetMarquee      = 0x0400 + 107
+	idCancel           = 2
+	idClose            = 8
+	btnInstall         = 100
+	btnUninstall       = 101
+	btnOpen            = 102
+	btnDone            = 103
+)
+
+type taskButton struct {
+	id   int32
+	text string
+}
+
+type taskPage struct {
+	title, instruction, content, footer string
+	flags, common                       uint32
+	buttons, radios                     []taskButton
+	defaultButton, defaultRadio         int32
+	callback                            uintptr
+}
+
+func wstr(s string) *uint16 {
+	if s == "" {
+		return nil
+	}
+	p, _ := syscall.UTF16PtrFromString(s)
+	return p
+}
+
+// show fills TASKDIALOGCONFIG (packed, 160 bytes on 64-bit Windows) and runs the dialog.
+func show(p taskPage) (button, radio int32, err error) {
+	if runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64" {
+		return 0, 0, errNoDialog
+	}
+	if taskDialogIndirect.Find() != nil {
+		return 0, 0, errNoDialog
+	}
+	keep := []any{}
+	str := func(s string) uint64 {
+		ptr := wstr(s)
+		keep = append(keep, ptr)
+		return uint64(uintptr(unsafe.Pointer(ptr)))
+	}
+	array := func(bs []taskButton) uint64 {
+		if len(bs) == 0 {
+			return 0
+		}
+		buf := make([]byte, 12*len(bs))
+		for i, b := range bs {
+			binary.LittleEndian.PutUint32(buf[i*12:], uint32(b.id))
+			binary.LittleEndian.PutUint64(buf[i*12+4:], str(b.text))
+		}
+		keep = append(keep, buf)
+		return uint64(uintptr(unsafe.Pointer(&buf[0])))
+	}
+	module, _, _ := getModuleHandle.Call(0)
+	cfg := make([]byte, 160)
+	o := 0
+	u32 := func(v uint32) { binary.LittleEndian.PutUint32(cfg[o:], v); o += 4 }
+	u64 := func(v uint64) { binary.LittleEndian.PutUint64(cfg[o:], v); o += 8 }
+	icon := str("APPICON")
+	if len(iconPNG) == 0 {
+		icon = 0xFFFD // TD_INFORMATION_ICON
+	}
+	u32(160)                                     // cbSize
+	u64(0)                                       // hwndParent
+	u64(uint64(module))                          // hInstance (icon resource APPICON)
+	u32(p.flags | tdfAllowCancel | tdfSizeToContent)
+	u32(p.common)
+	u64(str(p.title))
+	u64(icon)
+	u64(str(p.instruction))
+	u64(str(p.content))
+	u32(uint32(len(p.buttons)))
+	u64(array(p.buttons))
+	u32(uint32(p.defaultButton))
+	u32(uint32(len(p.radios)))
+	u64(array(p.radios))
+	u32(uint32(p.defaultRadio))
+	u64(0) // verification text
+	u64(0) // expanded information
+	u64(0) // expanded control text
+	u64(0) // collapsed control text
+	u64(0) // footer icon
+	u64(str(p.footer))
+	u64(uint64(p.callback))
+	u64(0) // callback data
+	u32(0) // width: automatic
+	var b, r, verify int32
+	hr, _, _ := taskDialogIndirect.Call(uintptr(unsafe.Pointer(&cfg[0])), uintptr(unsafe.Pointer(&b)), uintptr(unsafe.Pointer(&r)), uintptr(unsafe.Pointer(&verify)))
+	runtime.KeepAlive(keep)
+	runtime.KeepAlive(cfg)
+	if hr != 0 {
+		return 0, 0, fmt.Errorf("TaskDialogIndirect: 0x%x", hr)
+	}
+	return b, r, nil
+}
+
+// progress shows a marquee dialog while work runs in the background.
+func progress(title, text string, work func() error) error {
+	var finished atomic.Bool
+	var result error
+	callback := syscall.NewCallback(func(hwnd, msg, wparam, lparam, data uintptr) uintptr {
+		switch msg {
+		case tdnCreated:
+			sendMessage.Call(hwnd, tdmSetMarquee, 1, 0)
+			go func() { result = work(); finished.Store(true) }()
+		case tdnTimer:
+			if finished.Load() {
+				sendMessage.Call(hwnd, tdmClickButton, btnDone, 0)
+			}
+		}
+		return 0
+	})
+	_, _, err := show(taskPage{title: title, instruction: text, flags: tdfMarquee | tdfCallbackTimer, buttons: []taskButton{{btnDone, "…"}}, callback: callback})
+	for !finished.Load() { // the dialog was closed by the user: wait for the operation
+		runtime.Gosched()
+	}
+	if err != nil {
+		return err
+	}
+	return result
+}
+
+func nativeWizard(s Spec) error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	l := lang()
+	for {
+		r, installedErr := Installed(s)
+		installed := installedErr == nil
+		page := taskPage{title: title(s), instruction: fmt.Sprintf(l["welcome"], title(s)), common: tdcbfCancel, flags: tdfUseCommandLinks}
+		page.content = fmt.Sprintf(l["version"], s.Version)
+		if installed {
+			page.content += "\n" + fmt.Sprintf(l["installedAlready"], r.Spec.Version)
+		}
+		install := l["install"]
+		if installed {
+			install = l["reinstall"]
+		}
+		page.buttons = append(page.buttons, taskButton{btnInstall, install})
+		if installed {
+			page.buttons = append(page.buttons, taskButton{btnUninstall, l["uninstall"]})
+		}
+		page.defaultButton = btnInstall
+		modes := []string{"application", "service", "both"}
+		mode := s.Mode
+		if installed && r.Spec.Mode != "" {
+			mode = r.Spec.Mode
+		}
+		if s.Flexible {
+			for i, m := range modes {
+				page.radios = append(page.radios, taskButton{int32(200 + i), l[m] + " — " + l[m+"Hint"]})
+				if m == mode {
+					page.defaultRadio = int32(200 + i)
+				}
+			}
+		} else {
+			page.footer = fmt.Sprintf(l["fixedMode"], l[mode])
+		}
+		button, radio, err := show(page)
+		if err != nil {
+			return err
+		}
+		switch button {
+		case btnInstall:
+			if s.Flexible && radio >= 200 && radio < 203 {
+				mode = modes[radio-200]
+			}
+			err = progress(title(s), l["installing"], func() error { return wizardInstall(s, mode, installed) })
+			if err != nil {
+				show(taskPage{title: title(s), instruction: l["failed"], content: err.Error(), common: tdcbfClose})
+				continue
+			}
+			buttons := []taskButton{}
+			if mode != "service" {
+				buttons = append(buttons, taskButton{btnOpen, l["open"]})
+			}
+			b, _, _ := show(taskPage{title: title(s), instruction: l["done"], buttons: buttons, common: tdcbfClose, flags: tdfUseCommandLinks})
+			if b == btnOpen {
+				if rec, e := Installed(s); e == nil {
+					_ = Launch(rec)
+				}
+			}
+			return nil
+		case btnUninstall:
+			err = progress(title(s), l["uninstalling"], func() error { return wizardUninstall(s) })
+			if err != nil {
+				show(taskPage{title: title(s), instruction: l["failed"], content: err.Error(), common: tdcbfClose})
+				continue
+			}
+			show(taskPage{title: title(s), instruction: fmt.Sprintf(l["removed"], title(s)), common: tdcbfClose})
+			return nil
+		default:
+			return nil
+		}
+	}
+}
+

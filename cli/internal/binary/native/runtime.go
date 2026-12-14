@@ -20,6 +20,10 @@ type Spec struct {
 	Project, Target, Version, Mode string
 	Flexible                       bool
 	ServiceArgs                    []string
+	// Repository (OWNER/REPO) publishes the releases with kxf-update.json; RootSHA256 pins the
+	// KXF signing root that must sign it. Both are read by the KXF updater service.
+	Repository string `json:",omitempty"`
+	RootSHA256 string `json:",omitempty"`
 	// Title is the launcher name; empty means "<project> <target>".
 	Title string `json:",omitempty"`
 	// Icon is a 256×256 PNG and ICNS the macOS icon; both are optional and installed with the launcher.
@@ -191,7 +195,7 @@ func application(r *Record) error {
 		}
 		return write(filepath.Join(contents, "Info.plist"), []byte(`<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleExecutable</key><string>`+id(s)+`</string><key>CFBundleIdentifier</key><string>com.kxf.`+s.Project+`.`+s.Target+`</string><key>CFBundleName</key><string>`+xml(title(s))+`</string><key>CFBundleShortVersionString</key><string>`+xml(s.Version)+`</string>`+iconKey+`</dict></plist>`), 0644)
 	case "windows":
-		r.Launcher = filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", id(s)+".lnk")
+		r.Launcher = filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", displayFile(s, "")+".lnk")
 		if e = os.MkdirAll(filepath.Dir(r.Launcher), 0755); e != nil {
 			return e
 		}
@@ -264,14 +268,27 @@ func service(r *Record, save func() error) error {
 		for _, v := range s.ServiceArgs {
 			argv += " " + winquote(v)
 		}
-		if e = run("sc.exe", "create", id(s), "binPath=", argv, "start=", "auto", "obj=", "NT AUTHORITY\\LocalService"); e != nil {
+		if e = run("sc.exe", "create", id(s), "binPath=", argv, "start=", "auto", "obj=", "NT AUTHORITY\\LocalService", "DisplayName=", title(s)); e != nil {
 			return e
 		}
 		r.Service = id(s)
 		if e = save(); e != nil {
 			return e
 		}
-		return run("sc.exe", "start", r.Service)
+		_ = run("sc.exe", "description", id(s), title(s)+" ("+s.Project+" "+s.Version+")")
+		// The service account (LocalService) writes its log under ProgramData\KXF\<service>.
+		if pd := os.Getenv("ProgramData"); pd != "" {
+			logs := filepath.Join(pd, "KXF", id(s))
+			if e = os.MkdirAll(logs, 0755); e == nil {
+				_ = run("icacls.exe", logs, "/grant", "*S-1-5-19:(OI)(CI)M")
+			}
+		}
+		_ = run("sc.exe", "failure", id(s), "reset=", "86400", "actions=", "restart/5000/restart/10000/restart/60000")
+		if e = run("sc.exe", "start", r.Service); e != nil {
+			return e
+		}
+		// The installation only succeeds when the service is registered in the SCM.
+		return run("sc.exe", "query", r.Service)
 	}
 	return fmt.Errorf(Text("unsupported service host: %s"), runtime.GOOS)
 }
@@ -303,14 +320,21 @@ func Uninstall(s Spec) error {
 	case "darwin":
 		allowedService = filepath.Join(h, "Library/LaunchAgents", id(s)+".plist")
 	case "windows":
-		allowedLauncher = filepath.Join(os.Getenv("APPDATA"), "Microsoft/Windows/Start Menu/Programs", id(s)+".lnk")
+		allowedLauncher = filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", displayFile(r.Spec, "")+".lnk")
+		if r.Launcher != "" && filepath.Dir(r.Launcher) == filepath.Dir(allowedLauncher) && strings.EqualFold(filepath.Ext(r.Launcher), ".lnk") {
+			allowedLauncher = r.Launcher // also legacy kxf-… names
+		}
 		allowedService = id(s)
 	}
 	allowedIcon := ""
 	if runtime.GOOS == "linux" {
 		allowedIcon = filepath.Join(h, ".local/share/icons/hicolor/256x256/apps", id(s)+".png")
 	}
+	// Readable launcher names depend on the title and language: check folder and extension.
 	allowedUninstall, _ := uninstallLauncher(s)
+	if r.UninstallLauncher != "" && filepath.Dir(r.UninstallLauncher) == filepath.Dir(allowedUninstall) && filepath.Ext(r.UninstallLauncher) == filepath.Ext(allowedUninstall) {
+		allowedUninstall = r.UninstallLauncher
+	}
 	if (r.UninstallLauncher != "" && r.UninstallLauncher != allowedUninstall) || (r.UninstallKey != "" && r.UninstallKey != uninstallKey(s)) ||
 		(r.Uninstaller != "" && filepath.Dir(r.Uninstaller) != dir && filepath.Dir(r.Uninstaller) != filepath.Join(dir, "Contents", "Resources")) {
 		return errors.New(Text("installation receipt identity mismatch"))
@@ -440,9 +464,11 @@ func Installed(s Spec) (Record, error) {
 }
 
 // Launch starts the installed application without waiting for it.
-func Launch(r Record) error {
+func Launch(r Record, args ...string) error {
 	var cmd *exec.Cmd
-	if runtime.GOOS == "darwin" {
+	if len(args) > 0 {
+		cmd = exec.Command(r.Binary, args...)
+	} else if runtime.GOOS == "darwin" {
 		cmd = exec.Command("open", filepath.Dir(filepath.Dir(filepath.Dir(r.Binary))))
 	} else {
 		cmd = exec.Command(r.Binary)
@@ -456,3 +482,20 @@ func Launch(r Record) error {
 }
 
 func jsonIndent(r Record) ([]byte, error) { return json.MarshalIndent(r, "", "  ") }
+
+// displayFile is the human-readable file name of a launcher: the title (plus suffix) without
+// characters that Windows and macOS refuse in file names.
+func displayFile(s Spec, suffix string) string {
+	name := strings.TrimSpace(title(s) + suffix)
+	name = strings.Map(func(r rune) rune {
+		if r < 32 || strings.ContainsRune(`<>:"/\|?*`, r) {
+			return -1
+		}
+		return r
+	}, name)
+	name = strings.Trim(name, ". ")
+	if name == "" {
+		return id(s)
+	}
+	return name
+}

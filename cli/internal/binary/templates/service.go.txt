@@ -1,35 +1,104 @@
 package main
 
 import (
- "fmt"
- "os"
- "os/exec"
- "time"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
 
- "golang.org/x/sys/windows/svc"
+	"golang.org/x/sys/windows/svc"
 )
 
-type handler struct { command []string }
-func (h handler) Execute(_ []string,requests <-chan svc.ChangeRequest,status chan<- svc.Status)(bool,uint32){
- status<-svc.Status{State:svc.StartPending}
- cmd:=exec.Command(h.command[0],h.command[1:]...)
- cmd.Dir=filepathDir(h.command[0])
- if err:=cmd.Start();err!=nil{return false,1}
- done:=make(chan error,1);go func(){done<-cmd.Wait()}()
- state:=svc.Status{State:svc.Running,Accepts:svc.AcceptStop|svc.AcceptShutdown};status<-state
- for {select {
- case err:=<-done:if err!=nil{return false,1};return false,0
- case request:=<-requests:
-  switch request.Cmd{
-  case svc.Interrogate:status<-state
-  case svc.Stop,svc.Shutdown:
-   status<-svc.Status{State:svc.StopPending,WaitHint:10000}
-   // Windows console programs cannot reliably receive os.Interrupt from services.
-   _=cmd.Process.Kill()
-   select{case <-done:case <-time.After(8*time.Second):}
-   return false,0
-  }
- }}
+// handler runs the program as a Windows service: it restarts the program when it exits
+// unexpectedly and writes its output to %ProgramData%\KXF\<service>\service.log.
+type handler struct {
+	name    string
+	command []string
 }
-func filepathDir(path string)string{for i:=len(path)-1;i>=0;i--{if path[i]=='\\'||path[i]=='/'{return path[:i]}};return "."}
-func main(){if len(os.Args)<3{fmt.Fprintln(os.Stderr,"service host requires NAME BINARY [ARGS...]");os.Exit(2)};if err:=svc.Run(os.Args[1],handler{command:os.Args[2:]});err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}}
+
+func (h handler) logFile() io.Writer {
+	dir := filepath.Join(os.Getenv("ProgramData"), "KXF", h.name)
+	if os.MkdirAll(dir, 0o755) != nil {
+		return io.Discard
+	}
+	path := filepath.Join(dir, "service.log")
+	if info, err := os.Stat(path); err == nil && info.Size() > 10<<20 {
+		_ = os.Rename(path, path+".1")
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return io.Discard
+	}
+	return f
+}
+
+func (h handler) Execute(_ []string, requests <-chan svc.ChangeRequest, status chan<- svc.Status) (bool, uint32) {
+	status <- svc.Status{State: svc.StartPending}
+	logs := h.logFile()
+	var cmd *exec.Cmd
+	done := make(chan error, 1)
+	start := func() error {
+		cmd = exec.Command(h.command[0], h.command[1:]...)
+		cmd.Dir = filepath.Dir(h.command[0])
+		cmd.Stdout, cmd.Stderr = logs, logs
+		if err := cmd.Start(); err != nil {
+			fmt.Fprintf(logs, "%s kxf-service: cannot start %s: %v\n", time.Now().Format(time.RFC3339), h.command[0], err)
+			return err
+		}
+		fmt.Fprintf(logs, "%s kxf-service: started %v (pid %d)\n", time.Now().Format(time.RFC3339), h.command, cmd.Process.Pid)
+		go func(c *exec.Cmd) { done <- c.Wait() }(cmd)
+		return nil
+	}
+	if err := start(); err != nil {
+		return false, 1
+	}
+	state := svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown}
+	status <- state
+	delay := 2 * time.Second
+	var restart <-chan time.Time
+	for {
+		select {
+		case err := <-done:
+			fmt.Fprintf(logs, "%s kxf-service: program exited: %v; restarting in %s\n", time.Now().Format(time.RFC3339), err, delay)
+			restart = time.After(delay)
+			if delay < time.Minute {
+				delay *= 2
+			}
+		case <-restart:
+			restart = nil
+			if start() != nil {
+				restart = time.After(delay)
+			}
+		case request := <-requests:
+			switch request.Cmd {
+			case svc.Interrogate:
+				status <- state
+			case svc.Stop, svc.Shutdown:
+				status <- svc.Status{State: svc.StopPending, WaitHint: 10000}
+				// Windows console programs cannot reliably receive os.Interrupt from services.
+				if cmd != nil && cmd.ProcessState == nil {
+					_ = cmd.Process.Kill()
+					select {
+					case <-done:
+					case <-time.After(8 * time.Second):
+					}
+				}
+				fmt.Fprintf(logs, "%s kxf-service: stopped\n", time.Now().Format(time.RFC3339))
+				return false, 0
+			}
+		}
+	}
+}
+
+func main() {
+	if len(os.Args) < 3 {
+		fmt.Fprintln(os.Stderr, "service host requires NAME BINARY [ARGS...]")
+		os.Exit(2)
+	}
+	if err := svc.Run(os.Args[1], handler{name: os.Args[1], command: os.Args[2:]}); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}

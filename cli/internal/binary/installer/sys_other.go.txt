@@ -64,3 +64,12 @@ func elevated([]string) error { return errors.New("elevation is only used on Win
 
 // Unix can remove a running executable: the kept uninstaller runs in place.
 func relaunched(Spec, string) bool { return false }
+
+func systemLanguage() string {
+	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(k); v != "" {
+			return v
+		}
+	}
+	return "pt"
+}

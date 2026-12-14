@@ -66,3 +66,19 @@ func Artifact(path, product, platform string, env func(string) string, out, stde
 	}
 	return os.WriteFile(path+".sig", append(data, '\n'), 0644)
 }
+
+// Root returns the KXF root certificate (DER) that signs the product's certificates. Installers
+// pin its SHA-256 so the updater only accepts update manifests signed under the same root.
+func Root(product string, env func(string) string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	c, err := configuredClient(ctx, env("KXF_URL"), env("KXF_SIGN_TOKEN"), product, 60*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	id, err := c.identity(ctx, product)
+	if err != nil {
+		return nil, err
+	}
+	return id.root.Raw, nil
+}

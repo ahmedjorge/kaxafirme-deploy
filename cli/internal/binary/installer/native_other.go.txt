@@ -1,0 +1,264 @@
+//go:build !windows
+
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+)
+
+// The native installer on Linux uses zenity or kdialog (GTK/Qt dialogs) and on macOS the
+// system dialogs of AppleScript: real windows, with no browser involved.
+
+type dialogs interface {
+	choose(title, text string, options []string, preselected int, extra string) (choice int, extraChosen, ok bool)
+	progress(title, text string, work func() error) error
+	message(title, text string, isError bool)
+	confirm(title, text, yes string) bool
+}
+
+func nativeDialogs() dialogs {
+	if runtime.GOOS == "darwin" {
+		return appleDialogs{}
+	}
+	if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+		return nil
+	}
+	if _, e := exec.LookPath("zenity"); e == nil {
+		return zenity{}
+	}
+	if _, e := exec.LookPath("kdialog"); e == nil {
+		return kdialog{}
+	}
+	return nil
+}
+
+type zenity struct{}
+
+func (zenity) choose(title, text string, options []string, pre int, extra string) (int, bool, bool) {
+	args := []string{"--list", "--radiolist", "--title", title, "--text", text, "--column", "", "--column", "#", "--column", "", "--hide-column", "2", "--print-column", "2", "--width", "560", "--height", "320"}
+	if extra != "" {
+		args = append(args, "--extra-button", extra)
+	}
+	for i, o := range options {
+		args = append(args, fmt.Sprint(i == pre), fmt.Sprint(i), o)
+	}
+	out, err := exec.Command("zenity", args...).Output()
+	answer := strings.TrimSpace(string(out))
+	if extra != "" && answer == extra {
+		return 0, true, true
+	}
+	if err != nil {
+		return 0, false, false
+	}
+	var n int
+	if _, e := fmt.Sscan(answer, &n); e != nil {
+		n = pre
+	}
+	return n, false, true
+}
+
+func (zenity) progress(title, text string, work func() error) error {
+	cmd := exec.Command("zenity", "--progress", "--pulsate", "--no-cancel", "--auto-close", "--title", title, "--text", text, "--width", "420")
+	in, _ := cmd.StdinPipe()
+	_ = cmd.Start()
+	err := work()
+	if in != nil {
+		_, _ = in.Write([]byte("100\n"))
+		_ = in.Close()
+	}
+	_ = cmd.Wait()
+	return err
+}
+
+func (zenity) message(title, text string, isError bool) {
+	kind := "--info"
+	if isError {
+		kind = "--error"
+	}
+	_ = exec.Command("zenity", kind, "--title", title, "--text", text, "--width", "420").Run()
+}
+
+func (zenity) confirm(title, text, yes string) bool {
+	return exec.Command("zenity", "--question", "--title", title, "--text", text, "--ok-label", yes, "--width", "420").Run() == nil
+}
+
+type kdialog struct{}
+
+func (kdialog) choose(title, text string, options []string, pre int, extra string) (int, bool, bool) {
+	if extra != "" {
+		// Installed: offer uninstall first, as kdialog has no extra button on lists.
+		if exec.Command("kdialog", "--title", title, "--yesno", text, "--yes-label", lang()["install"], "--no-label", extra).Run() != nil {
+			return 0, true, true
+		}
+	}
+	args := []string{"--title", title, "--radiolist", text}
+	for i, o := range options {
+		state := "off"
+		if i == pre {
+			state = "on"
+		}
+		args = append(args, fmt.Sprint(i), o, state)
+	}
+	out, err := exec.Command("kdialog", args...).Output()
+	if err != nil {
+		return 0, false, false
+	}
+	var n int
+	if _, e := fmt.Sscan(strings.TrimSpace(string(out)), &n); e != nil {
+		n = pre
+	}
+	return n, false, true
+}
+
+func (kdialog) progress(title, text string, work func() error) error {
+	cmd := exec.Command("kdialog", "--title", title, "--passivepopup", text, "30")
+	_ = cmd.Start()
+	err := work()
+	if cmd.Process != nil {
+		_ = cmd.Process.Kill()
+	}
+	return err
+}
+
+func (kdialog) message(title, text string, isError bool) {
+	kind := "--msgbox"
+	if isError {
+		kind = "--error"
+	}
+	_ = exec.Command("kdialog", "--title", title, kind, text).Run()
+}
+
+func (kdialog) confirm(title, text, yes string) bool {
+	return exec.Command("kdialog", "--title", title, "--yesno", text, "--yes-label", yes).Run() == nil
+}
+
+type appleDialogs struct{}
+
+func osa(script string) (string, error) {
+	out, err := exec.Command("osascript", "-e", script).Output()
+	return strings.TrimSpace(string(out)), err
+}
+
+func q(s string) string { return `"` + escape(s) + `"` }
+
+func (appleDialogs) choose(title, text string, options []string, pre int, extra string) (int, bool, bool) {
+	if extra != "" {
+		out, err := osa(`button returned of (display dialog ` + q(text) + ` with title ` + q(title) + ` buttons {` + q(lang()["cancel"]) + `, ` + q(extra) + `, ` + q(lang()["install"]) + `} default button 3)`)
+		if err != nil {
+			return 0, false, false
+		}
+		if out == extra {
+			return 0, true, true
+		}
+	}
+	list := make([]string, len(options))
+	for i, o := range options {
+		list[i] = q(o)
+	}
+	out, err := osa(`choose from list {` + strings.Join(list, ",") + `} with title ` + q(title) + ` with prompt ` + q(text) + ` default items {` + list[pre] + `}`)
+	if err != nil || out == "false" {
+		return 0, false, false
+	}
+	for i, o := range options {
+		if o == out {
+			return i, false, true
+		}
+	}
+	return pre, false, true
+}
+
+func (appleDialogs) progress(title, text string, work func() error) error {
+	_, _ = osa(`display notification ` + q(text) + ` with title ` + q(title))
+	return work()
+}
+
+func (appleDialogs) message(title, text string, isError bool) {
+	icon := "note"
+	if isError {
+		icon = "stop"
+	}
+	_, _ = osa(`display dialog ` + q(text) + ` with title ` + q(title) + ` buttons {"OK"} default button 1 with icon ` + icon)
+}
+
+func (appleDialogs) confirm(title, text, yes string) bool {
+	out, err := osa(`button returned of (display dialog ` + q(text) + ` with title ` + q(title) + ` buttons {` + q(lang()["cancel"]) + `, ` + q(yes) + `} default button 2)`)
+	return err == nil && out == yes
+}
+
+func nativeWizard(s Spec) error {
+	d := nativeDialogs()
+	if d == nil {
+		return errNoDialog
+	}
+	l := lang()
+	r, installedErr := Installed(s)
+	installed := installedErr == nil
+	text := fmt.Sprintf(l["welcome"], title(s)) + "\n" + fmt.Sprintf(l["version"], s.Version)
+	if installed {
+		text += "\n" + fmt.Sprintf(l["installedAlready"], r.Spec.Version)
+	}
+	modes := []string{"application", "service", "both"}
+	mode := s.Mode
+	if installed && r.Spec.Mode != "" {
+		mode = r.Spec.Mode
+	}
+	extra := ""
+	if installed {
+		extra = l["uninstall"]
+	}
+	if s.Flexible {
+		options := make([]string, len(modes))
+		pre := 0
+		for i, m := range modes {
+			options[i] = l[m] + " — " + l[m+"Hint"]
+			if m == mode {
+				pre = i
+			}
+		}
+		choice, uninstall, ok := d.choose(title(s), text+"\n\n"+l["mode"], options, pre, extra)
+		if !ok {
+			return nil
+		}
+		if uninstall {
+			return nativeUninstall(d, s, l)
+		}
+		mode = modes[choice]
+	} else {
+		if installed {
+			if _, uninstall, ok := d.choose(title(s), text, []string{l[mode]}, 0, extra); !ok {
+				return nil
+			} else if uninstall {
+				return nativeUninstall(d, s, l)
+			}
+		} else if !d.confirm(title(s), text+"\n\n"+fmt.Sprintf(l["fixedMode"], l[mode]), l["install"]) {
+			return nil
+		}
+	}
+	if err := d.progress(title(s), l["installing"], func() error { return wizardInstall(s, mode, installed) }); err != nil {
+		d.message(title(s), l["failed"]+": "+err.Error(), true)
+		return nil
+	}
+	if mode != "service" {
+		if d.confirm(title(s), l["done"], l["open"]) {
+			if rec, e := Installed(s); e == nil {
+				_ = Launch(rec)
+			}
+		}
+		return nil
+	}
+	d.message(title(s), l["done"], false)
+	return nil
+}
+
+func nativeUninstall(d dialogs, s Spec, l map[string]string) error {
+	if err := d.progress(title(s), l["uninstalling"], func() error { return wizardUninstall(s) }); err != nil {
+		d.message(title(s), l["failed"]+": "+err.Error(), true)
+		return nil
+	}
+	d.message(title(s), fmt.Sprintf(l["removed"], title(s)), false)
+	return nil
+}
