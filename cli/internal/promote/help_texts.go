@@ -9,6 +9,9 @@ Build policy: promote only builds images; all builds export BUILD_WITH_TEST=fals
 Build concurrency: services build in parallel (PROMOTE_BUILD_JOBS, default 3; 1 = serial).
 Registry concurrency: an authenticated publish pushes and promotes services in parallel
 (PROMOTE_PUSH_JOBS, default 3; 1 = serial). PROMOTE_API_THROTTLE=1 restores the paced, serial calls.
+Publish pipeline: 'publish next' pushes each image as soon as its build ends, while the others still build
+(PROMOTE_PUBLISH_PIPELINE=0 = build everything first, then push). A build is retried only after a network or
+registry failure; PROMOTE_BUILD_RETRY_ALL=1 retries every failure.
 
 Commands:
   init [--force]

@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 40138d4f-a419-4fff-b0f9-b9969c767c9a (2026-12-14)
+
+- perf(kxf promote): `publish next` envia cada imagem assim que o seu build termina (antes esperava por todos os builds), verifica o login e o compose antes do primeiro build, promove a tag versionada e `latest` numa só chamada ao registo e imprime os tempos por fase. Um build só é repetido após falha de rede ou do registo; antes repetia 20 vezes qualquer erro, também os de compilação. `PROMOTE_PUBLISH_PIPELINE=0` e `PROMOTE_BUILD_RETRY_ALL=1` repõem o comportamento antigo. Corrigida uma corrida de dados na promoção em paralelo.
+- feat(stacks): a página de detalhes da stack tem, ao lado do nome, um seletor para alternar entre stacks (as do ambiente atual; ao pesquisar, também as de outros ambientes, que mudam o ambiente ao abrir). Componente `StackSwitcher`.
+
 ### Chat 4f6007af-d3eb-43d6-a0e4-b54098f6a0ca (2026-12-14)
 
 _(reserved — no entries yet)_
