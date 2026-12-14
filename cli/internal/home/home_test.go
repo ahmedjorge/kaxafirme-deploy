@@ -94,3 +94,26 @@ func TestProjectWithoutBinIsFoundAndBeatsRememberedCheckout(t *testing.T) {
 		t.Fatalf("got %q, %v; want %q", got, err, project)
 	}
 }
+
+func TestFindCheckoutSkipsOtherProjects(t *testing.T) {
+	root := t.TempDir()
+	repo, project := filepath.Join(root, "kxf"), filepath.Join(root, "other")
+	_ = os.MkdirAll(filepath.Join(repo, "cli", "cmd", "kxf"), 0o755)
+	_ = os.WriteFile(filepath.Join(repo, "cli", "cmd", "kxf", "main.go"), nil, 0o644)
+	_ = os.MkdirAll(project, 0o755)
+	_ = os.WriteFile(filepath.Join(project, "kaxf.yml"), nil, 0o644)
+	env := map[string]string{}
+	getenv := func(k string) string { return env[k] }
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	if _, err := FindCheckout(getenv, project); err == nil {
+		t.Fatal("another project accepted as the kxf checkout")
+	}
+	env["KXF_HOME"] = repo
+	if dir, err := FindCheckout(getenv, project); err != nil || dir != repo {
+		t.Fatalf("%q %v", dir, err)
+	}
+	delete(env, "KXF_HOME")
+	if dir, err := FindCheckout(getenv, filepath.Join(repo, "cli")); err != nil || dir != repo {
+		t.Fatalf("%q %v", dir, err)
+	}
+}

@@ -110,7 +110,7 @@ func run(ctx context.Context, opts options, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	identity, err := client.certificate(ctx, opts.product)
+	identity, err := client.identity(ctx, opts.product)
 	if err != nil {
 		return err
 	}

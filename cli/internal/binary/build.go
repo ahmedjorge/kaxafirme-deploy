@@ -178,22 +178,36 @@ func buildOne(dir string, c Config, v string, j job, env func(string) string, ou
 	if t.CGO {
 		vars = append(vars, "CGO_ENABLED=1")
 	}
-	if len(t.Command) > 0 {
-		argv := append([]string{}, t.Command...)
-		for i, s := range argv {
-			r := strings.NewReplacer("{output}", path, "{version}", v, "{platform}", j.Platform.String(), "{os}", j.Platform.OS, "{arch}", j.Platform.Arch)
-			argv[i] = r.Replace(s)
+	brand, e := targetBranding(dir, c, j.Name, v)
+	if e != nil {
+		return e
+	}
+	tags := strings.Join(buildTags(t, j.Platform), ",")
+	gui := ""
+	if t.GUI && j.Platform.OS == "windows" {
+		gui = "-H=windowsgui"
+	}
+	vars = append(vars, "KXF_TAGS="+tags, "KXF_GUI_LDFLAGS="+gui)
+	e = withResources(filepath.Join(dir, t.Dir, t.Main), brand, j.Platform, out, func() error {
+		if len(t.Command) > 0 {
+			argv := append([]string{}, t.Command...)
+			for i, s := range argv {
+				r := strings.NewReplacer("{output}", path, "{version}", v, "{platform}", j.Platform.String(), "{os}", j.Platform.OS, "{arch}", j.Platform.Arch, "{tags}", tags, "{gui_ldflags}", gui)
+				argv[i] = strings.TrimSpace(r.Replace(s))
+			}
+			return command(filepath.Join(dir, t.Dir), vars, out, stderr, argv[0], argv[1:]...)
 		}
-		e = command(filepath.Join(dir, t.Dir), vars, out, stderr, argv[0], argv[1:]...)
-	} else {
-		flags := strings.ReplaceAll(t.LDFlags, "{version}", v)
+		flags := strings.TrimSpace(strings.ReplaceAll(t.LDFlags, "{version}", v) + " " + gui)
 		argv := []string{"build", "-trimpath", "-o", path}
+		if tags != "" {
+			argv = append(argv, "-tags", tags)
+		}
 		if flags != "" {
 			argv = append(argv, "-ldflags", flags)
 		}
 		argv = append(argv, t.Main)
-		e = command(filepath.Join(dir, t.Dir), vars, out, stderr, "go", argv...)
-	}
+		return command(filepath.Join(dir, t.Dir), vars, out, stderr, "go", argv...)
+	})
 	if e != nil {
 		return e
 	}
@@ -247,6 +261,17 @@ func buildOne(dir string, c Config, v string, j job, env func(string) string, ou
 	}
 	fmt.Fprintln(out, filepath.Join(dest, name))
 	return nil
+}
+
+// buildTags merges the target tags with the tags declared for the platform's OS.
+func buildTags(t Target, p Platform) []string {
+	var tags []string
+	for _, tag := range append(append([]string{}, t.Tags...), t.OSTags[p.OS]...) {
+		if tag != "" && !slices.Contains(tags, tag) {
+			tags = append(tags, tag)
+		}
+	}
+	return tags
 }
 func clean(dir string, c Config, names, platforms []string) error {
 	var ps []string

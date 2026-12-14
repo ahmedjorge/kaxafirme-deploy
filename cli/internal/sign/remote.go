@@ -37,6 +37,34 @@ type identity struct {
 type client struct {
 	base, token string
 	http        *http.Client
+	// local is set for the bridge to the local installation, which may register products.
+	local bool
+}
+
+// statusError is a non-2xx answer of the KaxaFirme API.
+type statusError struct {
+	code    int
+	message string
+}
+
+func (e *statusError) Error() string {
+	return fmt.Sprintf("KaxaFirme respondeu %d: %s", e.code, e.message)
+}
+
+// identity returns the product certificate. Through the local installation bridge a product
+// that does not exist yet is registered automatically (named after its identifier), so a
+// project can sign its first build without manual setup in Settings → Signing.
+func (c *client) identity(ctx context.Context, product string) (*identity, error) {
+	id, err := c.certificate(ctx, product)
+	var status *statusError
+	if err == nil || !c.local || !errors.As(err, &status) || status.code != http.StatusNotFound {
+		return id, err
+	}
+	var ignored any
+	if err := c.call(ctx, http.MethodPut, "/api/signing/products/"+url.PathEscape(product), map[string]string{"name": product}, &ignored); err != nil {
+		return nil, fmt.Errorf(signText("cannot register signing product %s automatically: %w"), product, err)
+	}
+	return c.certificate(ctx, product)
 }
 
 func newClient(base, token string, timeout time.Duration) *client {
@@ -86,7 +114,7 @@ func (c *client) call(ctx context.Context, method, path string, body, result any
 	if failure.Message == nil {
 		message = http.StatusText(response.StatusCode)
 	}
-	err = fmt.Errorf("KaxaFirme respondeu %d: %s", response.StatusCode, message)
+	err = &statusError{code: response.StatusCode, message: message}
 	if response.StatusCode == http.StatusBadGateway || response.StatusCode == http.StatusServiceUnavailable || response.StatusCode == http.StatusGatewayTimeout {
 		return &unavailableError{err}
 	}

@@ -73,3 +73,33 @@ func Remember(dir string) error {
 	}
 	return os.WriteFile(file, []byte(abs+"\n"), 0o644)
 }
+
+// isCheckout reports whether dir is the KaxaFirme repository itself (it holds the kxf sources).
+func isCheckout(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, "cli", "cmd", "kxf", "main.go"))
+	return err == nil
+}
+
+// FindCheckout resolves the KaxaFirme repository that builds kxf, even when run inside another
+// project: KXF_HOME, the working directory and its parents, then the remembered checkout.
+func FindCheckout(getenv func(string) string, cwd string) (string, error) {
+	var candidates []string
+	if dir := strings.TrimSpace(getenv("KXF_HOME")); dir != "" {
+		candidates = append(candidates, dir)
+	}
+	for dir := cwd; ; dir = filepath.Dir(dir) {
+		candidates = append(candidates, dir)
+		if filepath.Dir(dir) == dir {
+			break
+		}
+	}
+	if data, err := os.ReadFile(ConfigFile()); err == nil {
+		candidates = append(candidates, strings.TrimSpace(string(data)))
+	}
+	for _, dir := range candidates {
+		if dir != "" && isCheckout(dir) {
+			return dir, nil
+		}
+	}
+	return "", errors.New("KaxaFirme checkout (with cli/cmd/kxf) not found: run inside it, set KXF_HOME, or use `kxf home set <dir>`")
+}

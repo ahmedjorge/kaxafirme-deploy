@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
+	"strings"
 
 	"kaxafirme/kxf/internal/binary"
 	"kaxafirme/kxf/internal/completion"
@@ -25,6 +27,7 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
   kxf promote <args...>      build, run and promote stacks (native Go port of bin/promote)
   kxf sign <args...>         sign Windows executables with the KaxaFirme certificate (formerly kxf-sign)
   kxf desk <action>          start|stop|restart|status|logs of the installed native desk service
+  kxf reinstall '*'|cli|desk  rebuild and reinstall from the KaxaFirme checkout (make bin-build[-X] bin-reinstall[-X])
   kxf home [set <dir>]       show or remember the KaxaFirme checkout used by promote
   kxf completion bash        print the bash completion
   kxf version                print the version
@@ -49,6 +52,14 @@ func run(args []string, getenv func(string) string, stdin io.Reader, stdout, std
 		return desk.Run(rest, stdout, stderr)
 	case "home":
 		return homeCommand(rest, getenv, stdout, stderr)
+	case "reinstall":
+		return reinstallCommand(rest, getenv, stdout, stderr)
+	case "cli": // compatibility: kxf cli reinstall
+		if len(rest) == 1 && rest[0] == "reinstall" {
+			return reinstallCommand([]string{"cli"}, getenv, stdout, stderr)
+		}
+		fmt.Fprintln(stderr, "usage: kxf reinstall '*'|cli|desk")
+		return 2
 	case "completion":
 		if len(rest) == 1 && rest[0] == "bash" {
 			fmt.Fprint(stdout, completion.Bash)
@@ -88,5 +99,51 @@ func homeCommand(args []string, getenv func(string) string, stdout, stderr io.Wr
 		return 1
 	}
 	fmt.Fprintln(stdout, dir)
+	return 0
+}
+
+// reinstallTargets are the Makefile groups of the KaxaFirme checkout; "*" (or all) is every group.
+var reinstallTargets = []string{"cli", "desk"}
+
+// reinstallCommand rebuilds and reinstalls kxf and/or KaxaFirme Desk from the checkout
+// (see home.FindCheckout), whichever project the command runs in.
+func reinstallCommand(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+	usage := "usage: kxf reinstall '*'|cli|desk [cli|desk...]"
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, usage)
+		return 2
+	}
+	var suffixes []string
+	for _, a := range args {
+		switch a {
+		case "*", "all":
+			suffixes = []string{""}
+		case "cli", "desk":
+			if len(suffixes) == 1 && suffixes[0] == "" {
+				continue
+			}
+			suffixes = append(suffixes, "-"+a)
+		default:
+			fmt.Fprintf(stderr, "kxf reinstall: unknown target %q (%s); quote '*' to prevent shell expansion\n", a, strings.Join(reinstallTargets, ", "))
+			return 2
+		}
+	}
+	cwd, _ := os.Getwd()
+	dir, err := home.FindCheckout(getenv, cwd)
+	if err != nil {
+		fmt.Fprintln(stderr, "kxf reinstall:", err)
+		return 1
+	}
+	for _, suffix := range suffixes {
+		for _, target := range []string{"bin-build" + suffix, "bin-reinstall" + suffix} {
+			fmt.Fprintf(stdout, "==> make %s (%s)\n", target, dir)
+			cmd := exec.Command("make", "-C", dir, target)
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, stdout, stderr
+			if err := cmd.Run(); err != nil {
+				fmt.Fprintf(stderr, "kxf reinstall: make %s: %v\n", target, err)
+				return 1
+			}
+		}
+	}
 	return 0
 }

@@ -20,10 +20,28 @@ type Spec struct {
 	Project, Target, Version, Mode string
 	Flexible                       bool
 	ServiceArgs                    []string
+	// Title is the launcher name; empty means "<project> <target>".
+	Title string `json:",omitempty"`
+	// Icon is a 256×256 PNG and ICNS the macOS icon; both are optional and installed with the launcher.
+	Icon []byte `json:"-"`
+	ICNS []byte `json:"-"`
 }
 type Record struct {
 	Spec                      Spec
 	Binary, Launcher, Service string
+	Icon                      string `json:",omitempty"`
+	// Uninstaller is the copy of the installer kept with the installation; UninstallLauncher its
+	// menu entry and UninstallKey the Windows «Apps & features» registry key.
+	Uninstaller       string `json:",omitempty"`
+	UninstallLauncher string `json:",omitempty"`
+	UninstallKey      string `json:",omitempty"`
+}
+
+func title(s Spec) string {
+	if s.Title != "" {
+		return s.Title
+	}
+	return s.Project + " " + s.Target
 }
 
 var valid = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)
@@ -51,7 +69,9 @@ func root(s Spec) (string, error) {
 	}
 }
 func run(name string, args ...string) error {
-	b, e := exec.Command(name, args...).CombinedOutput()
+	cmd := exec.Command(name, args...)
+	hide(cmd)
+	b, e := cmd.CombinedOutput()
 	if e != nil {
 		return fmt.Errorf("%s: %w: %s", name, e, b)
 	}
@@ -150,15 +170,33 @@ func application(r *Record) error {
 	case "linux":
 		r.Launcher = filepath.Join(h, ".local", "share", "applications", id(s)+".desktop")
 		escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`", "%", "%%").Replace(r.Binary)
-		return write(r.Launcher, []byte("[Desktop Entry]\nType=Application\nName="+s.Project+" "+s.Target+"\nExec=\""+escaped+"\"\nTerminal=false\nCategories=Utility;\n"), 0644)
+		icon := ""
+		if len(s.Icon) > 0 {
+			r.Icon = filepath.Join(h, ".local", "share", "icons", "hicolor", "256x256", "apps", id(s)+".png")
+			if e = write(r.Icon, s.Icon, 0644); e != nil {
+				return e
+			}
+			icon = "Icon=" + r.Icon + "\n"
+		}
+		name := strings.NewReplacer("\n", " ", "\r", " ").Replace(title(s))
+		return write(r.Launcher, []byte("[Desktop Entry]\nType=Application\nName="+name+"\nExec=\""+escaped+"\"\n"+icon+"Terminal=false\nCategories=Utility;\n"), 0644)
 	case "darwin":
-		return write(filepath.Join(filepath.Dir(filepath.Dir(r.Binary)), "Info.plist"), []byte(`<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleExecutable</key><string>`+id(s)+`</string><key>CFBundleIdentifier</key><string>com.kxf.`+s.Project+`.`+s.Target+`</string><key>CFBundleName</key><string>`+s.Project+` `+s.Target+`</string></dict></plist>`), 0644)
+		contents := filepath.Dir(filepath.Dir(r.Binary))
+		iconKey := ""
+		if len(s.ICNS) > 0 {
+			if e = write(filepath.Join(contents, "Resources", id(s)+".icns"), s.ICNS, 0644); e != nil {
+				return e
+			}
+			iconKey = `<key>CFBundleIconFile</key><string>` + id(s) + `</string>`
+		}
+		return write(filepath.Join(contents, "Info.plist"), []byte(`<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleExecutable</key><string>`+id(s)+`</string><key>CFBundleIdentifier</key><string>com.kxf.`+s.Project+`.`+s.Target+`</string><key>CFBundleName</key><string>`+xml(title(s))+`</string><key>CFBundleShortVersionString</key><string>`+xml(s.Version)+`</string>`+iconKey+`</dict></plist>`), 0644)
 	case "windows":
 		r.Launcher = filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", id(s)+".lnk")
 		if e = os.MkdirAll(filepath.Dir(r.Launcher), 0755); e != nil {
 			return e
 		}
-		return powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(r.Launcher) + ");$s.TargetPath=" + ps(r.Binary) + ";$s.WorkingDirectory=" + ps(filepath.Dir(r.Binary)) + ";$s.Save()")
+		// The executable carries the icon resource embedded by kxf bin.
+		return powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(r.Launcher) + ");$s.TargetPath=" + ps(r.Binary) + ";$s.WorkingDirectory=" + ps(filepath.Dir(r.Binary)) + ";$s.IconLocation=" + ps(r.Binary+",0") + ";$s.Description=" + ps(title(s)) + ";$s.Save()")
 	}
 	return fmt.Errorf(Text("unsupported host: %s"), runtime.GOOS)
 }
@@ -268,7 +306,16 @@ func Uninstall(s Spec) error {
 		allowedLauncher = filepath.Join(os.Getenv("APPDATA"), "Microsoft/Windows/Start Menu/Programs", id(s)+".lnk")
 		allowedService = id(s)
 	}
-	if (r.Launcher != "" && r.Launcher != allowedLauncher) || (r.Service != "" && r.Service != allowedService) {
+	allowedIcon := ""
+	if runtime.GOOS == "linux" {
+		allowedIcon = filepath.Join(h, ".local/share/icons/hicolor/256x256/apps", id(s)+".png")
+	}
+	allowedUninstall, _ := uninstallLauncher(s)
+	if (r.UninstallLauncher != "" && r.UninstallLauncher != allowedUninstall) || (r.UninstallKey != "" && r.UninstallKey != uninstallKey(s)) ||
+		(r.Uninstaller != "" && filepath.Dir(r.Uninstaller) != dir && filepath.Dir(r.Uninstaller) != filepath.Join(dir, "Contents", "Resources")) {
+		return errors.New(Text("installation receipt identity mismatch"))
+	}
+	if (r.Launcher != "" && r.Launcher != allowedLauncher) || (r.Service != "" && r.Service != allowedService) || (r.Icon != "" && r.Icon != allowedIcon) {
 		return errors.New(Text("installation receipt identity mismatch"))
 	}
 	if runtime.GOOS == "windows" && r.Binary != filepath.Join(dir, id(s)+".exe") {
@@ -302,7 +349,10 @@ func Uninstall(s Spec) error {
 			}
 		}
 	}
-	for _, p := range []string{r.Launcher, r.Service} {
+	if e = unregisterUninstaller(r); e != nil {
+		return e
+	}
+	for _, p := range []string{r.Launcher, r.Service, r.Icon} {
 		if p == "" || (runtime.GOOS == "windows" && p == r.Service) {
 			continue
 		}
@@ -374,3 +424,35 @@ func winquote(s string) string {
 	b.WriteByte('"')
 	return b.String()
 }
+
+// Installed returns the installation receipt, or an error when the target is not installed.
+func Installed(s Spec) (Record, error) {
+	var r Record
+	dir, e := root(s)
+	if e != nil {
+		return r, e
+	}
+	b, e := os.ReadFile(filepath.Join(dir, "kxf-install.json"))
+	if e != nil {
+		return r, e
+	}
+	return r, json.Unmarshal(b, &r)
+}
+
+// Launch starts the installed application without waiting for it.
+func Launch(r Record) error {
+	var cmd *exec.Cmd
+	if runtime.GOOS == "darwin" {
+		cmd = exec.Command("open", filepath.Dir(filepath.Dir(filepath.Dir(r.Binary))))
+	} else {
+		cmd = exec.Command(r.Binary)
+		cmd.Dir = filepath.Dir(r.Binary)
+	}
+	detach(cmd)
+	if e := cmd.Start(); e != nil {
+		return e
+	}
+	return cmd.Process.Release()
+}
+
+func jsonIndent(r Record) ([]byte, error) { return json.MarshalIndent(r, "", "  ") }

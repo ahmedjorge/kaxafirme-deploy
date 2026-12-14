@@ -49,6 +49,9 @@ func configureClient(ctx context.Context, base, token, product string, timeout t
 	defer cancel()
 	endpoint, err := docker(discoveryCtx, nil, "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
 	if err != nil {
+		if c, deskErr := deskClient(product, token, timeout); c != nil || deskErr != nil {
+			return c, deskErr
+		}
 		return nil, errors.New(signText("Cannot access local Docker; set KXF_URL and KXF_SIGN_TOKEN to use another installation"))
 	}
 	host := strings.TrimSpace(string(endpoint))
@@ -74,20 +77,29 @@ func configureClient(ctx context.Context, base, token, product string, timeout t
 		}
 	}
 	if len(matches) == 0 {
+		if c, deskErr := deskClient(product, token, timeout); c != nil || deskErr != nil {
+			return c, deskErr
+		}
 		return nil, errors.New(signText("No running local KaxaFirme backend found; start it or set KXF_URL and KXF_SIGN_TOKEN"))
 	}
 	if len(matches) != 1 {
 		return nil, errors.New(signText("Multiple local KaxaFirme installations found; select one with KXF_URL and KXF_SIGN_TOKEN"))
 	}
-	transport := &dockerTransport{docker: docker, args: args, container: matches[0], product: product, token: token, timeout: timeout}
-	return &client{base: "http://kxf.local", http: &http.Client{Transport: transport, Timeout: timeout}}, nil
+	container := matches[0]
+	run := func(ctx context.Context, input []byte) ([]byte, error) {
+		return docker(ctx, input, append(args, "exec", "-i", container, "node", "-e", localRequest)...)
+	}
+	transport := &dockerTransport{run: run, product: product, token: token, timeout: timeout}
+	return &client{base: "http://kxf.local", local: true, http: &http.Client{Transport: transport, Timeout: timeout}}, nil
 }
 
+// scriptRunner runs localRequest inside the KaxaFirme backend runtime with input on stdin.
+type scriptRunner func(ctx context.Context, input []byte) ([]byte, error)
+
 type dockerTransport struct {
-	docker                    dockerRunner
-	args                      []string
-	container, product, token string
-	timeout                   time.Duration
+	run            scriptRunner
+	product, token string
+	timeout        time.Duration
 }
 
 func (t *dockerTransport) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -106,7 +118,7 @@ func (t *dockerTransport) RoundTrip(request *http.Request) (*http.Response, erro
 	}
 	ctx, cancel := context.WithTimeout(request.Context(), t.timeout)
 	defer cancel()
-	raw, err := t.docker(ctx, payload, append(t.args, "exec", "-i", t.container, "node", "-e", localRequest)...)
+	raw, err := t.run(ctx, payload)
 	if err != nil {
 		return nil, &localSigningError{signText("Local KaxaFirme signing failed; check the signing configuration and an active administrator account")}
 	}
@@ -132,7 +144,8 @@ const { randomBytes, createHash } = require('node:crypto');
  const r = JSON.parse(input);
  if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(r.product)) throw Error('product');
  const certificate = '/api/signing/products/' + r.product + '/certificate';
- if (!((r.method === 'GET' && r.path === certificate) ||
+ const register = r.method === 'PUT' && r.path === '/api/signing/products/' + r.product && JSON.parse(r.body).name === r.product;
+ if (!(register || (r.method === 'GET' && r.path === certificate) ||
        (r.method === 'POST' && r.path === '/api/signing/sign' && JSON.parse(r.body).product === r.product))) throw Error('route');
  const db = new PrismaClient(); let id;
  try {
@@ -141,12 +154,12 @@ const { randomBytes, createHash } = require('node:crypto');
    const user = await db.user.findFirst({where:{role:'ADMIN',status:'ACTIVE'},orderBy:{createdAt:'asc'},select:{id:true}});
    if (!user) throw Error('administrator');
    token = 'kxf_' + randomBytes(32).toString('base64url');
-   const record = await db.apiToken.create({data:{userId:user.id,name:'kxf local signing: '+r.product,prefix:token.slice(0,11),tokenHash:createHash('sha256').update(token).digest('hex'),permissions:['signing.sign'],signingProducts:[r.product],expiresAt:new Date(Date.now()+120000)},select:{id:true}});
+   const record = await db.apiToken.create({data:{userId:user.id,name:(register?'kxf local product registration: ':'kxf local signing: ')+r.product,prefix:token.slice(0,11),tokenHash:createHash('sha256').update(token).digest('hex'),permissions:register?['settings.manage']:['signing.sign'],signingProducts:[r.product],expiresAt:new Date(Date.now()+120000)},select:{id:true}});
    id = record.id;
   }
   const port = Number(process.env.PORT || 3150);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('port');
-  const response = await fetch('http://127.0.0.1:'+port+r.path, {method:r.method,headers:{authorization:'Bearer '+token,'content-type':'application/json','user-agent':'kxf-sign/local-docker'},body:r.method==='GET'?undefined:r.body,redirect:'error',signal:AbortSignal.timeout(Math.max(1,r.timeout-3000))});
+  const response = await fetch('http://127.0.0.1:'+port+r.path, {method:r.method,headers:{authorization:'Bearer '+token,'content-type':'application/json','user-agent':'kxf-sign/local'},body:r.method==='GET'?undefined:r.body,redirect:'error',signal:AbortSignal.timeout(Math.max(1,r.timeout-3000))});
   const body = await response.text(); if (body.length > 1048576) throw Error('response');
   process.stdout.write(JSON.stringify({status:response.status,body}));
  } finally {

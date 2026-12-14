@@ -7,7 +7,7 @@ _kxf() {
   local cur="${COMP_WORDS[COMP_CWORD]}" first="${COMP_WORDS[1]}"
   COMPREPLY=()
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "bin promote sign desk home version completion help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "bin reinstall promote sign desk home version completion help" -- "$cur") )
     return
   fi
   case "$first" in
@@ -27,8 +27,42 @@ _kxf() {
           *) COMPREPLY=( $(compgen -W "--from --to --version --service --dockerhub --with-git --help" -- "$cur") ) ;;
         esac
       fi ;;
-    bin) COMPREPLY=( $(compgen -W "build release publish clean install uninstall installer --platform -p --build --reinstall --help" -- "$cur") ) ;;
+    bin)
+      local prev="${COMP_WORDS[COMP_CWORD-1]}"
+      if [ "$COMP_CWORD" -eq 2 ]; then
+        COMPREPLY=( $(compgen -W "$(kxf bin __complete actions 2>/dev/null) --help" -- "$cur") )
+        return
+      fi
+      case "$prev" in
+        -p|--platform|--plataform)
+          # Comma-separated lists complete their last element.
+          local head="" tail="$cur"
+          case "$cur" in *,*) head="${cur%,*},"; tail="${cur##*,}" ;; esac
+          COMPREPLY=( $(compgen -P "$head" -W "$(kxf bin __complete platforms 2>/dev/null)" -- "$tail") )
+          compopt -o nospace 2>/dev/null
+          return ;;
+        --mode) COMPREPLY=( $(compgen -W "$(kxf bin __complete modes 2>/dev/null)" -- "$cur") ); return ;;
+        --jobs) COMPREPLY=( $(compgen -W "1 2 4 8" -- "$cur") ); return ;;
+      esac
+      local opts="--platform -p --help"
+      case "${COMP_WORDS[2]}" in
+        install) opts="--build --reinstall --mode --help" ;;
+        uninstall) opts="--help" ;;
+        build|release|publish|installer) opts="--platform -p --jobs --help" ;;
+      esac
+      if [[ "$cur" == -* ]]; then
+        COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
+      else
+        # Targets of the kaxf.yml in the current directory; '*' selects every target.
+        local used=" ${COMP_WORDS[*]:3} " t list=""
+        for t in $(kxf bin __complete targets 2>/dev/null); do
+          [[ "$used" == *" $t "* ]] || list="$list $t"
+        done
+        COMPREPLY=( $(compgen -W "$list" -- "$cur") )
+        [ -z "$cur" ] && [ -n "$list" ] && COMPREPLY+=( "'*'" )
+      fi ;;
     desk) COMPREPLY=( $(compgen -W "start stop restart status logs" -- "$cur") ) ;;
+    reinstall) COMPREPLY=( $(compgen -W "cli desk" -- "$cur") ); [ -z "$cur" ] && COMPREPLY+=( "'*'" ) ;;
     home) COMPREPLY=( $(compgen -W "set" -- "$cur") ) ;;
     completion) COMPREPLY=( $(compgen -W "bash" -- "$cur") ) ;;
     sign) COMPREPLY=( $(compgen -W "--url --product --name --info-url --timestamp-url --root-out --verify --timeout" -- "$cur") ) ;;

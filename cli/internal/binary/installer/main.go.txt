@@ -1,0 +1,136 @@
+package main
+
+import (
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+)
+
+//go:embed payload
+var payload []byte
+
+//go:embed service-host
+var servicePayload []byte
+
+//go:embed spec.json
+var specification []byte
+
+//go:embed icon.png
+var iconPNG []byte
+
+//go:embed icon.icns
+var iconICNS []byte
+
+const usageText = `--mode application|service|both  --reinstall  --uninstall  --cli  --gui
+PT: Sem opções abre o assistente de instalação; --cli instala no terminal.
+EN: Without options the setup wizard opens; --cli installs in the terminal.
+`
+
+func main() {
+	var s Spec
+	if e := json.Unmarshal(specification, &s); e != nil {
+		fail(e)
+	}
+	s.ServiceHost, s.Icon, s.ICNS = servicePayload, iconPNG, iconICNS
+	mode, result := "", ""
+	reinstall, uninstall, cli, gui, register := false, false, false, false, true
+	args := os.Args[1:]
+	value := func(i int) string {
+		if i >= len(args) {
+			attachConsole()
+			fmt.Fprint(os.Stderr, usageText)
+			os.Exit(2)
+		}
+		return args[i]
+	}
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--mode":
+			i++
+			mode, cli = value(i), true
+		case "--result-file":
+			i++
+			result, cli = value(i), true
+		case "--localappdata", "--appdata":
+			// An elevated child keeps the folders of the user who started the setup.
+			name := map[string]string{"--localappdata": "LOCALAPPDATA", "--appdata": "APPDATA"}[args[i]]
+			i++
+			_ = os.Setenv(name, value(i))
+		case "--no-register":
+			register = false
+		case "--reinstall":
+			reinstall, cli = true, true
+		case "--uninstall":
+			uninstall, cli = true, true
+		case "--cli", "--silent":
+			cli = true
+		case "--gui":
+			gui = true
+		case "--help", "-h":
+			attachConsole()
+			fmt.Print(usageText)
+			return
+		default:
+			attachConsole()
+			fmt.Fprintln(os.Stderr, Text("unknown option:"), args[i])
+			os.Exit(2)
+		}
+	}
+	self, _ := os.Executable()
+	if relaunched(s, self) {
+		return
+	}
+	if !cli || gui {
+		e := wizard(s)
+		if e == nil {
+			return
+		}
+		if !errors.Is(e, errNoBrowser) || !interactive() {
+			fail(e)
+		}
+		// No graphical session: continue in the terminal.
+	}
+	attachConsole()
+	if s.Flexible && mode == "" && !uninstall && interactive() {
+		fmt.Printf("%s %s\n%s [%s]: ", title(s), s.Version, Text("Installation mode: application | service | both"), s.Mode)
+		var answer string
+		fmt.Scanln(&answer)
+		mode = strings.TrimSpace(answer)
+	}
+	var e error
+	if uninstall {
+		e = Uninstall(s)
+	} else {
+		e = Install(s, payload, reinstall, mode)
+		if e == nil && register {
+			e = RegisterUninstaller(s, self)
+		}
+	}
+	if result != "" {
+		text := ""
+		if e != nil {
+			text = e.Error()
+		}
+		_ = os.WriteFile(result, []byte(text), 0600)
+	}
+	if e != nil {
+		fail(e)
+	}
+	fmt.Println(Text("Complete"))
+}
+
+func fail(e error) {
+	attachConsole()
+	fmt.Fprintln(os.Stderr, e)
+	alert(title0(), e.Error())
+	os.Exit(1)
+}
+
+func title0() string {
+	var s Spec
+	_ = json.Unmarshal(specification, &s)
+	return title(s)
+}

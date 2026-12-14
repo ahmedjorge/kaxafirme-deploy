@@ -40,8 +40,14 @@ top level, not under a new `promote:` wrapper.
 | `bin.targets.<nome>.prepare` | string[][] | Comandos argv em dir, uma vez por target que precise de build, antes das plataformas em paralelo. Sequential preparation before platform jobs; omitted means none. |
 | `bin.targets.<nome>.platforms` | string[] | Lista padrão do target e limite de plataformas permitidas quando preenchida. CLI pode selecionar um subconjunto; plataforma fora da lista é recusada. Default target matrix and supported-platform restriction. |
 | `bin.targets.<nome>.cgo` | boolean | Padrão false/CGO_ENABLED=0. true exige compilador C e bibliotecas para o destino. Does not install cross-compilers or native libraries. |
+| `bin.icon` | string | Logo PNG (idealmente 512×512, relativo à raiz) usado por todos os targets: ícone do executável Windows, atalhos Linux/macOS e assistente de instalação. Default PNG logo for every target; SVG is not accepted. |
+| `bin.targets.<nome>.icon` | string | Substitui `bin.icon` neste target. Per-target PNG logo override. |
+| `bin.targets.<nome>.title` | string | Nome mostrado nos atalhos, nos recursos de versão Windows e no assistente; padrão `<project> <target>`. Display name. |
+| `bin.targets.<nome>.gui` | boolean | Programa de ambiente de trabalho: no Windows liga com `-H=windowsgui` (sem janela de consola). Desktop program without a console window on Windows. |
+| `bin.targets.<nome>.tags` | string[] | Build tags Go em todas as plataformas. Go build tags. |
+| `bin.targets.<nome>.os_tags` | mapping | Build tags adicionais por SO (`linux`, `windows`, `darwin`), p. ex. `darwin: [notray]`. Extra tags per operating system. |
 | `bin.targets.<nome>.installer.mode` | enum | `application` (padrão), `service` ou `both`. Application launchers, background service or both registrations. |
-| `bin.targets.<nome>.installer.flexible` | boolean | Padrão false: modo fixo. true permite escolher --mode e o instalador pergunta no terminal se não foi indicado. Fixed policy by default; flexible installers offer a terminal prompt. |
+| `bin.targets.<nome>.installer.flexible` | boolean | Padrão false: modo fixo. true permite escolher --mode; o assistente de instalação mostra a escolha. Fixed policy by default; flexible installers let the user choose in the setup wizard. |
 | `bin.targets.<nome>.installer.service_args` | string[] | Argumentos apenas do processo em serviço; padrão vazio. Arguments for the background service process, not the application launcher. |
 | `bin.services` | mapping | Inventário documental dos serviços; não é interpretado como lista de builds pelo CLI. Service inventory metadata; not an executable target declaration. |
 | `bin.services.<serviço>.kind` | string | Classificação: go-module, node-or-web, container, source-service ou external-source. Informational source/runtime classification. |
