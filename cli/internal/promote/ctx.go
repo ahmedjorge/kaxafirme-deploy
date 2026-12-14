@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"kaxafirme/kxf/internal/project"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,6 +34,7 @@ type Ctx struct {
 	ComposeFiles []string // -f files, in order
 	DockerConfig string
 	lastAPICall  time.Time
+	authState    string // CheckDockerAuth, asked once per run
 	sleep        func(time.Duration)
 	logger       logger
 	reader       *bufio.Reader
@@ -139,6 +141,14 @@ func (c *Ctx) Printf(format string, a ...any) { fmt.Fprintf(c.Out, format, a...)
 
 func (c *Ctx) Path(parts ...string) string {
 	p := filepath.Join(parts...)
+	if p == "promote.yml" {
+		file, err := project.File(c.Dir)
+		if err != nil {
+			c.Error("%s", err)
+			c.Exit(1)
+		}
+		return file
+	}
 	if filepath.IsAbs(p) {
 		return p
 	}

@@ -6,6 +6,7 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 | Comando | O que faz |
 | --- | --- |
 | `kxf promote <args>` | Port nativo em Go de todo o `bin/promote` (plan, stage, publish, republish, build, pull, downgrade, status, stages, normalize, auth, install, env, declare, run, stop, dev, watch, check, init, context, `--dockerhub` multi-conta). Corre em Linux, macOS e Windows sem Bash. O projeto é a pasta atual (ou uma acima), `KXF_HOME`, ou o guardado com `kxf home set <dir>`; os assets (`bin/src/repo/*.yml`, `dockerize`, `context_export_*.py`) continuam a ser lidos de `bin/`. `tsc`, `node`, `python3` e `docker` continuam a ser necessários onde o Bash já os usava. |
+| `kxf bin <action> [targets...]` | Builds nativos concorrentes, assinatura KXF, releases GitHub, limpeza, instalação e instaladores. Configuração em `kaxf.yml`; ver [guia](kxf-binaries.md). |
 | `kxf sign <args>` | Assinatura Authenticode remota (antigo `kxf-sign`; ver [binary-signing.md](binary-signing.md)). |
 | `kxf desk start\|stop\|restart\|status\|logs` | Gere o serviço systemd do KaxaFirme Desk instalado (utilizador, depois sistema). |
 | `kxf home [set <dir>]` | Mostra ou memoriza o checkout. |
@@ -49,3 +50,6 @@ No Windows, `bin/promote.ps1` delega no `kxf promote` quando o `kxf` está no `P
 Comportamentos do Bash reproduzidos de propósito (para o Go e o Bash darem o mesmo resultado):
 - `install` pede a versão do serviço mas nunca pergunta as variáveis de ambiente (o `[ -t 0 ]` do Bash é falso dentro do ciclo que lê o bloco): usa os valores por omissão.
 - `install` exige `docker-compose.base.yml`, mas o `init` só cria `docker-compose.services.yml`: sem esse ficheiro `install` falha com "docker-compose.base.yml not found" (a corrigir em `bin/`).
+
+Os comandos `kxf bin` usam o manifesto da pasta atual e `dist/<VERSION>`. Os
+alvos make legados acima conservam as suas convenções de saída e release.
