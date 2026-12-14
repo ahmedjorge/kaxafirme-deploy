@@ -174,3 +174,5 @@ ordem de escolha para pedir o mínimo ao operador. `CHAVE=!@network:subnet:REDE`
 sub-redes da rede Compose `REDE` da própria stack: o servidor resolve-a em cada deploy, criando a rede com as etiquetas do
 Compose se ainda não existir, e o formulário mostra-a só de leitura. Serve para valores que só existem depois de a rede, como
 `AUTH_TRUSTED_PROXY_CIDRS` do FlowCore; ver `docs/env-templates.md` e os guias.
+
+Configuração unificada: [`kaxf.yml`](kaxf.yml); binários e compatibilidade de promoção: [guia KXF](docs/kxf-binaries.md).

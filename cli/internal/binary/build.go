@@ -1,0 +1,371 @@
+package binary
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+
+	"kaxafirme/kxf/internal/sign"
+)
+
+type job struct {
+	Name     string
+	Platform Platform
+}
+type receipt struct{ Project, Target, Version, Platform, SHA256 string }
+
+func matrix(c Config, names, requested []string, host bool) ([]job, error) {
+	var jobs []job
+	for _, n := range names {
+		t := c.Bin.Targets[n]
+		ps := requested
+		if host {
+			ps = []string{runtime.GOOS + "-" + runtime.GOARCH}
+		} else if len(ps) == 0 {
+			ps = t.Platforms
+			if len(ps) == 0 {
+				ps = c.Bin.Platforms
+			}
+			if len(ps) == 0 {
+				ps = []string{"linux-amd64", "windows-amd64", "darwin-amd64", "darwin-arm64"}
+			}
+		}
+		var allowed []string
+		for _, s := range t.Platforms {
+			p, e := platform(s)
+			if e != nil {
+				return nil, e
+			}
+			allowed = append(allowed, p.String())
+		}
+		for _, s := range ps {
+			p, e := platform(s)
+			if e != nil {
+				return nil, e
+			}
+			if len(allowed) > 0 && !slices.Contains(allowed, p.String()) {
+				return nil, fmt.Errorf(tr("target %s does not support %s"), n, p)
+			}
+			j := job{n, p}
+			if !slices.Contains(jobs, j) {
+				jobs = append(jobs, j)
+			}
+		}
+	}
+	return jobs, nil
+}
+func command(dir string, env []string, out, stderr io.Writer, name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	cmd.Stdout = out
+	cmd.Stderr = stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	return nil
+}
+func digest(path string) (string, error) {
+	f, e := os.Open(path)
+	if e != nil {
+		return "", e
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, e = io.Copy(h, f); e != nil {
+		return "", e
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+func ready(path string, c Config, v string, j job) bool {
+	data, e := os.ReadFile(path + ".kxf.json")
+	if e != nil {
+		return false
+	}
+	var r receipt
+	if json.Unmarshal(data, &r) != nil {
+		return false
+	}
+	sum, e := digest(path)
+	if e != nil || r != (receipt{c.Project, j.Name, v, j.Platform.String(), sum}) {
+		return false
+	}
+	if j.Platform.OS != "windows" {
+		_, e = os.Stat(path + ".sig")
+		return e == nil
+	}
+	return true
+}
+func buildAll(dir string, c Config, v string, jobs []job, limit int, env func(string) string, out, stderr io.Writer, force bool) error {
+	prepared := map[string]bool{}
+	for _, j := range jobs {
+		path := filepath.Join(dir, "dist", v, artifact(c, j.Name, v, j.Platform))
+		if !force && ready(path, c, v, j) {
+			continue
+		}
+		if prepared[j.Name] {
+			continue
+		}
+		prepared[j.Name] = true
+		for _, argv := range c.Bin.Targets[j.Name].Prepare {
+			if len(argv) == 0 {
+				return fmt.Errorf(tr("empty prepare command: %s"), j.Name)
+			}
+			if e := command(filepath.Join(dir, c.Bin.Targets[j.Name].Dir), []string{"KXF_VERSION=" + v}, out, stderr, argv[0], argv[1:]...); e != nil {
+				return e
+			}
+		}
+	}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var failures []error
+	sem := make(chan struct{}, limit)
+	for _, j := range jobs {
+		path := filepath.Join(dir, "dist", v, artifact(c, j.Name, v, j.Platform))
+		if !force && ready(path, c, v, j) {
+			continue
+		}
+		wg.Add(1)
+		go func(j job) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			var log bytes.Buffer
+			e := buildOne(dir, c, v, j, env, &log, &log)
+			mu.Lock()
+			defer mu.Unlock()
+			fmt.Fprintf(out, "[%s/%s]\n%s", j.Name, j.Platform, log.String())
+			if e != nil {
+				failures = append(failures, fmt.Errorf("%s/%s: %w", j.Name, j.Platform, e))
+			}
+		}(j)
+	}
+	wg.Wait()
+	if len(failures) > 0 {
+		return fmt.Errorf(tr("build failed: %v"), failures)
+	}
+	return nil
+}
+func buildOne(dir string, c Config, v string, j job, env func(string) string, out, stderr io.Writer) error {
+	dist := filepath.Join(dir, "dist")
+	if e := outputDir(dist); e != nil {
+		return e
+	}
+	tmp, e := os.MkdirTemp(dist, ".kxf-build-")
+	if e != nil {
+		return e
+	}
+	defer os.RemoveAll(tmp)
+	name := artifact(c, j.Name, v, j.Platform)
+	path := filepath.Join(tmp, name)
+	t := c.Bin.Targets[j.Name]
+	vars := []string{"GOOS=" + j.Platform.OS, "GOARCH=" + j.Platform.Arch, "CGO_ENABLED=0", "KXF_OUTPUT=" + path, "KXF_VERSION=" + v, "KXF_PLATFORM=" + j.Platform.String(), "KXF_TARGET=" + j.Name, "KXF_PROJECT=" + c.Project}
+	if t.CGO {
+		vars = append(vars, "CGO_ENABLED=1")
+	}
+	if len(t.Command) > 0 {
+		argv := append([]string{}, t.Command...)
+		for i, s := range argv {
+			r := strings.NewReplacer("{output}", path, "{version}", v, "{platform}", j.Platform.String(), "{os}", j.Platform.OS, "{arch}", j.Platform.Arch)
+			argv[i] = r.Replace(s)
+		}
+		e = command(filepath.Join(dir, t.Dir), vars, out, stderr, argv[0], argv[1:]...)
+	} else {
+		flags := strings.ReplaceAll(t.LDFlags, "{version}", v)
+		argv := []string{"build", "-trimpath", "-o", path}
+		if flags != "" {
+			argv = append(argv, "-ldflags", flags)
+		}
+		argv = append(argv, t.Main)
+		e = command(filepath.Join(dir, t.Dir), vars, out, stderr, "go", argv...)
+	}
+	if e != nil {
+		return e
+	}
+	info, e := os.Stat(path)
+	if e != nil {
+		return e
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf(tr("build output is not a file: %s"), path)
+	}
+	if e = os.Chmod(path, 0755); e != nil {
+		return e
+	}
+	if e = sign.Artifact(path, c.Bin.Product, j.Platform.OS, env, out, stderr); e != nil {
+		return e
+	}
+	sum, e := digest(path)
+	if e != nil {
+		return e
+	}
+	data, e := json.MarshalIndent(receipt{c.Project, j.Name, v, j.Platform.String(), sum}, "", "  ")
+	if e != nil {
+		return e
+	}
+	if e = os.WriteFile(path+".kxf.json", data, 0644); e != nil {
+		return e
+	}
+	if e = removeInstaller(dir, c, v, j); e != nil {
+		return e
+	}
+	dest := filepath.Join(dist, v)
+	if e = outputDir(dest); e != nil {
+		return e
+	}
+	// New, signed output exists before any older artifact is removed.
+	for _, suffix := range []string{".sig", ".kxf.json", ""} {
+		src := path + suffix
+		if _, e = os.Stat(src); os.IsNotExist(e) {
+			continue
+		}
+		if e != nil {
+			return e
+		}
+		dst := filepath.Join(dest, name) + suffix
+		if e = os.Rename(src, dst); e != nil {
+			return e
+		}
+	}
+	if e = removeReceipts(dir, c, []string{j.Name}, []string{j.Platform.String()}, v); e != nil {
+		return e
+	}
+	fmt.Fprintln(out, filepath.Join(dest, name))
+	return nil
+}
+func clean(dir string, c Config, names, platforms []string) error {
+	var ps []string
+	for _, s := range platforms {
+		p, e := platform(s)
+		if e != nil {
+			return e
+		}
+		ps = append(ps, p.String())
+	}
+	return removeReceipts(dir, c, names, ps, "")
+}
+
+var cleanupMu sync.Mutex
+
+func removeReceipts(dir string, c Config, names, platforms []string, keep string) error {
+	cleanupMu.Lock()
+	defer cleanupMu.Unlock()
+	files, e := filepath.Glob(filepath.Join(dir, "dist", "*", "*.kxf.json"))
+	if e != nil {
+		return e
+	}
+	for _, file := range files {
+		if strings.HasPrefix(filepath.Base(filepath.Dir(file)), ".") {
+			continue
+		}
+		info, err := os.Lstat(filepath.Dir(file))
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			continue
+		}
+		b, e := os.ReadFile(file)
+		if e != nil {
+			return e
+		}
+		var r receipt
+		if json.Unmarshal(b, &r) != nil {
+			continue
+		}
+		if filepath.Base(filepath.Dir(file)) != r.Version {
+			continue
+		}
+		if r.Project != c.Project || !slices.Contains(names, r.Target) || r.Version == keep || (len(platforms) > 0 && !slices.Contains(platforms, r.Platform)) {
+			continue
+		}
+		p, e := platform(r.Platform)
+		if e != nil || !safeName.MatchString(r.Version) {
+			continue
+		}
+		base := strings.TrimSuffix(file, ".kxf.json")
+		if filepath.Base(base) != artifact(c, r.Target, r.Version, p) && filepath.Base(base) != installerName(c, r.Target, r.Version, p) {
+			continue
+		}
+		for _, suffix := range []string{"", ".sig", ".kxf.json"} {
+			if e = os.Remove(base + suffix); e != nil && !os.IsNotExist(e) {
+				return e
+			}
+		}
+		// Remove the version directory only when empty.
+		_ = os.Remove(filepath.Dir(file))
+	}
+	return nil
+}
+func release(dir string, c Config, v string, jobs []job, out, stderr io.Writer) error {
+	// gh resolves the repository from cwd. Never create tags or releases after an authentication failure.
+	if e := command(dir, nil, out, stderr, "gh", "auth", "status"); e != nil {
+		return e
+	}
+	repoArgs := []string{}
+	if c.Bin.Release.Repository != "" && c.Bin.Release.Repository != "project" {
+		repoArgs = []string{"--repo", c.Bin.Release.Repository}
+	}
+	tag := "v" + strings.TrimPrefix(v, "v")
+	probe := exec.Command("gh", append([]string{"release", "view", tag, "--json", "tagName"}, repoArgs...)...)
+	probe.Dir = dir
+	probe.Env = append(os.Environ(), "GH_REPO=")
+	if e := probe.Run(); e != nil {
+		create := []string{"release", "create", tag, "--title", tag, "--generate-notes"}
+		if len(repoArgs) == 0 {
+			cmd := exec.Command("git", "rev-parse", "HEAD")
+			cmd.Dir = dir
+			head, err := cmd.Output()
+			if err != nil {
+				return err
+			}
+			create = append(create, "--target", strings.TrimSpace(string(head)))
+		}
+		if e = command(dir, []string{"GH_REPO="}, out, stderr, "gh", append(create, repoArgs...)...); e != nil {
+			return e
+		}
+	}
+	args := append([]string{"release", "upload", tag, "--clobber"}, repoArgs...)
+	for _, j := range jobs {
+		p := filepath.Join(dir, "dist", v, artifact(c, j.Name, v, j.Platform))
+		args = append(args, p, p+".kxf.json")
+		if j.Platform.OS != "windows" {
+			args = append(args, p+".sig")
+		}
+		inst := filepath.Join(dir, "dist", v, installerName(c, j.Name, v, j.Platform))
+		if ready(inst, c, v, j) {
+			args = append(args, inst, inst+".kxf.json")
+			if j.Platform.OS != "windows" {
+				args = append(args, inst+".sig")
+			}
+		}
+	}
+	return command(dir, []string{"GH_REPO="}, out, stderr, "gh", args...)
+}
+
+func removeInstaller(dir string, c Config, v string, j job) error {
+	cleanupMu.Lock()
+	defer cleanupMu.Unlock()
+	path := filepath.Join(dir, "dist", v, installerName(c, j.Name, v, j.Platform))
+	if _, e := os.Stat(path + ".kxf.json"); os.IsNotExist(e) {
+		return nil
+	} else if e != nil {
+		return e
+	}
+	for _, suffix := range []string{"", ".sig", ".kxf.json"} {
+		if e := os.Remove(path + suffix); e != nil && !os.IsNotExist(e) {
+			return e
+		}
+	}
+	return nil
+}

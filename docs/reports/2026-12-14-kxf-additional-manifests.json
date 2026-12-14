@@ -1,0 +1,590 @@
+[
+  {
+    "project": "Cabimentacao",
+    "targets": [],
+    "services": 2,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "DITEI-STP-dcpu-admin",
+    "targets": [],
+    "services": 2,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "HelpDesk",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "Lumaguita",
+    "targets": [],
+    "services": 2,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "LumaguitaFlocoto",
+    "targets": [],
+    "services": 2,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "PCDIGA-EC",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "ZULU-Desktop",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "auth",
+    "targets": [],
+    "services": 5,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "bi-deploy",
+    "targets": [],
+    "services": 18,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "bi-ditei",
+    "targets": [],
+    "services": 16,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "bi-reports-materialize",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "bi-reports-redesign",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "cadastro-deploy",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "catalogacao",
+    "targets": [],
+    "services": 1,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "cossil-deploy",
+    "targets": [],
+    "services": 7,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "cpanel",
+    "targets": [],
+    "services": 16,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "credial",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "credial.socket",
+    "targets": [],
+    "services": 2,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "dbtato_deploy",
+    "targets": [],
+    "services": 2,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "deploy-divida",
+    "targets": [],
+    "services": 22,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "desc-deploy",
+    "targets": [],
+    "services": 3,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "ditei-api",
+    "targets": [],
+    "services": 1,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "ditei-cpanel",
+    "targets": [],
+    "services": 22,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "ditei-s3",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "ditei-website",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "e-commerce-api",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "flocoto-comopose",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "flocoto-deploy",
+    "targets": [],
+    "services": 16,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "flowcore",
+    "targets": [],
+    "services": 3,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "flowcore-cursor",
+    "targets": [],
+    "services": 3,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "flowcore-form-runtime",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "flowdocs",
+    "targets": [],
+    "services": 3,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "fundoverde",
+    "targets": [],
+    "services": 2,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "helpdesk-compose",
+    "targets": [],
+    "services": 9,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "ilhas-mailserver",
+    "targets": [],
+    "services": 4,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "infoplay",
+    "targets": [],
+    "services": 11,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "kalculadora",
+    "targets": [],
+    "services": 1,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "kitres",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "luma-deploy",
+    "targets": [],
+    "services": 4,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "mef-inic-deploy",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "mefdeploy",
+    "targets": [],
+    "services": 8,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "minio-s3",
+    "targets": [
+      "s3-resignor"
+    ],
+    "services": 5,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "narto-drama.com",
+    "targets": [
+      "subtitleaudit",
+      "api",
+      "sync"
+    ],
+    "services": 6,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "nestjs-studio",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "new-divida-deploy",
+    "targets": [
+      "authelia",
+      "authelia-scripts",
+      "authelia-gen",
+      "authelia-suites"
+    ],
+    "services": 10,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "nginx",
+    "targets": [],
+    "services": 4,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "pg-backrest",
+    "targets": [],
+    "services": 3,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "portainer",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "portr",
+    "targets": [
+      "portr",
+      "portrd"
+    ],
+    "services": 8,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "postgrade",
+    "targets": [],
+    "services": 7,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "postgres",
+    "targets": [],
+    "services": 2,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "postgres-image",
+    "targets": [],
+    "services": 2,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "remotes",
+    "targets": [
+      "frpc",
+      "frps"
+    ],
+    "services": 6,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "s3",
+    "targets": [],
+    "services": 1,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "safe-docs-pdf",
+    "targets": [],
+    "services": 2,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "site-mef",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "site-mef-be",
+    "targets": [],
+    "services": 4,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "tokenshare",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "tomato-agent-policy",
+    "targets": [
+      "upload-relay",
+      "configure-edge",
+      "configure-dns",
+      "backend",
+      "upload-reset",
+      "telegram-probe",
+      "tomato-session",
+      "source-executor",
+      "logs",
+      "tv-bridge",
+      "telegram-account",
+      "data-init",
+      "transfer-worker",
+      "vpn-namespace",
+      "local-worker-supervisor",
+      "vpn-profile-import",
+      "vpn-egress",
+      "extension-runtime",
+      "build-runtime",
+      "network-monitor",
+      "youtube"
+    ],
+    "services": 37,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "tomato-apk",
+    "targets": [
+      "upload-relay",
+      "configure-edge",
+      "configure-dns",
+      "backend",
+      "upload-reset",
+      "telegram-probe",
+      "tomato-session",
+      "source-executor",
+      "logs",
+      "tv-bridge",
+      "telegram-account",
+      "data-init",
+      "transfer-worker",
+      "vpn-namespace",
+      "local-worker-supervisor",
+      "vpn-profile-import",
+      "vpn-egress",
+      "extension-runtime",
+      "build-runtime",
+      "network-monitor",
+      "youtube"
+    ],
+    "services": 37,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "wharnex",
+    "targets": [
+      "tunnel",
+      "exportmeta",
+      "hostpty",
+      "harness",
+      "wharnex-db",
+      "terminald",
+      "desk-launcher",
+      "desk-supervisor",
+      "desk-uninstaller"
+    ],
+    "services": 20,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "wharnex-statable",
+    "targets": [
+      "tunnel",
+      "exportmeta",
+      "hostpty",
+      "harness"
+    ],
+    "services": 9,
+    "version_present": true,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "zulu",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  },
+  {
+    "project": "zulu-app",
+    "targets": [],
+    "services": 1,
+    "version_present": false,
+    "migration": "new kaxf.yml",
+    "validation": "YAML round-trip; static Go entry-point inventory"
+  }
+]

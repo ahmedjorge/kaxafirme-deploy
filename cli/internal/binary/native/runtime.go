@@ -1,0 +1,376 @@
+// Package native manages user installations of KXF artifacts and OS launchers/services.
+package native
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"unicode/utf16"
+)
+
+type Spec struct {
+	ServiceHost                    []byte `json:"-"`
+	Project, Target, Version, Mode string
+	Flexible                       bool
+	ServiceArgs                    []string
+}
+type Record struct {
+	Spec                      Spec
+	Binary, Launcher, Service string
+}
+
+var valid = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)
+
+func id(s Spec) string { return "kxf-" + s.Project + "-" + s.Target }
+func root(s Spec) (string, error) {
+	if !valid.MatchString(s.Project) || !valid.MatchString(s.Target) {
+		return "", errors.New(Text("invalid installation identity"))
+	}
+	h, e := os.UserHomeDir()
+	if e != nil {
+		return "", e
+	}
+	switch runtime.GOOS {
+	case "windows":
+		b := os.Getenv("LOCALAPPDATA")
+		if b == "" {
+			return "", errors.New(Text("LOCALAPPDATA is missing"))
+		}
+		return filepath.Join(b, "Programs", id(s)), nil
+	case "darwin":
+		return filepath.Join(h, "Applications", id(s)+".app"), nil
+	default:
+		return filepath.Join(h, ".local", "share", id(s)), nil
+	}
+}
+func run(name string, args ...string) error {
+	b, e := exec.Command(name, args...).CombinedOutput()
+	if e != nil {
+		return fmt.Errorf("%s: %w: %s", name, e, b)
+	}
+	return nil
+}
+func write(p string, b []byte, mode os.FileMode) error {
+	if e := os.MkdirAll(filepath.Dir(p), 0755); e != nil {
+		return e
+	}
+	return os.WriteFile(p, b, mode)
+}
+func Exists(s Spec) bool {
+	p, e := root(s)
+	if e != nil {
+		return false
+	}
+	_, e = os.Stat(filepath.Join(p, "kxf-install.json"))
+	return e == nil
+}
+func Install(s Spec, payload []byte, reinstall bool, mode string) error {
+	if mode != "" {
+		if !s.Flexible && mode != s.Mode {
+			return fmt.Errorf(Text("installer mode is fixed: %s"), s.Mode)
+		}
+		s.Mode = mode
+	}
+	if s.Mode != "application" && s.Mode != "service" && s.Mode != "both" {
+		return fmt.Errorf(Text("invalid installation mode: %s"), s.Mode)
+	}
+	dir, e := root(s)
+	if e != nil {
+		return e
+	}
+	if Exists(s) {
+		if !reinstall {
+			return errors.New(Text("already installed; use --reinstall"))
+		}
+		if e = Uninstall(s); e != nil {
+			return e
+		}
+	}
+	r := Record{Spec: s, Binary: filepath.Join(dir, id(s))}
+	if runtime.GOOS == "windows" {
+		r.Binary += ".exe"
+		if s.Mode != "application" {
+			systemDir, e := systemRoot(s)
+			if e != nil {
+				return e
+			}
+			r.Binary = filepath.Join(systemDir, id(s)+".exe")
+		}
+	}
+	if runtime.GOOS == "darwin" {
+		r.Binary = filepath.Join(dir, "Contents", "MacOS", id(s))
+	}
+	if e = write(r.Binary, payload, 0755); e != nil {
+		return e
+	}
+	// Save the receipt before external registration so partial installs can be uninstalled.
+	save := func() error {
+		b, e := json.MarshalIndent(r, "", "  ")
+		if e != nil {
+			return e
+		}
+		return write(filepath.Join(dir, "kxf-install.json"), b, 0644)
+	}
+	if e = save(); e != nil {
+		return e
+	}
+	if s.Mode != "service" {
+		if e = application(&r); e != nil {
+			_ = save()
+			return e
+		}
+		if e = save(); e != nil {
+			return e
+		}
+	}
+	if s.Mode != "application" {
+		if e = service(&r, save); e != nil {
+			return e
+		}
+		if e = save(); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+func application(r *Record) error {
+	h, e := os.UserHomeDir()
+	if e != nil {
+		return e
+	}
+	s := r.Spec
+	switch runtime.GOOS {
+	case "linux":
+		r.Launcher = filepath.Join(h, ".local", "share", "applications", id(s)+".desktop")
+		escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`", "%", "%%").Replace(r.Binary)
+		return write(r.Launcher, []byte("[Desktop Entry]\nType=Application\nName="+s.Project+" "+s.Target+"\nExec=\""+escaped+"\"\nTerminal=false\nCategories=Utility;\n"), 0644)
+	case "darwin":
+		return write(filepath.Join(filepath.Dir(filepath.Dir(r.Binary)), "Info.plist"), []byte(`<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleExecutable</key><string>`+id(s)+`</string><key>CFBundleIdentifier</key><string>com.kxf.`+s.Project+`.`+s.Target+`</string><key>CFBundleName</key><string>`+s.Project+` `+s.Target+`</string></dict></plist>`), 0644)
+	case "windows":
+		r.Launcher = filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", id(s)+".lnk")
+		if e = os.MkdirAll(filepath.Dir(r.Launcher), 0755); e != nil {
+			return e
+		}
+		return powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(r.Launcher) + ");$s.TargetPath=" + ps(r.Binary) + ";$s.WorkingDirectory=" + ps(filepath.Dir(r.Binary)) + ";$s.Save()")
+	}
+	return fmt.Errorf(Text("unsupported host: %s"), runtime.GOOS)
+}
+func ps(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+func powershell(script string) error {
+	u := utf16.Encode([]rune(script))
+	b := make([]byte, len(u)*2)
+	for i, v := range u {
+		b[i*2] = byte(v)
+		b[i*2+1] = byte(v >> 8)
+	}
+	return run("powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", base64.StdEncoding.EncodeToString(b))
+}
+func xml(s string) string {
+	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "\"", "&quot;", "'", "&apos;").Replace(s)
+}
+func service(r *Record, save func() error) error {
+	h, e := os.UserHomeDir()
+	if e != nil {
+		return e
+	}
+	s := r.Spec
+	switch runtime.GOOS {
+	case "linux":
+		r.Service = filepath.Join(h, ".config", "systemd", "user", id(s)+".service")
+		if e = save(); e != nil {
+			return e
+		}
+		quote := func(s string) string {
+			return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "%", "%%", "$", "$$", "\n", `\n`, "\r", `\r`).Replace(s) + `"`
+		}
+		argv := []string{quote(r.Binary)}
+		for _, a := range s.ServiceArgs {
+			argv = append(argv, quote(a))
+		}
+		if e = write(r.Service, []byte("[Unit]\nDescription="+id(s)+"\n[Service]\nExecStart="+strings.Join(argv, " ")+"\nRestart=on-failure\n[Install]\nWantedBy=default.target\n"), 0644); e != nil {
+			return e
+		}
+		if e = run("systemctl", "--user", "daemon-reload"); e != nil {
+			return e
+		}
+		return run("systemctl", "--user", "enable", "--now", id(s)+".service")
+	case "darwin":
+		r.Service = filepath.Join(h, "Library", "LaunchAgents", id(s)+".plist")
+		if e = save(); e != nil {
+			return e
+		}
+		a := "<string>" + xml(r.Binary) + "</string>"
+		for _, v := range s.ServiceArgs {
+			a += "<string>" + xml(v) + "</string>"
+		}
+		if e = write(r.Service, []byte(`<?xml version="1.0"?><plist version="1.0"><dict><key>Label</key><string>`+id(s)+`</string><key>ProgramArguments</key><array>`+a+`</array><key>RunAtLoad</key><true/><key>KeepAlive</key><true/></dict></plist>`), 0644); e != nil {
+			return e
+		}
+		return run("launchctl", "load", r.Service)
+	case "windows":
+		host := filepath.Join(filepath.Dir(r.Binary), "kxf-service.exe")
+		if len(s.ServiceHost) == 0 {
+			return errors.New(Text("Windows service host is missing"))
+		}
+		if e = write(host, s.ServiceHost, 0755); e != nil {
+			return e
+		}
+		argv := winquote(host) + " " + winquote(id(s)) + " " + winquote(r.Binary)
+		for _, v := range s.ServiceArgs {
+			argv += " " + winquote(v)
+		}
+		if e = run("sc.exe", "create", id(s), "binPath=", argv, "start=", "auto", "obj=", "NT AUTHORITY\\LocalService"); e != nil {
+			return e
+		}
+		r.Service = id(s)
+		if e = save(); e != nil {
+			return e
+		}
+		return run("sc.exe", "start", r.Service)
+	}
+	return fmt.Errorf(Text("unsupported service host: %s"), runtime.GOOS)
+}
+func Uninstall(s Spec) error {
+	dir, e := root(s)
+	if e != nil {
+		return e
+	}
+	b, e := os.ReadFile(filepath.Join(dir, "kxf-install.json"))
+	if os.IsNotExist(e) {
+		return nil
+	}
+	if e != nil {
+		return e
+	}
+	var r Record
+	if e = json.Unmarshal(b, &r); e != nil {
+		return e
+	}
+	h, e := os.UserHomeDir()
+	if e != nil {
+		return e
+	}
+	allowedLauncher, allowedService := "", ""
+	switch runtime.GOOS {
+	case "linux":
+		allowedLauncher = filepath.Join(h, ".local/share/applications", id(s)+".desktop")
+		allowedService = filepath.Join(h, ".config/systemd/user", id(s)+".service")
+	case "darwin":
+		allowedService = filepath.Join(h, "Library/LaunchAgents", id(s)+".plist")
+	case "windows":
+		allowedLauncher = filepath.Join(os.Getenv("APPDATA"), "Microsoft/Windows/Start Menu/Programs", id(s)+".lnk")
+		allowedService = id(s)
+	}
+	if (r.Launcher != "" && r.Launcher != allowedLauncher) || (r.Service != "" && r.Service != allowedService) {
+		return errors.New(Text("installation receipt identity mismatch"))
+	}
+	if runtime.GOOS == "windows" && r.Binary != filepath.Join(dir, id(s)+".exe") {
+		systemDir, err := systemRoot(s)
+		if err != nil {
+			return err
+		}
+		if r.Binary != filepath.Join(systemDir, id(s)+".exe") {
+			return errors.New(Text("installation receipt identity mismatch"))
+		}
+	}
+	if r.Spec.Project != s.Project || r.Spec.Target != s.Target {
+		return errors.New(Text("installation receipt identity mismatch"))
+	}
+	if r.Service != "" {
+		switch runtime.GOOS {
+		case "linux":
+			if e = run("systemctl", "--user", "disable", "--now", id(s)+".service"); e != nil {
+				return e
+			}
+		case "darwin":
+			if e = run("launchctl", "unload", r.Service); e != nil {
+				return e
+			}
+		case "windows":
+			if e = powershell("$s=Get-Service -Name " + ps(id(s)) + " -ErrorAction SilentlyContinue;if($s){$s.Stop();$s.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(20))}"); e != nil {
+				return e
+			}
+			if e = run("sc.exe", "delete", id(s)); e != nil {
+				return e
+			}
+		}
+	}
+	for _, p := range []string{r.Launcher, r.Service} {
+		if p == "" || (runtime.GOOS == "windows" && p == r.Service) {
+			continue
+		}
+		if e = os.Remove(p); e != nil && !os.IsNotExist(e) {
+			return e
+		}
+	}
+	if runtime.GOOS == "windows" && r.Binary != filepath.Join(dir, id(s)+".exe") {
+		systemDir, err := systemRoot(s)
+		if err != nil {
+			return err
+		}
+		if e = os.RemoveAll(systemDir); e != nil {
+			return e
+		}
+	}
+	if e = os.RemoveAll(dir); e != nil {
+		return e
+	}
+	if r.Service != "" && runtime.GOOS == "linux" {
+		return run("systemctl", "--user", "daemon-reload")
+	}
+	return nil
+}
+
+// Text translates CLI-owned messages; subprocess diagnostics retain their original language.
+func Text(message string) string {
+	language := os.Getenv("KXF_LANG")
+	if language == "" {
+		language = os.Getenv("LC_ALL")
+	}
+	if language == "" {
+		language = os.Getenv("LANG")
+	}
+	if language == "" || strings.HasPrefix(language, "pt") {
+		if translated, ok := messages[message]; ok {
+			return translated
+		}
+	}
+	return message
+}
+
+func systemRoot(s Spec) (string, error) {
+	base := os.Getenv("ProgramFiles")
+	if base == "" {
+		return "", errors.New(Text("ProgramFiles is missing; run from a Windows session"))
+	}
+	return filepath.Join(base, "KXF", id(s)), nil
+}
+
+func winquote(s string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	slashes := 0
+	for _, c := range s {
+		if c == '\\' {
+			slashes++
+			continue
+		}
+		if c == '"' {
+			b.WriteString(strings.Repeat("\\", slashes*2+1))
+		} else {
+			b.WriteString(strings.Repeat("\\", slashes))
+		}
+		slashes = 0
+		b.WriteRune(c)
+	}
+	b.WriteString(strings.Repeat("\\", slashes*2))
+	b.WriteByte('"')
+	return b.String()
+}

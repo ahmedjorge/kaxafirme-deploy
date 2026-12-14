@@ -1,0 +1,26 @@
+[
+  {
+    "project": "flowcore-deploy",
+    "before": "v8.38.85",
+    "after": "v8.38.85.1",
+    "reason": "patch for compatible manifest/configuration migration"
+  },
+  {
+    "project": "flowdocs-deploy",
+    "before": "v1.18.16.4",
+    "after": "v1.18.16.5",
+    "reason": "patch for compatible manifest/configuration migration"
+  },
+  {
+    "project": "tomato-agent-policy",
+    "before": "6.13.2",
+    "after": "6.13.3",
+    "reason": "patch for compatible KXF manifest and documentation"
+  },
+  {
+    "project": "tomato-apk",
+    "before": "6.30.2",
+    "after": "6.30.3",
+    "reason": "patch for compatible KXF manifest and documentation"
+  }
+]
