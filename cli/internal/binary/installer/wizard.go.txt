@@ -1,0 +1,181 @@
+package main
+
+import (
+	"crypto/rand"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"os"
+	"runtime"
+	"sync"
+	"time"
+)
+
+//go:embed wizard.html
+var wizardPage []byte
+
+var errNoBrowser = errors.New("no browser")
+
+type wizardState struct {
+	Title, Project, Target, Version, Mode, OS string
+	Flexible, Installed, HasIcon            bool
+	InstalledVersion, InstalledMode         string
+	Elevation                               map[string]bool
+}
+
+// wizard serves the setup assistant on a private loopback address and opens it in the
+// default browser. It returns when the user closes the assistant or the page goes away.
+func wizard(s Spec) error {
+	ln, e := net.Listen("tcp", "127.0.0.1:0")
+	if e != nil {
+		return e
+	}
+	key := make([]byte, 16)
+	if _, e = rand.Read(key); e != nil {
+		return e
+	}
+	prefix := "/" + hex.EncodeToString(key) + "/"
+	var (
+		mu       sync.Mutex
+		lastSeen time.Time
+		busy     sync.Mutex
+	)
+	done := make(chan struct{})
+	var once sync.Once
+	finish := func() { once.Do(func() { close(done) }) }
+	seen := func() { mu.Lock(); lastSeen = time.Now(); mu.Unlock() }
+	reply := func(w http.ResponseWriter, v any) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(v)
+	}
+	result := func(w http.ResponseWriter, err error) {
+		if err != nil {
+			reply(w, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		reply(w, map[string]any{"ok": true})
+	}
+	state := func() wizardState {
+		st := wizardState{Title: title(s), Project: s.Project, Target: s.Target, Version: s.Version, Mode: s.Mode, OS: runtime.GOOS, Flexible: s.Flexible, HasIcon: len(s.Icon) > 0, Elevation: map[string]bool{}}
+		if r, e := Installed(s); e == nil {
+			st.Installed, st.InstalledVersion, st.InstalledMode = true, r.Spec.Version, r.Spec.Mode
+		}
+		for _, m := range []string{"application", "service", "both"} {
+			st.Elevation[m] = needsElevation(s, m, false)
+		}
+		st.Elevation["uninstall"] = needsElevation(s, "", true)
+		return st
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc(prefix, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != prefix {
+			http.NotFound(w, r)
+			return
+		}
+		seen()
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'")
+		_, _ = w.Write(wizardPage)
+	})
+	mux.HandleFunc(prefix+"icon.png", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(s.Icon)
+	})
+	mux.HandleFunc(prefix+"api/state", func(w http.ResponseWriter, r *http.Request) { seen(); reply(w, state()) })
+	mux.HandleFunc(prefix+"api/ping", func(w http.ResponseWriter, r *http.Request) { seen(); reply(w, map[string]bool{"ok": true}) })
+	post := func(name string, h func(*http.Request) error) {
+		mux.HandleFunc(prefix+"api/"+name, func(w http.ResponseWriter, r *http.Request) {
+			// Same-origin POST only: another site cannot drive the installer.
+			if r.Method != http.MethodPost || r.Header.Get("X-KXF-Setup") != "1" {
+				http.Error(w, "forbidden", http.StatusForbidden)
+				return
+			}
+			seen()
+			if !busy.TryLock() {
+				result(w, errors.New(Text("another operation is running")))
+				return
+			}
+			defer busy.Unlock()
+			result(w, h(r))
+		})
+	}
+	post("install", func(r *http.Request) error {
+		var body struct {
+			Mode      string `json:"mode"`
+			Reinstall bool   `json:"reinstall"`
+		}
+		if e := json.NewDecoder(r.Body).Decode(&body); e != nil {
+			return e
+		}
+		mode := body.Mode
+		if mode == "" {
+			mode = s.Mode
+		}
+		var e error
+		if needsElevation(s, mode, false) {
+			args := []string{"--cli", "--no-register", "--mode", mode}
+			if body.Reinstall {
+				args = append(args, "--reinstall")
+			}
+			e = elevated(args)
+		} else {
+			e = Install(s, payload, body.Reinstall, body.Mode)
+		}
+		if e != nil {
+			return e
+		}
+		self, e := os.Executable()
+		if e != nil {
+			return e
+		}
+		return RegisterUninstaller(s, self)
+	})
+	post("uninstall", func(*http.Request) error {
+		if needsElevation(s, "", true) {
+			return elevated([]string{"--cli", "--uninstall"})
+		}
+		return Uninstall(s)
+	})
+	post("launch", func(*http.Request) error {
+		r, e := Installed(s)
+		if e != nil {
+			return e
+		}
+		return Launch(r)
+	})
+	post("close", func(*http.Request) error { go func() { time.Sleep(300 * time.Millisecond); finish() }(); return nil })
+	server := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = server.Serve(ln) }()
+	defer server.Close()
+	if e = openBrowser("http://" + ln.Addr().String() + prefix); e != nil {
+		return errNoBrowser
+	}
+	started := time.Now()
+	tick := time.NewTicker(2 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-done:
+			return nil
+		case <-tick.C:
+			mu.Lock()
+			last := lastSeen
+			mu.Unlock()
+			if busy.TryLock() {
+				busy.Unlock()
+				// The page pings every few seconds; a closed tab ends the installer.
+				if last.IsZero() && time.Since(started) > 10*time.Minute {
+					return errors.New(Text("the setup wizard was not opened in the browser"))
+				}
+				if !last.IsZero() && time.Since(last) > 45*time.Second {
+					return nil
+				}
+			}
+		}
+	}
+}
+

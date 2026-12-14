@@ -21,7 +21,7 @@ func Check(product string, env func(string) string) error {
 	if err != nil {
 		return err
 	}
-	_, err = c.certificate(ctx, product)
+	_, err = c.identity(ctx, product)
 	return err
 }
 
@@ -40,7 +40,7 @@ func Artifact(path, product, platform string, env func(string) string, out, stde
 	if err != nil {
 		return err
 	}
-	identity, err := c.certificate(ctx, product)
+	identity, err := c.identity(ctx, product)
 	if err != nil {
 		return err
 	}

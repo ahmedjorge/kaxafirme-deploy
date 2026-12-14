@@ -1,0 +1,141 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#1c1f24;--muted:#5d6470;--line:#dde1e6;--accent:#3b5bdb;--accent-fg:#fff;--ok:#2b8a3e;--err:#c92a2a}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--card:#1f2226;--fg:#e8eaed;--muted:#9aa1ab;--line:#30353b;--accent:#748ffc;--accent-fg:#0b0d10;--ok:#69db7c;--err:#ff8787}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;display:grid;place-items:center;padding:24px}
+.card{width:min(560px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.08);overflow:hidden}
+header{display:flex;gap:16px;align-items:center;padding:24px 28px;border-bottom:1px solid var(--line)}
+header img{width:56px;height:56px;border-radius:12px;object-fit:contain}
+header .ph{width:56px;height:56px;border-radius:12px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:700;font-size:24px}
+h1{font-size:20px;margin:0}small,.muted{color:var(--muted)}
+main{padding:24px 28px;min-height:190px}
+.steps{display:flex;gap:6px;padding:0 28px 0;margin-top:-1px}
+.steps span{flex:1;height:3px;background:var(--line);border-radius:2px}.steps span.on{background:var(--accent)}
+label.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}
+label.opt:has(input:checked){border-color:var(--accent)}
+label.opt b{display:block}
+footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 28px;border-top:1px solid var(--line)}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);padding:8px 16px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+button.danger{color:var(--err);border-color:var(--err)}
+button:disabled{opacity:.5;cursor:default}
+.lang{font-size:13px;padding:4px 8px}
+.notice{padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--accent) 10%,transparent);margin:12px 0}
+.error{color:var(--err);white-space:pre-wrap}.success{color:var(--ok)}
+.spinner{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:24px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.right{display:flex;gap:8px}
+</style>
+</head>
+<body>
+<div class="card">
+  <header>
+    <div id="logo" class="ph">·</div>
+    <div><h1 id="title">…</h1><small id="subtitle"></small></div>
+  </header>
+  <div class="steps"><span></span><span></span><span></span><span></span></div>
+  <main id="main"></main>
+  <footer>
+    <button class="lang" id="lang"></button>
+    <div class="right" id="actions"></div>
+  </footer>
+</div>
+<script>
+const T = {
+  "pt": {
+    welcome: "Bem-vindo ao assistente de instalação de {t}.",
+    version: "Versão {v}",
+    installedAlready: "A versão {v} já está instalada neste computador.",
+    next: "Seguinte", back: "Anterior", install: "Instalar", reinstall: "Reinstalar", uninstall: "Desinstalar", close: "Fechar", open: "Abrir agora", cancel: "Cancelar",
+    modeTitle: "Como pretende instalar?",
+    application: "Aplicação", applicationHint: "Atalho no menu de aplicações; corre quando o abrir.",
+    service: "Serviço", serviceHint: "Corre em segundo plano e arranca com o sistema.",
+    both: "Aplicação e serviço", bothHint: "Instala o serviço em segundo plano e o atalho.",
+    fixedMode: "Esta instalação é do tipo: {m}.",
+    admin: "Será pedida permissão de administrador.",
+    installing: "A instalar…", uninstalling: "A desinstalar…",
+    done: "Instalação concluída.", removed: "{t} foi removido deste computador.",
+    failed: "A operação falhou:", closed: "Pode fechar esta janela.",
+    language: "English"
+  },
+  "en": {
+    welcome: "Welcome to the {t} setup wizard.",
+    version: "Version {v}",
+    installedAlready: "Version {v} is already installed on this computer.",
+    next: "Next", back: "Back", install: "Install", reinstall: "Reinstall", uninstall: "Uninstall", close: "Close", open: "Open now", cancel: "Cancel",
+    modeTitle: "How do you want to install it?",
+    application: "Application", applicationHint: "Shortcut in the applications menu; runs when you open it.",
+    service: "Service", serviceHint: "Runs in the background and starts with the system.",
+    both: "Application and service", bothHint: "Installs the background service and the shortcut.",
+    fixedMode: "This installation is of type: {m}.",
+    admin: "Administrator permission will be requested.",
+    installing: "Installing…", uninstalling: "Uninstalling…",
+    done: "Installation complete.", removed: "{t} was removed from this computer.",
+    failed: "The operation failed:", closed: "You can close this window.",
+    language: "Português"
+  }
+};
+let lang = (navigator.language || "pt").toLowerCase().startsWith("pt") ? "pt" : "en";
+let st = null, step = 0, mode = "", outcome = null, view = "welcome";
+const $ = id => document.getElementById(id);
+const t = (k, p = {}) => T[lang][k].replace(/\{(\w)\}/g, (_, x) => ({t: st.Title, v: st.Version, m: T[lang][mode] || mode, ...p})[x] ?? "");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c]);
+const api = (name, body) => fetch("api/" + name, {method: "POST", headers: {"X-KXF-Setup": "1", "Content-Type": "application/json"}, body: JSON.stringify(body || {})}).then(r => r.json());
+function button(label, cls, fn, disabled) { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; b.disabled = !!disabled; return b; }
+function render() {
+  document.title = st.Title;
+  $("title").textContent = st.Title;
+  $("subtitle").textContent = t("version");
+  $("lang").textContent = T[lang].language;
+  document.documentElement.lang = lang === "pt" ? "pt-PT" : "en-US";
+  step = {welcome: 0, options: 1, progress: 2, result: 3}[view];
+  document.querySelectorAll(".steps span").forEach((s, i) => s.classList.toggle("on", i <= step));
+  const main = $("main"), actions = $("actions");
+  actions.replaceChildren();
+  if (view === "welcome") {
+    main.innerHTML = `<p>${esc(t("welcome"))}</p>` + (st.Installed ? `<div class="notice">${esc(t("installedAlready", {v: st.InstalledVersion}))}</div>` : "");
+    if (st.Installed) actions.append(button(t("uninstall"), "danger", () => run("uninstall")));
+    actions.append(button(t("next"), "primary", () => { view = "options"; render(); }));
+  } else if (view === "options") {
+    const needAdmin = st.Elevation[mode];
+    if (st.Flexible) {
+      main.innerHTML = `<p><b>${esc(t("modeTitle"))}</b></p>` + ["application", "service", "both"].map(m =>
+        `<label class="opt"><input type="radio" name="mode" value="${m}" ${m === mode ? "checked" : ""}><span><b>${esc(T[lang][m])}</b><small>${esc(T[lang][m + "Hint"])}</small></span></label>`).join("");
+      main.querySelectorAll("input").forEach(i => i.onchange = () => { mode = i.value; render(); });
+    } else {
+      main.innerHTML = `<p>${esc(t("fixedMode"))}</p><p class="muted">${esc(T[lang][mode + "Hint"])}</p>`;
+    }
+    if (needAdmin) main.innerHTML += `<div class="notice">${esc(t("admin"))}</div>`;
+    actions.append(button(t("back"), "", () => { view = "welcome"; render(); }));
+    actions.append(button(st.Installed ? t("reinstall") : t("install"), "primary", () => run("install")));
+  } else if (view === "progress") {
+    main.innerHTML = `<div class="spinner"></div><p style="text-align:center">${esc(t(outcome))}</p>`;
+  } else if (view === "result") {
+    if (outcome.ok) {
+      main.innerHTML = `<p class="success"><b>${esc(outcome.op === "install" ? t("done") : t("removed"))}</b></p>`;
+      if (outcome.op === "install" && mode !== "service") actions.append(button(t("open"), "", () => api("launch").then(r => { if (!r.ok) alert(r.error); })));
+    } else {
+      main.innerHTML = `<p><b>${esc(t("failed"))}</b></p><p class="error">${esc(outcome.error)}</p>`;
+      actions.append(button(t("back"), "", () => { view = "welcome"; load(); }));
+    }
+    actions.append(button(t("close"), "primary", () => api("close").then(() => { main.innerHTML = `<p>${esc(t("closed"))}</p>`; actions.replaceChildren(); window.close(); })));
+  }
+}
+async function run(op) {
+  outcome = op === "install" ? "installing" : "uninstalling"; view = "progress"; render();
+  const r = await api(op, op === "install" ? {mode, reinstall: st.Installed} : {});
+  outcome = {...r, op}; view = "result"; await refresh(); render();
+}
+async function refresh() { st = await fetch("api/state").then(r => r.json()); }
+async function load() { await refresh(); if (!mode) mode = st.InstalledMode || st.Mode; if (st.HasIcon && $("logo").tagName !== "IMG") { const img = new Image(); img.src = "icon.png"; img.alt = ""; $("logo").replaceWith(img); img.id = "logo"; } render(); }
+$("lang").onclick = () => { lang = lang === "pt" ? "en" : "pt"; render(); };
+setInterval(() => fetch("api/ping").catch(() => {}), 5000);
+load();
+</script>
+</body>
+</html>

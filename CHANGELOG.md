@@ -11,7 +11,12 @@
 
 ### Chat 4f6007af-d3eb-43d6-a0e4-b54098f6a0ca (2026-12-14)
 
-_(reserved — no entries yet)_
+- feat(kxf bin): o instalador gerado abre um assistente de instalação visual (navegador, servidor local) em Linux, Windows e macOS, com logo, escolha do modo, abrir a aplicação e desinstalar; no Windows é GUI (sem consola) e pede UAC só para o modo serviço. `--cli` mantém a instalação no terminal.
+- fix(kxf bin): o instalador cria o atalho de desinstalação (menu de aplicações; no Windows também a entrada em «Aplicações e funcionalidades») e guarda uma cópia de si próprio na instalação; no Windows o modo serviço+aplicação cria também o atalho no menu Iniciar do utilizador que iniciou o setup (o processo elevado usa as pastas desse utilizador); as etapas do assistente acompanham o passo final.
+- feat(kxf bin): logo dos binários — `bin.icon`/`icon` (PNG) gera ícone, versão e manifesto Windows no build, ícone nos atalhos Linux (`.desktop`) e macOS (`.icns`); novos `title`, `gui` (`-H=windowsgui`), `tags` e `os_tags`.
+- fix(kxf completion): `kxf bin <ação>` completa os targets do `kaxf.yml` da pasta atual, plataformas de `-p` (também listas com vírgulas) e `--mode`, em vez de repetir as ações.
+- feat(kxf): `kxf reinstall '*'|cli|desk` recompila e reinstala a partir do checkout KaxaFirme (`make bin-build[-X]` e `make bin-reinstall[-X]`), mesmo quando executado dentro de outro projeto; `kxf cli reinstall` fica como sinónimo de `kxf reinstall cli`.
+- feat(kxf sign): sem `KXF_URL`, além do Docker local, usa uma instalação KaxaFirme Desk nativa; o produto de assinatura em falta é registado automaticamente na instância local, sem token manual.
 
 
 ### Chat 3867b7ca-ba51-4de9-a235-93612c91ce32 (2026-12-14)

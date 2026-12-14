@@ -117,6 +117,8 @@ dev:
 
 # Native binary builds / Compilação de binários nativos (KXF)
 bin:
+  # Logo PNG embutido nos binários e nos instaladores (kxf bin).
+  icon: services/app/public/brand/kaxafirme-kf-icon-512.png
   product: kaxafirme
   release:
     repository: project
@@ -183,6 +185,7 @@ bin:
         mode: service
         flexible: true
     desk-launcher:
+      gui: true
       dir: desk/launcher
       main: .
       platforms:

@@ -1,0 +1,127 @@
+//go:build windows
+
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"unsafe"
+)
+
+var (
+	kernel32 = syscall.NewLazyDLL("kernel32.dll")
+	user32   = syscall.NewLazyDLL("user32.dll")
+	shell32  = syscall.NewLazyDLL("shell32.dll")
+	attached bool
+)
+
+// attachConsole lets a GUI-subsystem installer print when it was started from a terminal.
+func attachConsole() {
+	if attached {
+		return
+	}
+	attached = true
+	const attachParent = ^uintptr(0) // ATTACH_PARENT_PROCESS
+	if r, _, _ := kernel32.NewProc("AttachConsole").Call(attachParent); r == 0 {
+		return
+	}
+	if f, e := os.OpenFile("CONOUT$", os.O_WRONLY, 0); e == nil {
+		os.Stdout, os.Stderr = f, f
+	}
+	if f, e := os.OpenFile("CONIN$", os.O_RDONLY, 0); e == nil {
+		os.Stdin = f
+	}
+}
+
+func interactive() bool { attachConsole(); return attachedConsole() }
+
+func attachedConsole() bool {
+	r, _, _ := kernel32.NewProc("GetConsoleWindow").Call()
+	return r != 0
+}
+
+func alert(title, text string) {
+	t, _ := syscall.UTF16PtrFromString(title)
+	m, _ := syscall.UTF16PtrFromString(text)
+	const iconError = 0x10
+	user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), iconError)
+}
+
+func openBrowser(url string) error {
+	cmd := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	return cmd.Start()
+}
+
+func isAdmin() bool {
+	r, _, _ := shell32.NewProc("IsUserAnAdmin").Call()
+	return r != 0
+}
+
+// needsElevation: Windows services are registered in the SCM and live in Program Files.
+func needsElevation(s Spec, mode string, uninstall bool) bool {
+	if isAdmin() {
+		return false
+	}
+	if uninstall {
+		r, e := Installed(s)
+		return e == nil && r.Service != ""
+	}
+	return mode == "service" || mode == "both"
+}
+
+// elevated runs this installer again as administrator (UAC prompt) in CLI mode and returns
+// the error message it reports.
+func elevated(args []string) error {
+	self, e := os.Executable()
+	if e != nil {
+		return e
+	}
+	dir, e := os.MkdirTemp("", "kxf-setup-")
+	if e != nil {
+		return e
+	}
+	defer os.RemoveAll(dir)
+	result := filepath.Join(dir, "result.txt")
+	args = append(args, "--result-file", result, "--localappdata", os.Getenv("LOCALAPPDATA"), "--appdata", os.Getenv("APPDATA"))
+	quoted := make([]string, len(args))
+	for i, a := range args {
+		quoted[i] = "'" + strings.ReplaceAll(a, "'", "''") + "'"
+	}
+	script := "$p=Start-Process -FilePath '" + strings.ReplaceAll(self, "'", "''") + "' -ArgumentList " + strings.Join(quoted, ",") + " -Verb RunAs -Wait -PassThru -WindowStyle Hidden;exit $p.ExitCode"
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	runErr := cmd.Run()
+	b, readErr := os.ReadFile(result)
+	if readErr != nil {
+		if runErr != nil {
+			return fmt.Errorf(Text("administrator permission was not granted: %v"), runErr)
+		}
+		return readErr
+	}
+	if msg := strings.TrimSpace(string(b)); msg != "" {
+		return fmt.Errorf("%s", msg)
+	}
+	return nil
+}
+
+// relaunched copies the uninstaller kept inside the installation to a temporary file and runs
+// it from there, so that the installation directory (with the running file) can be removed.
+func relaunched(s Spec, self string) bool {
+	if !RunningFromInstallation(s, self) {
+		return false
+	}
+	tmp := filepath.Join(os.TempDir(), "kxf-uninstall-"+fmt.Sprint(os.Getpid())+".exe")
+	if e := copyFile(self, tmp); e != nil {
+		return false
+	}
+	cmd := exec.Command(tmp, os.Args[1:]...)
+	if cmd.Start() != nil {
+		return false
+	}
+	return true
+}

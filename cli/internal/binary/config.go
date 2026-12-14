@@ -19,6 +19,8 @@ type Config struct {
 	Project string `yaml:"project"`
 	Bin     struct {
 		Product string `yaml:"product"`
+		// Icon is the default PNG logo (path relative to the project) for every target.
+		Icon    string `yaml:"icon"`
 		Release struct {
 			Repository string `yaml:"repository"`
 		} `yaml:"release"`
@@ -34,6 +36,15 @@ type Target struct {
 	Command   []string   `yaml:"command"`
 	Platforms []string   `yaml:"platforms"`
 	LDFlags   string     `yaml:"ldflags"`
+	// Title is the name shown in launchers and in the installer wizard.
+	Title string `yaml:"title"`
+	// Icon overrides bin.icon for this target (PNG, ideally 512x512).
+	Icon string `yaml:"icon"`
+	// GUI marks a desktop program: on Windows it is linked without a console window.
+	GUI bool `yaml:"gui"`
+	// Tags are Go build tags; OSTags adds tags per operating system (linux, windows, darwin).
+	Tags      []string            `yaml:"tags"`
+	OSTags    map[string][]string `yaml:"os_tags"`
 	Installer struct {
 		Mode        string   `yaml:"mode"` // application, service, both
 		Flexible    bool     `yaml:"flexible"`
@@ -81,6 +92,25 @@ func load(dir string) (Config, error) {
 		if e != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			return c, fmt.Errorf(tr("target directory escapes project: %s"), name)
 		}
+		if t.Icon == "" {
+			t.Icon = c.Bin.Icon
+		}
+		if t.Icon != "" {
+			if e := inside(dir, t.Icon); e != nil {
+				return c, fmt.Errorf(tr("icon escapes project: %s"), name)
+			}
+			if !strings.EqualFold(filepath.Ext(t.Icon), ".png") {
+				return c, fmt.Errorf(tr("icon must be a PNG file: %s"), t.Icon)
+			}
+		}
+		for os := range t.OSTags {
+			if os != "linux" && os != "windows" && os != "darwin" {
+				return c, fmt.Errorf(tr("invalid os_tags key %q in target %s; use linux, windows or darwin"), os, name)
+			}
+		}
+		if t.Title == "" {
+			t.Title = c.Project + " " + name
+		}
 		if t.Installer.Mode == "" {
 			t.Installer.Mode = "application"
 		}
@@ -93,6 +123,16 @@ func load(dir string) (Config, error) {
 		c.Bin.Product = c.Project
 	}
 	return c, nil
+}
+func inside(dir, rel string) error {
+	if filepath.IsAbs(rel) {
+		return errors.New("absolute")
+	}
+	r, e := filepath.Rel(dir, filepath.Join(dir, rel))
+	if e != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+		return errors.New("escapes")
+	}
+	return nil
 }
 func platform(s string) (Platform, error) {
 	s = strings.ToLower(strings.TrimSpace(s))

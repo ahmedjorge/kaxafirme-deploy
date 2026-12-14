@@ -44,30 +44,58 @@ Os binários de serviço Windows ficam em Program Files/KXF, com a conta limitad
 LocalService; aplicações Windows ficam em LOCALAPPDATA/Programs. Os atalhos
 ficam no menu Iniciar. Em macOS usa ~/Applications e no Linux ~/.local/share.
 Application launchers are installed for the current user. Service mode is per-user
-on Linux/macOS and requires elevation on Windows. The generated installer accepts
-`--mode`, `--reinstall`, `--uninstall` and `--help`; flexible mode prompts in a terminal.
+on Linux/macOS and requires elevation on Windows.
+
+O instalador gerado abre um **assistente de instalação** no navegador predefinido
+(servidor local em 127.0.0.1, com endereço aleatório): boas-vindas com o logo, escolha
+do modo (se `flexible`), instalação, opção de abrir a aplicação e desinstalação. No
+Windows é um programa GUI (sem janela de consola) e pede permissão de administrador
+(UAC) só quando o modo inclui serviço. Sem sessão gráfica continua no terminal.
+`--cli` (ou `--mode`, `--reinstall`, `--uninstall`) instala sem assistente.
+A instalação guarda uma cópia do instalador (`uninstall[.exe]`) e cria o atalho
+«Desinstalar …» no menu de aplicações (macOS: `~/Applications/kxf-…-uninstall.command`);
+no Windows também regista a entrada em «Aplicações e funcionalidades».
+The generated installer opens a setup wizard in the default browser (Windows: no
+console, UAC only for service mode). `--cli`, `--mode`, `--reinstall` and `--uninstall`
+run without the wizard; without a graphical session it falls back to the terminal.
+
+Logo: `bin.icon` (ou `icon` no target) aponta para um PNG do projeto. O KXF gera os
+recursos Windows (ícone, versão, manifesto) durante o build, sem os deixar no código;
+um pacote com o seu próprio `.syso` mantém-no. Linux recebe o ícone no atalho
+`.desktop` e macOS um `.icns` no bundle. `gui: true` evita a janela de consola no
+Windows; `tags`/`os_tags` passam build tags Go (p. ex. `os_tags: {darwin: [notray]}`).
+Logo, title and GUI flags are applied to the default Go build; custom `command`
+recipes receive `{tags}`, `{gui_ldflags}`, `KXF_TAGS` and `KXF_GUI_LDFLAGS`.
+
+Autocompletar / Completion: `source <(kxf completion bash)` completa ações, targets
+do `kaxf.yml` da pasta atual, plataformas (`-p`, também em listas com vírgulas) e modos.
 
 Sem `KXF_URL`, o CLI descobre o backend KaxaFirme em execução no Docker local,
-incluindo Docker Desktop e instalações sem porta da API publicada. Sem token,
+incluindo Docker Desktop e instalações sem porta da API publicada; sem Docker, usa
+uma instalação KaxaFirme Desk (nativa) em execução neste computador. Se o produto
+de `bin.product` ainda não existir, é registado automaticamente nessa instância
+local (nunca numa instância indicada por `KXF_URL`). Sem token,
 usa autorização temporária de dois minutos, limitada ao produto, revogada após
 cada pedido. Isto exige acesso administrativo ao socket Docker e uma conta de
 administrador ativa no KaxaFirme; os pedidos passam pela API normal e são auditados.
-Não exporta segredos da instalação nem grava tokens no projeto. A autoridade e o
-produto devem estar previamente configurados em **Definições → Assinatura**.
+Não exporta segredos da instalação nem grava tokens no projeto. A autoridade (servidor
+e raiz) deve estar configurada em **Definições → Assinatura**; o produto é criado pelo CLI.
 
 Without `KXF_URL`, the CLI discovers the running KaxaFirme backend on local Docker,
-including Docker Desktop and installations with no published API port. Without a
+including Docker Desktop and installations with no published API port, or else a
+running native KaxaFirme Desk installation. A missing signing product is registered
+automatically on that local instance (never on an explicit `KXF_URL`). Without a
 token, it uses a two-minute product-scoped token, revoked after each request.
 This requires administrative access to the Docker socket and an active KaxaFirme
 administrator account. Requests use the normal authenticated and audited API;
 installation secrets are never exported and tokens are never saved to the project.
-Configure the signing authority and product in **Settings → Signing** first.
+Configure the signing authority (server and root) in **Settings → Signing** first; the CLI creates the product.
 
 Para usar outra instância, definir `KXF_URL` e `KXF_SIGN_TOKEN` no ambiente do
 comando, nunca no manifesto. Uma URL explícita exige token explícito e nunca usa
 credenciais da instalação local. Docker remoto e várias instalações locais exigem
 esta configuração explícita; uma recusa de assinatura nunca é contornada.
-O produto em `bin.product` deve estar registado no KXF. Windows usa Authenticode;
+O produto em `bin.product` é registado automaticamente na instância local; com `KXF_URL` tem de existir. Windows usa Authenticode;
 Linux/macOS recebem assinatura destacada `.sig` (não substitui assinatura Apple).
 To select another instance, set `KXF_URL` and `KXF_SIGN_TOKEN` in the command
 environment. Explicit URLs always require explicit credentials; the CLI never
@@ -92,6 +120,7 @@ Exemplo / Example:
 project: my-project
 bin:
   product: my-signing-product
+  icon: docs/brand/logo-512.png
   release:
     repository: project # default; alternatively owner/repository
   platforms: [linux-amd64, windows-amd64, darwin-arm64]
@@ -100,6 +129,7 @@ bin:
       dir: services/api
       main: ./cmd/server
       ldflags: -s -w -X main.version={version}
+      icon: docs/brand/api.png # opcional; por omissão bin.icon
       installer:
         mode: service
         flexible: true
@@ -107,6 +137,9 @@ bin:
     tool:
       dir: tools/cli
       main: .
+      title: My Tool
+      gui: true
+      os_tags: {darwin: [notray]}
       installer:
         mode: application
         flexible: false

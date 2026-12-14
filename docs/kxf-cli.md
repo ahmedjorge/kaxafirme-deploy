@@ -10,6 +10,7 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 | `kxf sign <args>` | Assinatura Authenticode remota (antigo `kxf-sign`; ver [binary-signing.md](binary-signing.md)). |
 | `kxf desk start\|stop\|restart\|status\|logs` | Gere o serviço systemd do KaxaFirme Desk instalado (utilizador, depois sistema). |
 | `kxf home [set <dir>]` | Mostra ou memoriza o checkout. |
+| `kxf reinstall '*'\|cli\|desk` | Recompila e reinstala a partir do checkout KaxaFirme: `cli` corre `make bin-build-cli` e `make bin-reinstall-cli`, `desk` o equivalente `-desk`, `'*'` (ou `all`) `make bin-build` e `make bin-reinstall`. Funciona dentro de qualquer projeto (`KXF_HOME`, pasta atual ou `kxf home set`). `kxf cli reinstall` continua a funcionar como sinónimo de `kxf reinstall cli`. Rebuilds and reinstalls kxf and/or Desk from the KaxaFirme checkout. |
 | `kxf completion bash` | Completion do `kxf`/`kaxf`; `kxf promote <TAB>` usa o completion do `bin/promote`. |
 
 ## Alvos make

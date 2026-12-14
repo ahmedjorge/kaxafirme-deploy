@@ -1,0 +1,66 @@
+//go:build !windows
+
+package main
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"runtime"
+)
+
+func attachConsole() {}
+
+func interactive() bool {
+	info, e := os.Stdin.Stat()
+	return e == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+// alert shows errors when no terminal is attached (double-click from a file manager).
+func alert(title, text string) {
+	if interactive() {
+		return
+	}
+	if runtime.GOOS == "darwin" {
+		_ = exec.Command("osascript", "-e", `display alert "`+escape(title)+`" message "`+escape(text)+`" as critical`).Run()
+		return
+	}
+	for _, tool := range [][]string{{"zenity", "--error", "--title", title, "--text", text}, {"kdialog", "--title", title, "--error", text}, {"notify-send", title, text}} {
+		if _, e := exec.LookPath(tool[0]); e == nil {
+			_ = exec.Command(tool[0], tool[1:]...).Run()
+			return
+		}
+	}
+}
+
+func escape(s string) string {
+	out := []rune{}
+	for _, r := range s {
+		if r == '"' || r == '\\' {
+			out = append(out, '\\')
+		}
+		out = append(out, r)
+	}
+	return string(out)
+}
+
+func openBrowser(url string) error {
+	if runtime.GOOS == "darwin" {
+		return exec.Command("open", url).Start()
+	}
+	if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+		return errors.New("no graphical session")
+	}
+	if _, e := exec.LookPath("xdg-open"); e != nil {
+		return e
+	}
+	return exec.Command("xdg-open", url).Start()
+}
+
+// Linux and macOS install per user (systemd --user, LaunchAgents): no elevation.
+func needsElevation(Spec, string, bool) bool { return false }
+
+func elevated([]string) error { return errors.New("elevation is only used on Windows") }
+
+// Unix can remove a running executable: the kept uninstaller runs in place.
+func relaunched(Spec, string) bool { return false }

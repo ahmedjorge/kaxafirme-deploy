@@ -111,10 +111,10 @@ func TestLocalTransportUsesStdinAndPreservesAPIRefusals(t *testing.T) {
 }
 
 func TestLocalBridgeFailureDoesNotPermitFallback(t *testing.T) {
-	docker := func(context.Context, []byte, ...string) ([]byte, error) {
+	run := func(context.Context, []byte) ([]byte, error) {
 		return nil, errors.New("sensitive internal diagnostic")
 	}
-	transport := &dockerTransport{docker: docker, product: "product", timeout: time.Second}
+	transport := &dockerTransport{run: run, product: "product", timeout: time.Second}
 	c := &client{base: "http://kxf.local", http: &http.Client{Transport: transport}}
 	_, err := c.certificate(context.Background(), "product")
 	var unavailable *unavailableError
@@ -156,7 +156,7 @@ exports.PrismaClient=class {
 			}
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				seenToken <- strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-				if r.URL.Path != path || r.Method != method || r.Header.Get("User-Agent") != "kxf-sign/local-docker" {
+				if r.URL.Path != path || r.Method != method || r.Header.Get("User-Agent") != "kxf-sign/local" {
 					t.Error("incorrect API route or audit identity")
 				}
 				if scenario == "refused" {

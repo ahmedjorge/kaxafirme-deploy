@@ -7,6 +7,7 @@ import (
 	"kaxafirme/kxf/internal/binary/native"
 	"os"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -17,6 +18,7 @@ const help = `kxf bin build|release|publish|clean|install|uninstall|installer ['
   --build        rebuild before installation
   --reinstall    replace an existing installation
   --mode application|service|both (when installer.flexible is true)
+The generated installer opens a setup wizard (installer --cli installs in a terminal).
 PT: Compilar, assinar, publicar, limpar, instalar e desinstalar binários.
 EN: Build, sign, release, clean, install and uninstall binaries.
 Configuration: kaxf.yml, kaxf.yaml, kxf.yml or kxf.yaml in the current directory.
@@ -86,7 +88,40 @@ func parse(args []string) (options, error) {
 	}
 	return o, nil
 }
+
+// complete prints completion candidates for the shell script (`kxf bin __complete KIND`).
+// Errors are silent: a directory without a manifest simply has no targets.
+func complete(kind string, out io.Writer) int {
+	switch kind {
+	case "actions":
+		fmt.Fprintln(out, "build release publish clean install uninstall installer")
+	case "platforms":
+		fmt.Fprintln(out, "linux-amd64 linux-arm64 windows-amd64 windows-arm64 darwin-amd64 darwin-arm64 linux windows mac")
+	case "modes":
+		fmt.Fprintln(out, "application service both")
+	case "targets":
+		dir, err := os.Getwd()
+		if err != nil {
+			return 0
+		}
+		c, err := load(dir)
+		if err != nil {
+			return 0
+		}
+		names := make([]string, 0, len(c.Bin.Targets))
+		for n := range c.Bin.Targets {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		fmt.Fprintln(out, strings.Join(names, " "))
+	}
+	return 0
+}
+
 func Run(args []string, env func(string) string, in io.Reader, out, stderr io.Writer) int {
+	if len(args) == 2 && args[0] == "__complete" {
+		return complete(args[1], out)
+	}
 	for _, a := range args {
 		if a == "--help" || a == "-h" {
 			fmt.Fprint(out, tr(help))
