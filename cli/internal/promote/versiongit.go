@@ -37,14 +37,14 @@ func (c *Ctx) VersionGitPreflight() (*versionGit, bool) {
 	branch, ok := c.git("symbolic-ref", "--quiet", "--short", "HEAD")
 	if !ok {
 		c.Error("Git HEAD is detached: VERSION cannot be committed and pushed")
-		c.Info("Check out a branch, or pass --no-git to publish without recording VERSION in Git")
+		c.Info("Check out a branch: publish next always commits and pushes VERSION")
 		return v, false
 	}
 	remote, _ := c.git("config", "--get", "branch."+branch+".remote")
 	mergeRef, _ := c.git("config", "--get", "branch."+branch+".merge")
 	if remote == "" || remote == "." || mergeRef == "" {
 		c.Error("Branch '%s' has no upstream: VERSION cannot be pushed", branch)
-		c.Info("Set one with: git push -u <remote> %s (or pass --no-git)", branch)
+		c.Info("Set one with: git push -u <remote> %s", branch)
 		return v, false
 	}
 	if out, _ := c.git("ls-files", "--unmerged"); out != "" {

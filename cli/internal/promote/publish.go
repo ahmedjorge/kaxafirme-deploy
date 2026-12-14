@@ -277,11 +277,15 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 		}
 	}
 	var targets []string
-	recordInGit := true
+	// The images always go to Docker Hub and VERSION is always committed and pushed. --with-git only decides
+	// whether the release is also published in Git: the version and latest tags of every service.
+	recordInGit, gitRelease := true, false
 	for i := 0; i < len(args); {
 		switch a := args[i]; a {
-		case "--no-git":
-			recordInGit, i = false, i+1
+		case "--with-git":
+			gitRelease, i = true, i+1
+		case "--no-git": // kept for old scripts: no Git release, which is the default
+			gitRelease, i = false, i+1
 		case "--major", "--minor", "--patch", "--bump", "--full":
 			g := ParseVersionFlags([]string{a})
 			f.Major, f.Minor, f.Patch = f.Major || g.Major, f.Minor || g.Minor, f.Patch || g.Patch
@@ -355,46 +359,26 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 	if len(services) == 0 {
 		c.Info("No services with build configuration found")
 	} else {
-		c.Info("Using API throttling (2s min interval) to avoid Docker Hub abuse rate limits")
-		failed := false
+		jobs := c.registryJobs()
+		if c.paced() {
+			c.Info("Using API throttling (2s min interval) to avoid Docker Hub abuse rate limits")
+		} else {
+			c.Info("Publishing up to %d services at a time (PROMOTE_PUSH_JOBS)", jobs)
+		}
+		var selected []string
 		for _, s := range services {
 			if len(targets) > 0 && !slices.Contains(targets, s) {
 				c.Info("Skipping %s (not in target services list)", s)
 				continue
 			}
-			img := cfg.ServiceImage(s)
-			if img == "null" || img == "" {
-				c.Error("%s: No image defined", s)
-				failed = true
-				continue
-			}
-			c.Info("Publishing %s with latest tag...", s)
-			latest := LatestImageName(img)
-			c.Info("Tagging %s as latest...", img)
-			if c.Succeeds("docker", c.dockerArgs("tag", img, latest)...) {
-				c.Success("Tagged as latest: %s", latest)
-			} else {
-				c.Warn("Failed to tag as latest (non-critical)")
-			}
-			c.Info("Pushing versioned image: %s", img)
-			if c.Run("docker", c.dockerArgs("push", img)...) == 0 {
-				c.Success("Pushed versioned: %s", img)
-			} else {
-				c.Error("Failed to push versioned: %s", img)
-				failed = true
-				continue
-			}
-			c.Info("Pushing latest image: %s", latest)
-			if c.Run("docker", c.dockerArgs("push", latest)...) == 0 {
-				c.Success("Pushed latest: %s", latest)
-			} else {
-				c.Warn("Failed to push latest (non-critical)")
-			}
-			c.Success("%s: Published successfully (versioned + latest)", s)
-			c.createGitTagsForService(cfg, s, img)
-			c.sleep(2 * time.Second)
+			selected = append(selected, s)
 		}
-		c.PushGitTags()
+		failed := slices.Contains(c.eachService(jobs, selected, func(sub *Ctx, i int) bool {
+			return sub.publishService(cfg, selected[i], gitRelease)
+		}), false)
+		if gitRelease {
+			c.PushGitTags()
+		}
 		if failed {
 			c.Error("Some services failed to publish")
 			revert()
@@ -430,6 +414,49 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 		c.Info("Published to main only (no promotion stage specified)")
 	}
 	return 0
+}
+
+// publishService pushes one freshly built service to the registry as its versioned tag and as latest and,
+// for a Git release (--with-git), tags its sources. The latest tag is a registry alias of the versioned image just pushed: no second upload
+// negotiation of every layer. It returns false when the versioned image could not be published.
+func (c *Ctx) publishService(cfg *ComposeConfig, s string, gitRelease bool) bool {
+	img := cfg.ServiceImage(s)
+	if img == "null" || img == "" {
+		c.Error("%s: No image defined", s)
+		return false
+	}
+	c.Info("Publishing %s with latest tag...", s)
+	latest := LatestImageName(img)
+	if c.Succeeds("docker", c.dockerArgs("tag", img, latest)...) {
+		c.Success("Tagged as latest: %s", latest)
+	} else {
+		c.Warn("Failed to tag as latest (non-critical)")
+	}
+	c.Info("Pushing versioned image: %s", img)
+	if c.RunNoStdin(nil, "docker", c.dockerArgs("push", "--quiet", img)...) != 0 {
+		c.Error("Failed to push versioned: %s", img)
+		return false
+	}
+	c.Success("Pushed versioned: %s", img)
+	if latest == img { // the tag carries no version to replace: there is no separate latest tag to publish
+		c.Warn("%s: the image tag has no version suffix, so there is no latest tag to publish", s)
+		if gitRelease {
+			c.createGitTagsForService(cfg, s, img)
+		}
+		return true
+	}
+	c.Info("Pushing latest image: %s", latest)
+	if c.CreateRemoteAlias(img, latest, 3, 2*time.Second) || c.RunNoStdin(nil, "docker", c.dockerArgs("push", "--quiet", latest)...) == 0 {
+		c.Success("Pushed latest: %s", latest)
+	} else {
+		c.Warn("Failed to push latest (non-critical)")
+	}
+	c.Success("%s: Published successfully (versioned + latest)", s)
+	if gitRelease {
+		c.createGitTagsForService(cfg, s, img)
+	}
+	c.authDelay(2*time.Second, 2*time.Second)
+	return true
 }
 
 var contextLine = regexp.MustCompile(`(?m)^\s+context:\s*(.*)$`)
