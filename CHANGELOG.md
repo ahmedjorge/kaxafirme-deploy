@@ -12,6 +12,7 @@
 ### Chat 4f6007af-d3eb-43d6-a0e4-b54098f6a0ca (2026-12-14)
 
 - feat(kxf bin): o instalador gerado abre um assistente de instalação visual (navegador, servidor local) em Linux, Windows e macOS, com logo, escolha do modo, abrir a aplicação e desinstalar; no Windows é GUI (sem consola) e pede UAC só para o modo serviço. `--cli` mantém a instalação no terminal.
+- feat(kxf bin): `kaxf bin release|publish --installer` (ou `--kind`) gera e publica também os instaladores na release.
 - fix(kxf bin): o desinstalador corre como cópia temporária separada (a pasta de instalação fica sem ficheiros abertos), para e remove o serviço e termina todos os processos da instalação (aplicação, bandeja, host do serviço) antes de apagar os ficheiros.
 - feat(kxf bin): ícone do KXF Updater na bandeja (Windows: agente de sessão; Linux: arranque no login) — estado das atualizações, abrir a janela, procurar agora.
 - feat(kxf bin): janela KXF Updater com ações por aplicação — abrir, parar, reiniciar, iniciar/parar/reiniciar o serviço (com UAC), ver logs, abrir pasta e desinstalar; ícone extraído do executável; mensagem clara quando ainda não há releases com atualizações.

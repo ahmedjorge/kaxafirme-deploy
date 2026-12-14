@@ -49,7 +49,8 @@ _kxf() {
       case "${COMP_WORDS[2]}" in
         install) opts="--build --reinstall --mode --help" ;;
         uninstall) opts="--help" ;;
-        build|release|publish) opts="--platform -p --jobs --help" ;;
+        build) opts="--platform -p --jobs --help" ;;
+        release|publish) opts="--platform -p --jobs --installer --kind --help" ;;
         installer) opts="--platform -p --jobs --kind --help" ;;
       esac
       if [[ "$cur" == -* ]]; then
