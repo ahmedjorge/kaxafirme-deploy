@@ -350,30 +350,39 @@ func release(dir string, c Config, v string, jobs []job, env func(string) string
 	if c.Bin.Release.Repository != "" && c.Bin.Release.Repository != "project" {
 		repoArgs = []string{"--repo", c.Bin.Release.Repository}
 	}
-	tag := "v" + strings.TrimPrefix(v, "v")
-	probe := exec.Command("gh", append([]string{"release", "view", tag, "--json", "tagName"}, repoArgs...)...)
-	probe.Dir = dir
-	probe.Env = append(os.Environ(), "GH_REPO=")
-	if e := probe.Run(); e != nil {
-		create := []string{"release", "create", tag, "--title", tag, "--generate-notes"}
-		if len(repoArgs) == 0 {
-			cmd := exec.Command("git", "rev-parse", "HEAD")
-			cmd.Dir = dir
-			head, err := cmd.Output()
-			if err != nil {
-				return err
-			}
-			create = append(create, "--target", strings.TrimSpace(string(head)))
-		}
-		if e = command(dir, []string{"GH_REPO="}, out, stderr, "gh", append(create, repoArgs...)...); e != nil {
-			return e
-		}
-	}
 	repo, e := repository(dir, c)
 	if e != nil {
 		return e
 	}
-	manifest, e := updateManifest(dir, c, v, repo, jobs, env, out, stderr)
+	// A template with {target} gives each target its own release (shared distribution repository).
+	groups, order := map[string][]job{}, []string{}
+	for _, j := range jobs {
+		key := ""
+		if perTarget(c) {
+			key = j.Name
+		}
+		if _, ok := groups[key]; !ok {
+			order = append(order, key)
+		}
+		groups[key] = append(groups[key], j)
+	}
+	for _, key := range order {
+		if e = releaseOne(dir, c, v, key, repo, repoArgs, groups[key], env, out, stderr); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+
+// releaseOne publishes the jobs of one release, then (with a custom tag template) points the target's update
+// channel at it. The channel moves last, so an updater never reads a manifest whose assets are not uploaded yet.
+func releaseOne(dir string, c Config, v, target, repo string, repoArgs []string, jobs []job, env func(string) string, out, stderr io.Writer) error {
+	tag := releaseTag(c, target, v)
+	channel := channelTag(c, target)
+	if e := ensureRelease(dir, tag, tag, channel != "", repoArgs, out, stderr); e != nil {
+		return e
+	}
+	manifest, e := updateManifest(dir, c, v, tag, repo, jobs, env, out, stderr)
 	if e != nil {
 		return e
 	}
@@ -395,7 +404,45 @@ func release(dir string, c Config, v string, jobs []job, env func(string) string
 			}
 		}
 	}
-	return command(dir, []string{"GH_REPO="}, out, stderr, "gh", args...)
+	if e = command(dir, []string{"GH_REPO="}, out, stderr, "gh", args...); e != nil || channel == "" {
+		return e
+	}
+	notes := fmt.Sprintf(tr("update channel %s (latest kxf-update.json of %s)"), channel, target)
+	if e = ensureRelease(dir, channel, notes, true, repoArgs, out, stderr); e != nil {
+		return e
+	}
+	pointer := append([]string{"release", "upload", channel, "--clobber"}, repoArgs...)
+	return command(dir, []string{"GH_REPO="}, out, stderr, "gh", append(pointer, manifest, manifest+".sig")...)
+}
+
+// ensureRelease creates tag's release when missing. In the project repository the tag points at HEAD; a separate
+// distribution repository uses its default branch. Shared-repository releases are never marked latest.
+func ensureRelease(dir, tag, notes string, notLatest bool, repoArgs []string, out, stderr io.Writer) error {
+	probe := exec.Command("gh", append([]string{"release", "view", tag, "--json", "tagName"}, repoArgs...)...)
+	probe.Dir = dir
+	probe.Env = append(os.Environ(), "GH_REPO=")
+	if probe.Run() == nil {
+		return nil
+	}
+	create := []string{"release", "create", tag, "--title", tag}
+	if notes == tag {
+		create = append(create, "--generate-notes")
+	} else {
+		create = append(create, "--notes", notes)
+	}
+	if notLatest {
+		create = append(create, "--latest=false")
+	}
+	if len(repoArgs) == 0 {
+		cmd := exec.Command("git", "rev-parse", "HEAD")
+		cmd.Dir = dir
+		head, err := cmd.Output()
+		if err != nil {
+			return err
+		}
+		create = append(create, "--target", strings.TrimSpace(string(head)))
+	}
+	return command(dir, []string{"GH_REPO="}, out, stderr, "gh", append(create, repoArgs...)...)
 }
 
 func removeInstaller(dir string, c Config, v string, j job) error {

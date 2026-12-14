@@ -20,6 +20,7 @@ type Receipt struct {
 	Spec struct {
 		Project, Target, Version, Mode string
 		Repository, RootSHA256, Title  string
+		Channel                        string `json:",omitempty"`
 	}
 	Binary, Launcher, Service string
 	Icon                      string `json:",omitempty"`
@@ -107,10 +108,15 @@ func (u *Updater) get(ctx context.Context, url string, limit int64) ([]byte, err
 	return io.ReadAll(io.LimitReader(res.Body, limit))
 }
 
-// manifest downloads and verifies the latest release manifest of a repository.
-func (u *Updater) manifest(ctx context.Context, repo, root string) (Manifest, error) {
+// manifest downloads and verifies the newest manifest of an installation: from its update channel (a release of
+// a repository shared by several artifacts) or, without one, from the repository's latest release.
+func (u *Updater) manifest(ctx context.Context, r Receipt) (Manifest, error) {
 	var m Manifest
+	repo, root := r.Spec.Repository, r.Spec.RootSHA256
 	base := strings.TrimRight(u.Base, "/") + "/" + repo + "/releases/latest/download/"
+	if r.Spec.Channel != "" {
+		base = strings.TrimRight(u.Base, "/") + "/" + repo + "/releases/download/" + r.Spec.Channel + "/"
+	}
 	data, err := u.get(ctx, base+ManifestName, 1<<20)
 	if err != nil {
 		return m, err
@@ -129,6 +135,11 @@ func (u *Updater) manifest(ctx context.Context, repo, root string) (Manifest, er
 		return m, errors.New("update manifest belongs to another repository")
 	}
 	return m, nil
+}
+
+// source identifies where an installation reads its manifest: installations sharing it share one download.
+func source(r Receipt) string {
+	return r.Spec.Repository + "|" + r.Spec.Channel + "|" + r.Spec.RootSHA256
 }
 
 func (u *Updater) statePath(id string) string { return filepath.Join(u.StateDir, id, "state.json") }
@@ -175,14 +186,14 @@ func (u *Updater) Check(ctx context.Context) time.Duration {
 		if repo == "" || root == "" {
 			continue // installed before automatic updates, or without a release repository
 		}
-		key := repo + "|" + root
+		key := source(r)
 		if failed[key] {
 			continue
 		}
 		m, ok := manifests[key]
 		if !ok {
 			var err error
-			if m, err = u.manifest(ctx, repo, root); err != nil {
+			if m, err = u.manifest(ctx, r); err != nil {
 				u.logf("%s: %v", repo, err)
 				failed[key] = true
 				continue

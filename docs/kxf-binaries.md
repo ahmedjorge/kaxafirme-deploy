@@ -20,6 +20,8 @@ kaxf bin clean '*'
 `bin.release.repository: project` publica no repositório Git deste projeto;
 sem a chave, o comportamento é igual. Para outro destino, usar `OWNER/REPO`.
 Release uses this project's Git repository by default; set `OWNER/REPO` to override.
+Para um repositório público partilhado entre projetos, `bin.release.tag: "{target}-v{version}"` dá a cada
+target a sua release e um canal de atualização (`<target>-latest`); ver `kxf-manifest.md`.
 A release usa a tag `v<VERSION>` (sem duplicar `v`). Se faltar, é criada no commit
 HEAD do projeto; num repositório de distribuição separado usa a branch padrão.
 

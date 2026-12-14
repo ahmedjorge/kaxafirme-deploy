@@ -118,11 +118,11 @@ func (u *Updater) Inventory(ctx context.Context, online bool) []App {
 			a.Status, a.Latest, a.Policy, a.Available = st.Status, st.Version, st.Policy, true
 		}
 		if online && a.Updates {
-			key := r.Spec.Repository + "|" + r.Spec.RootSHA256
+			key := source(r)
 			m, ok := manifests[key]
 			if !ok && failures[key] == nil {
 				var err error
-				if m, err = u.manifest(ctx, r.Spec.Repository, r.Spec.RootSHA256); err != nil {
+				if m, err = u.manifest(ctx, r); err != nil {
 					failures[key] = err
 				} else {
 					manifests[key], ok = m, true
@@ -159,7 +159,7 @@ func (u *Updater) UpdateNow(ctx context.Context, id string, delegate func(Receip
 		if r.ID() != id {
 			continue
 		}
-		m, err := u.manifest(ctx, r.Spec.Repository, r.Spec.RootSHA256)
+		m, err := u.manifest(ctx, r)
 		if err != nil {
 			return err
 		}
