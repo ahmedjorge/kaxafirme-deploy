@@ -12,7 +12,8 @@ import (
 //go:embed templates/service.go.txt
 var serviceSource string
 
-func serviceHost(p Platform, c Config, env func(string) string, out, stderr io.Writer) ([]byte, error) {
+// serviceHost builds the Windows service host of a target, with the target's logo and names.
+func serviceHost(p Platform, c Config, b branding, env func(string) string, out, stderr io.Writer) ([]byte, error) {
 	if p.OS != "windows" {
 		return nil, nil
 	}
@@ -28,7 +29,10 @@ func serviceHost(p Platform, c Config, env func(string) string, out, stderr io.W
 		}
 	}
 	path := filepath.Join(dir, "kxf-service.exe")
-	if e = command(dir, []string{"GOOS=windows", "GOARCH=" + p.Arch, "CGO_ENABLED=0", "GOWORK=off"}, out, stderr, "go", "build", "-mod=mod", "-trimpath", "-o", path, "."); e != nil {
+	b.Title += " Service"
+	if e = withResources(dir, b, p, io.Discard, func() error {
+		return command(dir, []string{"GOOS=windows", "GOARCH=" + p.Arch, "CGO_ENABLED=0", "GOWORK=off"}, out, stderr, "go", "build", "-mod=mod", "-trimpath", "-o", path, ".")
+	}); e != nil {
 		return nil, e
 	}
 	if e = sign.Artifact(path, c.Bin.Product, "windows", env, out, stderr); e != nil {

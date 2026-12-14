@@ -42,8 +42,14 @@ func UpdaterCurrent(program []byte) bool {
 
 // InstallUpdater installs (or replaces) the updater and runs it as a service. On Windows it
 // needs administrator rights; the login agent is registered by RegisterUpdaterSession.
-func InstallUpdater(program []byte) error {
-	if len(program) == 0 || UpdaterCurrent(program) {
+func InstallUpdater(program, icon []byte) error {
+	if len(program) == 0 {
+		return nil
+	}
+	if runtime.GOOS == "linux" {
+		defer updaterLauncher(icon) // the menu entry, also for an updater already current
+	}
+	if UpdaterCurrent(program) {
 		return nil
 	}
 	p, e := updaterPath()
@@ -121,5 +127,30 @@ func RegisterUpdaterSession() error {
 	if e = run("reg.exe", "add", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", "KXF Updater", "/t", "REG_SZ", "/d", winquote(p)+" session", "/f"); e != nil {
 		return e
 	}
+	updaterLauncher(nil)
 	return Launch(Record{Binary: p, Spec: Spec{}, Service: ""}, "session")
+}
+
+// updaterLauncher adds «KXF Updater» to the applications menu: the window that lists the KXF
+// applications of the computer and installs their updates.
+func updaterLauncher(icon []byte) {
+	p, e := updaterPath()
+	if e != nil {
+		return
+	}
+	switch runtime.GOOS {
+	case "windows":
+		lnk := filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "KXF Updater.lnk")
+		_ = powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(lnk) + ");$s.TargetPath=" + ps(p) + ";$s.IconLocation=" + ps(p+",0") + ";$s.Description=" + ps("Atualizações das aplicações KaxaFirme (KXF)") + ";$s.Save()")
+	case "linux":
+		h, e := os.UserHomeDir()
+		if e != nil {
+			return
+		}
+		iconPath := filepath.Join(filepath.Dir(p), "kxf-updater.png")
+		if len(icon) > 0 {
+			_ = write(iconPath, icon, 0644)
+		}
+		_ = write(filepath.Join(h, ".local", "share", "applications", "kxf-updater.desktop"), []byte("[Desktop Entry]\nType=Application\nName=KXF Updater\nName[pt]=Atualizações KaxaFirme\nComment=KaxaFirme application updates\nComment[pt]=Atualizações das aplicações KaxaFirme\nExec="+desktopQuote(p)+"\nIcon="+iconPath+"\nCategories=System;Settings;\nTerminal=false\n"), 0644)
+	}
 }

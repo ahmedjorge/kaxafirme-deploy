@@ -210,6 +210,30 @@ plataforma, e aplica-o. Logs: `%ProgramData%\KXF\updates\updater.log`,
 `~/.local/state/kxf-updater/updater.log`, `~/Library/Application Support/KXF/updater/updater.log`.
 Releases de repositórios privados não são acessíveis ao serviço.
 
+O **KXF Updater** também é uma aplicação: atalho «KXF Updater» no menu de aplicações (Windows:
+menu Iniciar; Linux: entrada `.desktop`). A janela lista as aplicações KXF instaladas — versão,
+aplicação/serviço/ambos, em execução — procura atualizações e instala-as a pedido. No Windows é
+uma janela nativa desenhada pelo WebView2 do sistema (sem navegador); aplicações com serviço
+são atualizadas pelo serviço KXF Updater, que tem os privilégios necessários. No Linux/macOS usa
+os diálogos do sistema.
+
+### Ícone na bandeja de um serviço
+
+Um serviço corre fora da sessão do utilizador e não mostra ícone na bandeja.
+`installer.tray_args` declara os argumentos com que o programa arranca no login do utilizador
+quando é instalado como serviço (por exemplo, só o ícone na bandeja ligado ao serviço):
+
+```yaml
+installer:
+  mode: application
+  flexible: true
+  service_args: [-headless]
+  tray_args: [-service-tray]
+```
+
+The KXF Updater window (applications menu) lists the installed KXF applications and installs
+their updates. `installer.tray_args` starts the program at login when it runs as a service.
+
 The update strategy lives in the project repository and is published with every release
 (`kxf-update.json`, KXF-signed). The KXF Updater service, shared by all KXF applications,
 verifies it against the root pinned at installation and applies auto, user-decide or

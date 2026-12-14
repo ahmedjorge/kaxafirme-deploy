@@ -66,16 +66,16 @@ func installer(dir string, c Config, v string, j job, kinds []string, env func(s
 		return e
 	}
 	s := specification(c, v, j.Name)
-	var host []byte
-	if s.Mode != "application" || s.Flexible {
-		host, e = serviceHost(j.Platform, c, env, out, stderr)
-		if e != nil {
-			return e
-		}
-	}
 	brand, e := targetBranding(dir, c, j.Name, v)
 	if e != nil {
 		return e
+	}
+	var host []byte
+	if s.Mode != "application" || s.Flexible {
+		host, e = serviceHost(j.Platform, c, brand, env, out, stderr)
+		if e != nil {
+			return e
+		}
 	}
 	brand.Title += " — Setup"
 	iconPNG, iconICNS := []byte{}, []byte{}
@@ -116,7 +116,7 @@ func installer(dir string, c Config, v string, j job, kinds []string, env func(s
 	if host == nil {
 		host = []byte{}
 	}
-	for n, b := range map[string][]byte{"payload": payload, "service-host": host, "spec.json": spec, "icon.png": iconPNG, "icon.icns": iconICNS, "updater": updater} {
+	for n, b := range map[string][]byte{"payload": payload, "service-host": host, "spec.json": spec, "icon.png": iconPNG, "icon.icns": iconICNS, "updater": updater, "updater-icon.png": kxfIcon} {
 		files[n] = b
 	}
 	for n, b := range files {

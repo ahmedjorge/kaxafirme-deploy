@@ -40,7 +40,7 @@ func TestInstallerSourceBuildsForEveryOS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for n, b := range map[string][]byte{"payload": []byte("x"), "service-host": {}, "spec.json": spec, "icon.png": icon, "icon.icns": ic, "updater": {}} {
+	for n, b := range map[string][]byte{"payload": []byte("x"), "service-host": {}, "spec.json": spec, "icon.png": icon, "icon.icns": ic, "updater": {}, "updater-icon.png": kxfIcon} {
 		files[n] = b
 	}
 	for _, c := range []struct {
@@ -139,6 +139,7 @@ func TestUpdaterSourceBuildsForEveryOS(t *testing.T) {
 	for _, p := range []Platform{{"linux", "amd64"}, {"windows", "amd64"}, {"darwin", "arm64"}} {
 		dir := t.TempDir()
 		for n, b := range files {
+			_ = os.MkdirAll(filepath.Dir(filepath.Join(dir, n)), 0700)
 			_ = os.WriteFile(filepath.Join(dir, n), b, 0600)
 		}
 		cmd := exec.Command("go", "build", "-mod=mod", "-o", filepath.Join(dir, "out"), ".")

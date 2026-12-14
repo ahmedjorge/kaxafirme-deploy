@@ -12,6 +12,9 @@
 ### Chat 4f6007af-d3eb-43d6-a0e4-b54098f6a0ca (2026-12-14)
 
 - feat(kxf bin): o instalador gerado abre um assistente de instalação visual (navegador, servidor local) em Linux, Windows e macOS, com logo, escolha do modo, abrir a aplicação e desinstalar; no Windows é GUI (sem consola) e pede UAC só para o modo serviço. `--cli` mantém a instalação no terminal.
+- feat(kxf bin): KXF Updater como aplicação — atalho no menu e janela nativa (WebView2 no Windows) com as aplicações KXF instaladas, versão, tipo, estado e atualização a pedido.
+- feat(kxf bin): `installer.tray_args` arranca o ícone na bandeja no login quando o programa corre como serviço.
+- fix(kxf bin): `kxf-service.exe` e `kxf-updater.exe` passam a ter ícone (logo do target e logo KXF).
 - feat(kxf bin): atualizações automáticas — `bin.update` (`policy: auto|user-decide|auto-later`, `urgency`, `interval`) é publicada em cada release como `kxf-update.json` assinado; o KXF Updater (`kxf-updater`), instalado pelos instaladores e sempre em execução como serviço (Windows: serviço do sistema + agente de sessão; Linux: systemd --user; macOS: LaunchAgent), verifica as aplicações KXF instaladas, valida assinatura e SHA-256 e aplica a atualização da sua plataforma.
 - feat(kxf bin): `kaxf bin installer` gera três instaladores — `-installer` (janelas nativas, sem navegador), `-installer-web` (assistente no navegador) e `-installer-cli` (terminal); `--kind native|web|cli` escolhe.
 - fix(kxf bin): o host de serviço Windows reinicia o programa quando termina (com espera crescente), regista o output em `%ProgramData%\KXF\<serviço>\service.log` e o serviço tem ações de recuperação do SCM.

@@ -27,6 +27,9 @@ var iconICNS []byte
 //go:embed updater
 var updaterPayload []byte
 
+//go:embed updater-icon.png
+var updaterIcon []byte
+
 const usageText = `--mode application|service|both  --reinstall  --uninstall  --cli  --gui
 PT: Sem opções abre o assistente de instalação; --cli instala no terminal.
 EN: Without options the setup wizard opens; --cli installs in the terminal.
@@ -151,7 +154,7 @@ func title0() string {
 // user's own process, the uninstaller entries and the updater's login agent. An updater that
 // cannot be installed does not undo the installation.
 func afterInstall(s Spec, self string, register bool) {
-	if e := InstallUpdater(updaterPayload); e != nil {
+	if e := InstallUpdater(updaterPayload, updaterIcon); e != nil {
 		fmt.Fprintln(os.Stderr, Text("the automatic update service could not be installed:"), e)
 	}
 	if !register {

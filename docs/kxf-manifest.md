@@ -46,6 +46,7 @@ top level, not under a new `promote:` wrapper.
 | `bin.targets.<nome>.gui` | boolean | Programa de ambiente de trabalho: no Windows liga com `-H=windowsgui` (sem janela de consola). Desktop program without a console window on Windows. |
 | `bin.targets.<nome>.tags` | string[] | Build tags Go em todas as plataformas. Go build tags. |
 | `bin.targets.<nome>.os_tags` | mapping | Build tags adicionais por SO (`linux`, `windows`, `darwin`), p. ex. `darwin: [notray]`. Extra tags per operating system. |
+| `bin.targets.<nome>.installer.tray_args` | lista | Argumentos com que o programa arranca no login do utilizador quando corre como serviço (ícone na bandeja). Started at login when installed as a service. |
 | `bin.update.policy` | enum | `auto`, `user-decide` (padrão) ou `auto-later`; publicada em cada release (`kxf-update.json`) e aplicada pelo KXF Updater. Update strategy published with each release. |
 | `bin.update.urgency` | enum | `low`, `normal` (padrão) ou `critical`; `critical` instala de imediato. Critical releases are installed at once. |
 | `bin.update.interval` | duration | Frequência da verificação, padrão `6h`, mínimo `5m`. Check interval. |
