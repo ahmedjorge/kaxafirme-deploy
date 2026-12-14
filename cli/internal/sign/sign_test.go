@@ -243,7 +243,6 @@ func TestArguments(t *testing.T) {
 		args []string
 		env  map[string]string
 	}{
-		"no url":     {[]string{"--product", "p", exe}, map[string]string{"KXF_SIGN_TOKEN": "t"}},
 		"no token":   {[]string{"--product", "p", exe}, map[string]string{"KXF_URL": "u"}},
 		"no product": {[]string{exe}, full},
 		"no files":   {[]string{"--product", "p"}, full},
@@ -251,6 +250,11 @@ func TestArguments(t *testing.T) {
 	} {
 		if _, err := parseArgs(test.args, env(test.env)); err == nil {
 			t.Fatalf("%s: accepted", name)
+		}
+	}
+	for _, values := range []map[string]string{{}, {"KXF_SIGN_TOKEN": "local-token"}} {
+		if _, err := parseArgs([]string{"--product", "p", exe}, env(values)); err != nil {
+			t.Fatalf("local Docker defaults rejected: %v", err)
 		}
 	}
 }

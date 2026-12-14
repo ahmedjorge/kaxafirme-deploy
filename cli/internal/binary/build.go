@@ -116,6 +116,11 @@ func buildAll(dir string, c Config, v string, jobs []job, limit int, env func(st
 		if prepared[j.Name] {
 			continue
 		}
+		if len(prepared) == 0 {
+			if err := sign.Check(c.Bin.Product, env); err != nil {
+				return err
+			}
+		}
 		prepared[j.Name] = true
 		for _, argv := range c.Bin.Targets[j.Name].Prepare {
 			if len(argv) == 0 {

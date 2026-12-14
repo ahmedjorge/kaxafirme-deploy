@@ -64,6 +64,10 @@ func (c *client) call(ctx context.Context, method, path string, body, result any
 	}
 	response, err := c.http.Do(request)
 	if err != nil {
+		var local *localSigningError
+		if errors.As(err, &local) {
+			return local
+		}
 		return &unavailableError{err}
 	}
 	defer response.Body.Close()

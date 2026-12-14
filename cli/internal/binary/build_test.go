@@ -137,7 +137,13 @@ bin:
 		t.Fatal("failed build removed previous version")
 	}
 	put(t, dir, "main.go", "package main\nfunc main() {}\n")
-	if e = execute(dir, o, func(string) string { return "" }, strings.NewReader(""), io.Discard, io.Discard); e == nil {
+	denied := func(key string) string {
+		if key == "KXF_SIGN_TOKEN" {
+			return "invalid-test-token"
+		}
+		return env(key)
+	}
+	if e = execute(dir, o, denied, strings.NewReader(""), io.Discard, io.Discard); e == nil {
 		t.Fatal("accepted unsigned build")
 	}
 	if !ready(filepath.Join(dir, "dist", "1.2.3", artifact(c, "one", "1.2.3", p)), c, "1.2.3", jobs[0]) {

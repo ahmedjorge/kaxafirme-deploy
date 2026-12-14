@@ -83,11 +83,8 @@ func parseArgs(args []string, env func(string) string) (options, error) {
 	}
 	opts.token = env("KXF_SIGN_TOKEN")
 	opts.url = strings.TrimRight(strings.TrimSpace(opts.url), "/")
-	if opts.url == "" {
-		return opts, errors.New("defina KXF_URL (ou --url) com o endereço do KaxaFirme")
-	}
-	if opts.token == "" {
-		return opts, errors.New("defina KXF_SIGN_TOKEN com um token de assinatura do KaxaFirme")
+	if opts.url != "" && strings.TrimSpace(opts.token) == "" {
+		return opts, errors.New(signText("KXF_SIGN_TOKEN is required when KXF_URL or --url is set"))
 	}
 	if opts.product == "" {
 		return opts, errors.New("indique o produto com --product")
@@ -109,7 +106,10 @@ func parseArgs(args []string, env func(string) string) (options, error) {
 }
 
 func run(ctx context.Context, opts options, out io.Writer) error {
-	client := newClient(opts.url, opts.token, opts.timeout)
+	client, err := configuredClient(ctx, opts.url, opts.token, opts.product, opts.timeout)
+	if err != nil {
+		return err
+	}
 	identity, err := client.certificate(ctx, opts.product)
 	if err != nil {
 		return err

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+- fix(kxf sign/bin): sem `KXF_URL`, descobre a instalação Docker local e assina pela API autenticada, mesmo sem porta publicada. Sem token explícito, usa tokens temporários limitados ao produto e revogados após cada pedido. Configuração remota explícita, recusas e instalações ambíguas nunca usam credenciais locais como alternativa. / Without `KXF_URL`, discovers the local Docker installation and signs through its authenticated API using short-lived product-scoped credentials, without requiring a published port.
+
 ### Chat 40138d4f-a419-4fff-b0f9-b9969c767c9a (2026-12-14)
 
 - perf(kxf promote): `publish next` envia cada imagem assim que o seu build termina (antes esperava por todos os builds), verifica o login e o compose antes do primeiro build, promove a tag versionada e `latest` numa só chamada ao registo e imprime os tempos por fase. Um build só é repetido após falha de rede ou do registo; antes repetia 20 vezes qualquer erro, também os de compilação. `PROMOTE_PUBLISH_PIPELINE=0` e `PROMOTE_BUILD_RETRY_ALL=1` repõem o comportamento antigo. Corrigida uma corrida de dados na promoção em paralelo.

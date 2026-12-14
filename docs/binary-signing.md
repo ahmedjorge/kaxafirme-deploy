@@ -43,6 +43,24 @@ Com as duas variáveis definidas, os `sign-windows.sh` do KaxaFirme, FlowCore, F
 | `SIGN_TIMESTAMP_URL` | Serviço de carimbo de tempo (`""` desativa). |
 | `SIGN_PFX` | Certificado de CA pública: tem prioridade sobre o KXF. |
 
+Sem `KXF_URL`, `kxf sign`, `kxf-sign` e os comandos `kxf bin` usam o backend
+KaxaFirme encontrado no Docker local. Não é necessário publicar a porta da API.
+Sem `KXF_SIGN_TOKEN`, criam dentro do backend um token de dois minutos, limitado
+ao produto e revogado após cada pedido, sem o guardar no projeto nem revelar
+segredos. Exige acesso ao socket Docker local e uma conta de administrador ativa;
+usa a autoridade e o produto já configurados e mantém os registos de auditoria.
+Com `KXF_URL` ou `--url`, o token explícito continua obrigatório. Contextos Docker
+remotos e várias instalações locais exigem URL e token explícitos.
+
+Without `KXF_URL`, `kxf sign`, `kxf-sign`, and `kxf bin` use the KaxaFirme backend
+discovered on local Docker, even without a published API port. Without a token,
+they create a two-minute product-scoped token inside the backend and revoke it
+after each request, without persisting credentials or exporting secrets. Local
+Docker access and an active administrator account are required. The configured
+signing authority and product are used and audit logs remain enabled. Explicit
+URLs (`KXF_URL` or `--url`), remote Docker contexts, and multiple local installations
+require explicit credentials.
+
 Uso direto:
 
 ```sh

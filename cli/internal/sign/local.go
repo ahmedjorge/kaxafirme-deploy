@@ -1,0 +1,157 @@
+package sign
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os/exec"
+	"regexp"
+	"strings"
+	"time"
+)
+
+type dockerRunner func(context.Context, []byte, ...string) ([]byte, error)
+
+// A bridge/configuration failure is not permission to fall back to another signer.
+type localSigningError struct{ message string }
+
+func (e *localSigningError) Error() string { return e.message }
+
+func runDocker(ctx context.Context, input []byte, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, "docker", args...)
+	cmd.Stdin = bytes.NewReader(input)
+	// Never include Docker/Prisma diagnostics in errors: they can contain credentials.
+	return cmd.Output()
+}
+
+// configuredClient never borrows local credentials for an explicitly configured URL.
+// With no URL, requests travel over the local Docker socket, including on Docker Desktop
+// installations that do not expose the API port to the host.
+func configuredClient(ctx context.Context, base, token, product string, timeout time.Duration) (*client, error) {
+	return configureClient(ctx, base, token, product, timeout, runDocker)
+}
+
+func configureClient(ctx context.Context, base, token, product string, timeout time.Duration, docker dockerRunner) (*client, error) {
+	base = strings.TrimRight(strings.TrimSpace(base), "/")
+	if base != "" {
+		if strings.TrimSpace(token) == "" {
+			return nil, errors.New(signText("KXF_SIGN_TOKEN is required when KXF_URL or --url is set"))
+		}
+		return newClient(base, token, timeout), nil
+	}
+	if !regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`).MatchString(product) {
+		return nil, errors.New(signText("Invalid KXF signing product"))
+	}
+	discoveryCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	endpoint, err := docker(discoveryCtx, nil, "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+	if err != nil {
+		return nil, errors.New(signText("Cannot access local Docker; set KXF_URL and KXF_SIGN_TOKEN to use another installation"))
+	}
+	host := strings.TrimSpace(string(endpoint))
+	// DOCKER_HOST can override the selected context. Resolve it before probing and
+	// pin every subsequent command to this endpoint, so a remote context is never used.
+	// `docker context inspect` already applies DOCKER_HOST for the default context.
+	if !strings.HasPrefix(host, "unix://") && !strings.HasPrefix(host, "npipe://") {
+		return nil, errors.New(signText("Automatic signing requires a local Docker socket; set KXF_URL and KXF_SIGN_TOKEN for a remote instance"))
+	}
+	args := []string{"--host", host}
+	ids, err := docker(discoveryCtx, nil, append(args, "ps", "--filter", "label=com.docker.compose.service=backend", "--format", "{{.ID}}")...)
+	if err != nil {
+		return nil, errors.New(signText("Cannot access local Docker; set KXF_URL and KXF_SIGN_TOKEN to use another installation"))
+	}
+	var matches []string
+	for _, id := range strings.Fields(string(ids)) {
+		if !regexp.MustCompile(`^[a-f0-9]{12,64}$`).MatchString(id) {
+			continue
+		}
+		probe := `try { process.exit(require('./package.json').name === 'kaxafirme-api' ? 0 : 1) } catch { process.exit(1) }`
+		if _, err := docker(discoveryCtx, nil, append(args, "exec", id, "node", "-e", probe)...); err == nil {
+			matches = append(matches, id)
+		}
+	}
+	if len(matches) == 0 {
+		return nil, errors.New(signText("No running local KaxaFirme backend found; start it or set KXF_URL and KXF_SIGN_TOKEN"))
+	}
+	if len(matches) != 1 {
+		return nil, errors.New(signText("Multiple local KaxaFirme installations found; select one with KXF_URL and KXF_SIGN_TOKEN"))
+	}
+	transport := &dockerTransport{docker: docker, args: args, container: matches[0], product: product, token: token, timeout: timeout}
+	return &client{base: "http://kxf.local", http: &http.Client{Transport: transport, Timeout: timeout}}, nil
+}
+
+type dockerTransport struct {
+	docker                    dockerRunner
+	args                      []string
+	container, product, token string
+	timeout                   time.Duration
+}
+
+func (t *dockerTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	body := []byte{}
+	if request.Body != nil {
+		defer request.Body.Close()
+		var err error
+		body, err = io.ReadAll(io.LimitReader(request.Body, 1<<20))
+		if err != nil {
+			return nil, err
+		}
+	}
+	payload, err := json.Marshal(map[string]any{"method": request.Method, "path": request.URL.RequestURI(), "body": string(body), "product": t.product, "token": t.token, "timeout": t.timeout.Milliseconds()})
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(request.Context(), t.timeout)
+	defer cancel()
+	raw, err := t.docker(ctx, payload, append(t.args, "exec", "-i", t.container, "node", "-e", localRequest)...)
+	if err != nil {
+		return nil, &localSigningError{signText("Local KaxaFirme signing failed; check the signing configuration and an active administrator account")}
+	}
+	var result struct {
+		Status int    `json:"status"`
+		Body   string `json:"body"`
+	}
+	if json.Unmarshal(raw, &result) != nil || result.Status < 100 || result.Status > 599 {
+		return nil, &localSigningError{signText("Invalid response from the local KaxaFirme signing service")}
+	}
+	return &http.Response{StatusCode: result.Status, Body: io.NopCloser(strings.NewReader(result.Body)), Header: make(http.Header), Request: request}, nil
+}
+
+// Docker access is administrative access to this installation. Instead of exporting
+// its JWT secret or a persistent API token, create a two-minute, product-scoped token
+// inside the backend, use the normal authenticated/audited API, and revoke it in finally.
+// Secrets and request data only travel on stdin; private signing keys stay in the agent.
+const localRequest = `
+const { PrismaClient } = require('@prisma/client');
+const { randomBytes, createHash } = require('node:crypto');
+(async () => {
+ let input = ''; for await (const chunk of process.stdin) input += chunk;
+ const r = JSON.parse(input);
+ if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(r.product)) throw Error('product');
+ const certificate = '/api/signing/products/' + r.product + '/certificate';
+ if (!((r.method === 'GET' && r.path === certificate) ||
+       (r.method === 'POST' && r.path === '/api/signing/sign' && JSON.parse(r.body).product === r.product))) throw Error('route');
+ const db = new PrismaClient(); let id;
+ try {
+  let token = r.token;
+  if (!token) {
+   const user = await db.user.findFirst({where:{role:'ADMIN',status:'ACTIVE'},orderBy:{createdAt:'asc'},select:{id:true}});
+   if (!user) throw Error('administrator');
+   token = 'kxf_' + randomBytes(32).toString('base64url');
+   const record = await db.apiToken.create({data:{userId:user.id,name:'kxf local signing: '+r.product,prefix:token.slice(0,11),tokenHash:createHash('sha256').update(token).digest('hex'),permissions:['signing.sign'],signingProducts:[r.product],expiresAt:new Date(Date.now()+120000)},select:{id:true}});
+   id = record.id;
+  }
+  const port = Number(process.env.PORT || 3150);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('port');
+  const response = await fetch('http://127.0.0.1:'+port+r.path, {method:r.method,headers:{authorization:'Bearer '+token,'content-type':'application/json','user-agent':'kxf-sign/local-docker'},body:r.method==='GET'?undefined:r.body,redirect:'error',signal:AbortSignal.timeout(Math.max(1,r.timeout-3000))});
+  const body = await response.text(); if (body.length > 1048576) throw Error('response');
+  process.stdout.write(JSON.stringify({status:response.status,body}));
+ } finally {
+  try { if (id) await db.apiToken.update({where:{id},data:{revokedAt:new Date()}}); }
+  finally { await db.$disconnect(); }
+ }
+})().catch(() => { process.exitCode = 1; });
+`

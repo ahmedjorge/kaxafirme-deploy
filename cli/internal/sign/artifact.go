@@ -13,6 +13,18 @@ import (
 	"time"
 )
 
+// Check validates signing access before expensive preparation and cross-compilation.
+func Check(product string, env func(string) string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	c, err := configuredClient(ctx, env("KXF_URL"), env("KXF_SIGN_TOKEN"), product, 60*time.Second)
+	if err != nil {
+		return err
+	}
+	_, err = c.certificate(ctx, product)
+	return err
+}
+
 // Artifact signs PE files using Authenticode and other binaries with a detached RSA/SHA256
 // signature. The private key remains with KXF. Detached certificates are evidence, not trust roots.
 func Artifact(path, product, platform string, env func(string) string, out, stderr io.Writer) error {
@@ -22,12 +34,12 @@ func Artifact(path, product, platform string, env func(string) string, out, stde
 		}
 		return nil
 	}
-	if env("KXF_URL") == "" || env("KXF_SIGN_TOKEN") == "" {
-		return fmt.Errorf("Defina KXF_URL e KXF_SIGN_TOKEN para assinar os binários / KXF_URL and KXF_SIGN_TOKEN are required")
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	c := newClient(env("KXF_URL"), env("KXF_SIGN_TOKEN"), 60*time.Second)
+	c, err := configuredClient(ctx, env("KXF_URL"), env("KXF_SIGN_TOKEN"), product, 60*time.Second)
+	if err != nil {
+		return err
+	}
 	identity, err := c.certificate(ctx, product)
 	if err != nil {
 		return err
