@@ -71,7 +71,8 @@ func needsElevation(s Spec, mode string, uninstall bool) bool {
 		r, e := Installed(s)
 		return e == nil && r.Service != ""
 	}
-	return mode == "service" || mode == "both"
+	// The KXF updater is a Windows service: installing or updating it needs elevation.
+	return mode == "service" || mode == "both" || !UpdaterCurrent(updaterPayload)
 }
 
 // elevated runs this installer again as administrator (UAC prompt) in CLI mode and returns
@@ -124,4 +125,13 @@ func relaunched(s Spec, self string) bool {
 		return false
 	}
 	return true
+}
+
+// systemLanguage: Portuguese when the Windows display language is Portuguese.
+func systemLanguage() string {
+	r, _, _ := kernel32.NewProc("GetUserDefaultUILanguage").Call()
+	if r&0x3ff == 0x16 {
+		return "pt"
+	}
+	return "en"
 }

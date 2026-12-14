@@ -1,7 +1,9 @@
 package binary
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -52,7 +54,7 @@ func installerSource() (map[string][]byte, error) {
 	return files, nil
 }
 
-func installer(dir string, c Config, v string, j job, env func(string) string, out, stderr io.Writer) error {
+func installer(dir string, c Config, v string, j job, kinds []string, env func(string) string, out, stderr io.Writer) error {
 	dist := filepath.Join(dir, "dist", v)
 	tmp, e := os.MkdirTemp("", "kxf-installer-")
 	if e != nil {
@@ -85,6 +87,24 @@ func installer(dir string, c Config, v string, j job, env func(string) string, o
 			return e
 		}
 	}
+	// Automatic updates: the release repository and the pinned KXF root go with the receipt;
+	// the strategy itself is read from each release (kxf-update.json).
+	if s.Repository, e = repository(dir, c); e != nil {
+		fmt.Fprintf(stderr, tr("automatic updates disabled: release repository unknown (%v)\n"), e)
+		s.Repository = ""
+	}
+	if s.Repository != "" {
+		root, e := sign.Root(c.Bin.Product, env)
+		if e != nil {
+			return e
+		}
+		sum := sha256.Sum256(root)
+		s.RootSHA256 = hex.EncodeToString(sum[:])
+	}
+	updater, e := updaterBinary(j.Platform, c, env, out, stderr)
+	if e != nil {
+		return e
+	}
 	spec, e := json.Marshal(s)
 	if e != nil {
 		return e
@@ -96,7 +116,7 @@ func installer(dir string, c Config, v string, j job, env func(string) string, o
 	if host == nil {
 		host = []byte{}
 	}
-	for n, b := range map[string][]byte{"payload": payload, "service-host": host, "spec.json": spec, "icon.png": iconPNG, "icon.icns": iconICNS} {
+	for n, b := range map[string][]byte{"payload": payload, "service-host": host, "spec.json": spec, "icon.png": iconPNG, "icon.icns": iconICNS, "updater": updater} {
 		files[n] = b
 	}
 	for n, b := range files {
@@ -104,12 +124,27 @@ func installer(dir string, c Config, v string, j job, env func(string) string, o
 			return e
 		}
 	}
-	name := installerName(c, j.Name, v, j.Platform)
+	for _, kind := range kinds {
+		// The flavour is a constant of the program: native window, browser wizard or terminal.
+		if e = os.WriteFile(filepath.Join(tmp, "flavor.go"), []byte("package main\n\nconst flavor = \""+kind+"\"\n"), 0600); e != nil {
+			return e
+		}
+		if e = buildInstaller(dir, tmp, dist, c, v, j, kind, brand, env, out, stderr); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+
+// buildInstaller compiles, signs and publishes one installer flavour into dist.
+func buildInstaller(dir, tmp, dist string, c Config, v string, j job, kind string, brand branding, env func(string) string, out, stderr io.Writer) error {
+	var e error
+	name := installerName(c, j.Name, v, j.Platform, kind)
 	path := filepath.Join(tmp, name)
 	// The installer is a GUI program on Windows (no console window); it attaches to the
 	// parent console only when started from a terminal.
 	flags := "-s -w"
-	if j.Platform.OS == "windows" {
+	if j.Platform.OS == "windows" && kind != "cli" {
 		flags += " -H=windowsgui"
 	}
 	if e = withResources(tmp, brand, j.Platform, io.Discard, func() error {
@@ -147,8 +182,15 @@ func installer(dir string, c Config, v string, j job, env func(string) string, o
 	return nil
 }
 
-func installerName(c Config, n, v string, p Platform) string {
+// installerKinds are the installer flavours: native (dialog windows, no browser), web (setup
+// wizard in the browser) and cli (terminal).
+var installerKinds = []string{"native", "web", "cli"}
+
+func installerName(c Config, n, v string, p Platform, kind string) string {
 	name := c.Project + "-" + n + "-" + v + "-" + p.String() + "-installer"
+	if kind != "native" {
+		name += "-" + kind
+	}
 	if p.OS == "windows" {
 		name += ".exe"
 	}

@@ -40,11 +40,16 @@ func TestInstallerSourceBuildsForEveryOS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for n, b := range map[string][]byte{"payload": []byte("x"), "service-host": {}, "spec.json": spec, "icon.png": icon, "icon.icns": ic} {
+	for n, b := range map[string][]byte{"payload": []byte("x"), "service-host": {}, "spec.json": spec, "icon.png": icon, "icon.icns": ic, "updater": {}} {
 		files[n] = b
 	}
-	for _, p := range []Platform{{"linux", "amd64"}, {"windows", "amd64"}, {"darwin", "arm64"}} {
-		t.Run(p.String(), func(t *testing.T) {
+	for _, c := range []struct {
+		p    Platform
+		kind string
+	}{{Platform{"linux", "amd64"}, "native"}, {Platform{"linux", "amd64"}, "web"}, {Platform{"windows", "amd64"}, "native"}, {Platform{"windows", "arm64"}, "cli"}, {Platform{"darwin", "arm64"}, "native"}} {
+		p := c.p
+		files["flavor.go"] = []byte("package main\n\nconst flavor = \"" + c.kind + "\"\n")
+		t.Run(p.String()+"-"+c.kind, func(t *testing.T) {
 			dir := t.TempDir()
 			for n, b := range files {
 				if err := os.WriteFile(filepath.Join(dir, n), b, 0600); err != nil {
@@ -121,6 +126,26 @@ func TestBuildTagsAndConfig(t *testing.T) {
 		_ = os.WriteFile(filepath.Join(dir, "kaxf.yml"), []byte("project: demo\nbin:\n"+bad+"  targets:\n    app: {}\n"), 0644)
 		if _, err := load(dir); err == nil {
 			t.Fatalf("accepted %q", bad)
+		}
+	}
+}
+
+// The kxf-updater program (updaterkit as package main) must compile for every OS.
+func TestUpdaterSourceBuildsForEveryOS(t *testing.T) {
+	files, err := updaterSource()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []Platform{{"linux", "amd64"}, {"windows", "amd64"}, {"darwin", "arm64"}} {
+		dir := t.TempDir()
+		for n, b := range files {
+			_ = os.WriteFile(filepath.Join(dir, n), b, 0600)
+		}
+		cmd := exec.Command("go", "build", "-mod=mod", "-o", filepath.Join(dir, "out"), ".")
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GOOS="+p.OS, "GOARCH="+p.Arch, "CGO_ENABLED=0", "GOWORK=off")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v\n%s", p, err, out)
 		}
 	}
 }

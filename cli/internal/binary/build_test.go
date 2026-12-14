@@ -184,8 +184,13 @@ func TestInstallerCrossCompilation(t *testing.T) {
 		j := job{"app", p}
 		put(t, dir, filepath.Join("dist", "1", artifact(c, "app", "1", p)), "payload")
 
-		if e := installer(dir, c, "1", j, env, io.Discard, io.Discard); e != nil {
+		if e := installer(dir, c, "1", j, installerKinds, env, io.Discard, io.Discard); e != nil {
 			t.Fatal(e)
+		}
+		for _, kind := range installerKinds {
+			if _, e := os.Stat(filepath.Join(dir, "dist", "1", installerName(c, "app", "1", p, kind))); e != nil {
+				t.Fatalf("%s installer missing: %v", kind, e)
+			}
 		}
 	}
 	// Validate the Windows service host source independently of remote signing.

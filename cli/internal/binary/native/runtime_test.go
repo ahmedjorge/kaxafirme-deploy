@@ -92,3 +92,15 @@ func TestFlexibleServiceAndApplicationLifecycle(t *testing.T) {
 		t.Fatal("unit survived uninstall")
 	}
 }
+
+func TestDisplayFileIsReadable(t *testing.T) {
+	if got := displayFile(Spec{Project: "flowcore", Target: "flowcore-agentic", Title: "FlowCore Agentic"}, ""); got != "FlowCore Agentic" {
+		t.Fatal(got)
+	}
+	if got := displayFile(Spec{Project: "p", Target: "t", Title: `A/B: "x"?`}, ""); got != "AB x" {
+		t.Fatal(got)
+	}
+	if got := displayFile(Spec{Project: "p", Target: "t", Title: " ... "}, ""); got != "kxf-p-t" {
+		t.Fatal(got)
+	}
+}

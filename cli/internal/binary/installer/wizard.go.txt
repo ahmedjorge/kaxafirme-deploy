@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"os"
 	"runtime"
 	"sync"
 	"time"
@@ -111,35 +110,9 @@ func wizard(s Spec) error {
 		if e := json.NewDecoder(r.Body).Decode(&body); e != nil {
 			return e
 		}
-		mode := body.Mode
-		if mode == "" {
-			mode = s.Mode
-		}
-		var e error
-		if needsElevation(s, mode, false) {
-			args := []string{"--cli", "--no-register", "--mode", mode}
-			if body.Reinstall {
-				args = append(args, "--reinstall")
-			}
-			e = elevated(args)
-		} else {
-			e = Install(s, payload, body.Reinstall, body.Mode)
-		}
-		if e != nil {
-			return e
-		}
-		self, e := os.Executable()
-		if e != nil {
-			return e
-		}
-		return RegisterUninstaller(s, self)
+		return wizardInstall(s, body.Mode, body.Reinstall)
 	})
-	post("uninstall", func(*http.Request) error {
-		if needsElevation(s, "", true) {
-			return elevated([]string{"--cli", "--uninstall"})
-		}
-		return Uninstall(s)
-	})
+	post("uninstall", func(*http.Request) error { return wizardUninstall(s) })
 	post("launch", func(*http.Request) error {
 		r, e := Installed(s)
 		if e != nil {

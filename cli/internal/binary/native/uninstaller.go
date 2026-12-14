@@ -28,9 +28,9 @@ func uninstallLauncher(s Spec) (string, error) {
 	}
 	switch runtime.GOOS {
 	case "windows":
-		return filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", id(s)+"-uninstall.lnk"), nil
+		return filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", displayFile(Spec{Project: s.Project, Target: s.Target, Title: Text("Uninstall") + " " + title(s)}, "")+".lnk"), nil
 	case "darwin":
-		return filepath.Join(h, "Applications", id(s)+"-uninstall.command"), nil
+		return filepath.Join(h, "Applications", displayFile(Spec{Project: s.Project, Target: s.Target, Title: Text("Uninstall") + " " + title(s)}, "")+".command"), nil
 	default:
 		return filepath.Join(h, ".local", "share", "applications", id(s)+"-uninstall.desktop"), nil
 	}

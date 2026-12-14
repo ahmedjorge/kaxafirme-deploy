@@ -1,0 +1,81 @@
+package main
+
+import (
+	"errors"
+	"os"
+	"strings"
+)
+
+// errNoDialog: no native dialog is available (no graphical session or dialog tool).
+var errNoDialog = errors.New("no native dialog")
+
+// wizardInstall installs from a wizard (native or web), asking for elevation when needed.
+func wizardInstall(s Spec, mode string, reinstall bool) error {
+	if mode == "" {
+		mode = s.Mode
+	}
+	var e error
+	if needsElevation(s, mode, false) {
+		args := []string{"--cli", "--no-register", "--mode", mode}
+		if reinstall {
+			args = append(args, "--reinstall")
+		}
+		e = elevated(args)
+	} else {
+		e = Install(s, payload, reinstall, mode)
+	}
+	if e != nil {
+		return e
+	}
+	self, e := os.Executable()
+	if e != nil {
+		return e
+	}
+	if !needsElevation(s, mode, false) {
+		afterInstall(s, self, true)
+		return nil
+	}
+	// The elevated child installed the updater service; register the user parts here.
+	if e = RegisterUninstaller(s, self); e != nil {
+		return e
+	}
+	_ = RegisterUpdaterSession()
+	return nil
+}
+
+func wizardUninstall(s Spec) error {
+	if needsElevation(s, "", true) {
+		return elevated([]string{"--cli", "--uninstall"})
+	}
+	return Uninstall(s)
+}
+
+// lang returns the native wizard texts in Portuguese or English.
+func lang() map[string]string {
+	l := os.Getenv("KXF_LANG")
+	if l == "" {
+		l = systemLanguage()
+	}
+	if strings.HasPrefix(strings.ToLower(l), "en") {
+		return map[string]string{
+			"welcome": "Install %s", "version": "Version %s", "installedAlready": "Version %s is already installed on this computer.",
+			"install": "Install", "reinstall": "Reinstall", "uninstall": "Uninstall", "open": "Open now", "cancel": "Cancel",
+			"mode": "How do you want to install it?",
+			"application": "Application", "applicationHint": "shortcut in the applications menu; runs when you open it",
+			"service": "Service", "serviceHint": "runs in the background and starts with the system",
+			"both": "Application and service", "bothHint": "background service and shortcut",
+			"fixedMode": "Installation type: %s.", "installing": "Installing…", "uninstalling": "Uninstalling…",
+			"done": "Installation complete.", "removed": "%s was removed from this computer.", "failed": "The operation failed",
+		}
+	}
+	return map[string]string{
+		"welcome": "Instalar %s", "version": "Versão %s", "installedAlready": "A versão %s já está instalada neste computador.",
+		"install": "Instalar", "reinstall": "Reinstalar", "uninstall": "Desinstalar", "open": "Abrir agora", "cancel": "Cancelar",
+		"mode": "Como pretende instalar?",
+		"application": "Aplicação", "applicationHint": "atalho no menu de aplicações; corre quando o abrir",
+		"service": "Serviço", "serviceHint": "corre em segundo plano e arranca com o sistema",
+		"both": "Aplicação e serviço", "bothHint": "serviço em segundo plano e atalho",
+		"fixedMode": "Tipo de instalação: %s.", "installing": "A instalar…", "uninstalling": "A desinstalar…",
+		"done": "Instalação concluída.", "removed": "%s foi removido deste computador.", "failed": "A operação falhou",
+	}
+}

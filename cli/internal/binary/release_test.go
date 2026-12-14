@@ -48,14 +48,18 @@ func TestReleaseRepositoryDefaultAndOverride(t *testing.T) {
 		if !strings.Contains(text, "demo-app-1-linux-amd64.sig") {
 			t.Fatal("signature missing in release", text)
 		}
+		if !strings.Contains(text, "kxf-update.json\n") || !strings.Contains(text, "kxf-update.json.sig") {
+			t.Fatal("update manifest missing in release", text)
+		}
 	}
-	if count.Load() != 1 {
+	// One build signature plus one kxf-update.json signature per release.
+	if count.Load() != 4 {
 		t.Fatalf("release rebuilt %d times", count.Load())
 	}
 	if e := execute(dir, options{action: "publish", jobs: 1}, env, strings.NewReader(""), io.Discard, io.Discard); e != nil {
 		t.Fatal(e)
 	}
-	if count.Load() != 2 {
+	if count.Load() != 6 {
 		t.Fatal("publish did not force a new build")
 	}
 }

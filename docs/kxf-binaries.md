@@ -165,3 +165,52 @@ ferramentas externas conservam o idioma dessas ferramentas.
 
 A estrutura completa e descritiva do manifesto, com todos os campos e os targets deste projeto, está no [guia do manifesto](kxf-manifest.md).
 Full field reference and project-specific targets: [manifest guide](kxf-manifest.md).
+
+
+## Instaladores / Installers
+
+`kaxf bin installer TARGET` gera três variantes para cada plataforma; `--kind native|web|cli`
+(repetível ou com vírgulas) gera só as indicadas:
+
+| Ficheiro | Variante |
+|---|---|
+| `…-installer[.exe]` | **native**: janelas nativas, sem navegador (Windows: TaskDialog com o logo; Linux: zenity/kdialog; macOS: diálogos do sistema). Sem sessão gráfica usa o terminal. |
+| `…-installer-web[.exe]` | **web**: assistente no navegador predefinido (servidor local 127.0.0.1). |
+| `…-installer-cli[.exe]` | **cli**: terminal (`--mode`, `--reinstall`, `--uninstall`); no Windows é um programa de consola. |
+
+`kaxf bin installer TARGET` creates the three flavours; `--kind` selects some of them.
+
+## Atualizações automáticas / Automatic updates
+
+A estratégia fica no repositório do projeto, não nos binários. `bin.update` (ou
+`update` no target) é publicada em cada release como `kxf-update.json`, assinado pelo
+KXF (`kxf-update.json.sig`), com o SHA-256 de cada artefacto:
+
+```yaml
+bin:
+  update:
+    policy: user-decide   # auto | user-decide | auto-later (padrão: user-decide)
+    urgency: normal       # low | normal | critical (critical instala de imediato)
+    interval: 6h          # frequência da verificação (mínimo 5m)
+```
+
+- `auto`: descarrega, instala e reinicia o serviço e a aplicação em execução.
+- `user-decide`: pergunta ao utilizador (no Windows uma janela do agente de sessão; no
+  Linux zenity/kdialog; no macOS um diálogo); uma recusa vale até à versão seguinte.
+- `auto-later`: descarrega e deixa pronto; aplica quando o programa não está em execução
+  ou no próximo arranque do serviço de atualizações.
+
+O **KXF Updater** (`kxf-updater`) é instalado pelos instaladores e corre sempre como
+serviço, partilhado por todas as aplicações KXF: no Windows um serviço do sistema
+(`kxf-updater`, LocalSystem) mais um agente de sessão no arranque do utilizador; no Linux
+um serviço `systemd --user`; no macOS um LaunchAgent. Encontra as instalações KXF, lê o
+`kxf-update.json` da última release do repositório registado em cada instalação, valida
+a assinatura contra a raiz KXF fixada na instalação e o SHA-256 do artefacto da sua
+plataforma, e aplica-o. Logs: `%ProgramData%\KXF\updates\updater.log`,
+`~/.local/state/kxf-updater/updater.log`, `~/Library/Application Support/KXF/updater/updater.log`.
+Releases de repositórios privados não são acessíveis ao serviço.
+
+The update strategy lives in the project repository and is published with every release
+(`kxf-update.json`, KXF-signed). The KXF Updater service, shared by all KXF applications,
+verifies it against the root pinned at installation and applies auto, user-decide or
+auto-later updates; critical releases are installed at once.
