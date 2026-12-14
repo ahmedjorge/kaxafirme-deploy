@@ -1,11 +1,6 @@
 # Changelog
 
 ## Unreleased
-### Chat bed18e10-f74f-463c-aef7-22f40bb749c3 (2026-12-14)
-
-_(reserved — no entries yet)_
-
-
 ### Chat 3867b7ca-ba51-4de9-a235-93612c91ce32 (2026-12-14)
 
 - perf(kxf promote): com a conta Docker Hub autenticada, `publish next` publica e promove até 3 serviços em simultâneo (`PROMOTE_PUSH_JOBS`), sem pausas entre chamadas ao registo; `latest` é um alias de registo e as tags Git de um submódulo seguem num só push. `PROMOTE_API_THROTTLE=1` repõe o ritmo antigo.
