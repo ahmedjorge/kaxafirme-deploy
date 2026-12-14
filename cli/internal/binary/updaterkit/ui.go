@@ -70,6 +70,21 @@ func (b *bridge) run(r request) {
 		if b.logs != nil {
 			b.logs()
 		}
+	case "open", "stop-app", "restart-app", "start-service", "stop-service", "restart-service", "app-logs", "folder", "uninstall":
+		action := r.Cmd
+		if action == "app-logs" {
+			action = "logs"
+		}
+		if err := b.u.Control(r.ID, action); err != nil {
+			b.emit("failed", map[string]string{"id": r.ID, "error": err.Error()})
+		} else {
+			b.emit("done", map[string]string{"id": r.ID, "action": r.Cmd})
+		}
+		// Show the new state (services and programs take a moment to change).
+		for _, d := range []time.Duration{1500 * time.Millisecond, 4 * time.Second} {
+			time.Sleep(d)
+			b.emit("apps", map[string]any{"apps": b.u.Inventory(ctx, false), "online": false, "refresh": true})
+		}
 	}
 }
 

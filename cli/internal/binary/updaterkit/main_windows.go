@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
 )
 
@@ -65,9 +66,18 @@ func run() int {
 // session runs in the user's login session (HKCU Run): every minute it asks about pending
 // updates and restarts the applications that the service updated.
 func session() int {
-	u := newUpdater(logFile(filepath.Join(os.Getenv("LOCALAPPDATA"), "KXF")), true)
-	for {
-		u.Session()
-		time.Sleep(time.Minute)
+	// One session agent (and tray icon) per user session.
+	if h, err := windows.CreateMutex(nil, false, windows.StringToUTF16Ptr(`Local\KXFUpdaterSession`)); err == windows.ERROR_ALREADY_EXISTS {
+		return 0
+	} else if h != 0 {
+		defer windows.CloseHandle(h)
 	}
+	u := newUpdater(logFile(filepath.Join(os.Getenv("LOCALAPPDATA"), "KXF")), true)
+	runTray(u, func() {
+		for {
+			u.Session()
+			time.Sleep(time.Minute)
+		}
+	})
+	select {} // the icon was closed: the session agent keeps asking and restarting
 }

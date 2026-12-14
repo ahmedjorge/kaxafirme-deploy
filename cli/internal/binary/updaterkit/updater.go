@@ -23,6 +23,7 @@ type Receipt struct {
 	}
 	Binary, Launcher, Service string
 	Icon                      string `json:",omitempty"`
+	Uninstaller               string `json:",omitempty"`
 	// File is the receipt's path (not part of the JSON).
 	File string `json:"-"`
 }
@@ -36,6 +37,9 @@ func (r Receipt) title() string {
 	}
 	return r.Spec.Project + " " + r.Spec.Target
 }
+
+// ErrNotPublished: the repository has no release with kxf-update.json (or is private).
+var ErrNotPublished = errors.New("no published release with automatic updates")
 
 // System is what the updater needs from the operating system.
 type System interface {
@@ -95,6 +99,9 @@ func (u *Updater) get(ctx context.Context, url string, limit int64) ([]byte, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
+		if res.StatusCode == http.StatusNotFound {
+			return nil, fmt.Errorf("%w: %s", ErrNotPublished, url)
+		}
 		return nil, fmt.Errorf("%s: HTTP %d", url, res.StatusCode)
 	}
 	return io.ReadAll(io.LimitReader(res.Body, limit))

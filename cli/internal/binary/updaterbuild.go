@@ -26,7 +26,7 @@ const updaterVersion = "1.1.0"
 // updaterSource returns the kxf-updater program: the updaterkit package as package main.
 func updaterSource() (map[string][]byte, error) {
 	files := map[string][]byte{
-		"go.mod":  []byte("module kxf-updater\n\ngo 1.26.2\n\nrequire (\n\tgolang.org/x/sys v0.51.0\n\tgithub.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808\n\tgithub.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1\n)\n"),
+		"go.mod":  []byte("module kxf-updater\n\ngo 1.26.2\n\nrequire (\n\tgolang.org/x/sys v0.51.0\n\tgithub.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808\n\tgithub.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1\n\tfyne.io/systray v1.12.2\n\tgithub.com/godbus/dbus/v5 v5.2.2\n)\n"),
 		"main.go": []byte("package main\n\nimport \"os\"\n\nfunc main() { os.Exit(Main(os.Args[1:])) }\n"),
 	}
 	assets, err := fs.Glob(updaterSources, "updaterkit/ui/*")

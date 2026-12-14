@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"syscall"
 	"time"
 )
 
@@ -35,4 +36,18 @@ func run() int {
 	return 0
 }
 
-func session() int { return 0 } // Linux/macOS: the service already runs in the user's session
+// session on Linux and macOS is the login agent of the tray icon (the service, a systemd
+// user unit or LaunchAgent, does the updates and asks the user itself).
+func session() int {
+	// One tray icon per user: the lock is released when the process ends.
+	if os.MkdirAll(stateDir(), 0o755) == nil {
+		if f, err := os.OpenFile(filepath.Join(stateDir(), "session.lock"), os.O_CREATE|os.O_RDWR, 0o600); err == nil {
+			if syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil {
+				return 0
+			}
+			defer f.Close()
+		}
+	}
+	runTray(newUpdater(logFile(stateDir()), true), func() { select {} })
+	return 0
+}

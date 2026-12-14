@@ -378,6 +378,9 @@ func Uninstall(s Spec) error {
 			}
 		}
 	}
+	// Nothing of the installation may keep running: the application, its tray client, the
+	// service host and its child hold their files open (Windows refuses to delete them).
+	stopProcesses(dir, systemDirOf(s))
 	if e = unregisterUninstaller(r); e != nil {
 		return e
 	}
@@ -394,11 +397,11 @@ func Uninstall(s Spec) error {
 		if err != nil {
 			return err
 		}
-		if e = os.RemoveAll(systemDir); e != nil {
+		if e = removeAll(systemDir); e != nil {
 			return e
 		}
 	}
-	if e = os.RemoveAll(dir); e != nil {
+	if e = removeAll(dir); e != nil {
 		return e
 	}
 	if r.Service != "" && runtime.GOOS == "linux" {

@@ -28,11 +28,42 @@ type App struct {
 	Available      bool   `json:"available"`
 	Status         string `json:"status,omitempty"` // updater state (staged, pending-approval, …)
 	Error          string `json:"error,omitempty"`
+	// ErrorCode is "not-published" when the repository has no release with updates yet.
+	ErrorCode    string `json:"errorCode,omitempty"`
+	CanUninstall bool   `json:"canUninstall"`
+	HasLog       bool   `json:"hasLog"`
 }
 
 // serviceQuery is implemented by systems that can read the state of a service.
 type serviceQuery interface {
 	ServiceRunning(name string) bool
+}
+
+// iconExtractor returns the icon of an executable as a data URL (Windows).
+type iconExtractor interface {
+	ExeIcon(binary string) string
+}
+
+// controller runs the administrative actions of the KXF Updater window.
+type controller interface {
+	// Control: open, stop-app, restart-app, start-service, stop-service, restart-service,
+	// logs, folder, uninstall.
+	Control(r Receipt, action string) error
+	LogPath(r Receipt) string
+}
+
+// Control runs an administrative action on one installation.
+func (u *Updater) Control(id, action string) error {
+	c, ok := u.Sys.(controller)
+	if !ok {
+		return errors.New("not supported on this system")
+	}
+	for _, r := range u.Sys.Receipts() {
+		if r.ID() == id {
+			return c.Control(r, action)
+		}
+	}
+	return errors.New("installation not found: " + id)
 }
 
 const triggerName = "check-now"
@@ -72,6 +103,15 @@ func (u *Updater) Inventory(ctx context.Context, online bool) []App {
 			a.ServiceRunning = q.ServiceRunning(r.Service)
 		}
 		a.Icon = iconURL(r)
+		if a.Icon == "" {
+			if x, ok := u.Sys.(iconExtractor); ok {
+				a.Icon = x.ExeIcon(r.Binary)
+			}
+		}
+		a.CanUninstall = r.Uninstaller != ""
+		if c, ok := u.Sys.(controller); ok {
+			a.HasLog = c.LogPath(r) != ""
+		}
 		a.Updates = r.Spec.Repository != "" && r.Spec.RootSHA256 != ""
 		st := u.LoadState(a.ID)
 		if st.Version != "" && Newer(st.Version, r.Spec.Version) {
@@ -90,6 +130,9 @@ func (u *Updater) Inventory(ctx context.Context, online bool) []App {
 			}
 			if err := failures[key]; err != nil {
 				a.Error = err.Error()
+				if errors.Is(err, ErrNotPublished) {
+					a.ErrorCode = "not-published"
+				}
 			} else if t, found := m.Targets[r.Spec.Target]; found {
 				a.Latest, a.Policy, a.Urgency = m.Version, Effective(t), t.Urgency
 				a.Available = Newer(m.Version, r.Spec.Version)
