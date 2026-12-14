@@ -182,7 +182,7 @@ Full field reference and project-specific targets: [manifest guide](kxf-manifest
 
 `kaxf bin installer TARGET` creates the three flavours; `--kind` selects some of them.
 
-`kaxf bin release|publish TARGET --installer` (ou `--kind …`) gera também os instaladores e
+`kaxf bin release|publish TARGET --installer` gera também o instalador nativo (`--installer-web`, `--installer-cli` para as outras variantes, combináveis) e
 publica-os na release. / Also builds and uploads the installers.
 
 ## Atualizações automáticas / Automatic updates
