@@ -1,9 +1,28 @@
 # Changelog
 
 ## Unreleased
-### Chat 26dcb39d-4a90-4ce6-b3ec-2883616b12a3 (2026-12-15)
+### Chat 1d7f3b11-753a-4a57-a9eb-9f9fa8dca6e2 (2026-12-15)
 
 _(reserved — no entries yet)_
+
+
+### Chat 26dcb39d-4a90-4ce6-b3ec-2883616b12a3 (2026-12-15)
+
+- feat(kxf bin): o instalador nativo passa a ser gerado por omissão em `installer`, `release` e `publish`; `--no-installer` desativa-o e `--installer-web`/`--installer-cli` acrescentam as outras variantes. / The native installer is built by default; `--no-installer` turns it off.
+- feat(kxf bin): `release|publish --update-immediately|--update-on-restart|--update-on-demand` impõe a política de atualização da versão publicada (`auto`, `auto-later`, `user-decide`), para os targets indicados a seguir a cada opção (ex.: `publish '*' --update-immediately app1 srv2 --update-on-demand srv4`) ou, sem targets, para todos os outros. On demand, o KXF Updater abre a janela «Novas versões disponíveis» com todas as aplicações e serviços pendentes, sempre que arranca na sessão; «Mais tarde» adia até ao arranque seguinte. / Per-release update policy flags and a «new versions» window for on-demand updates.
+- feat(kxf bin): KXF Launcher (`kxf-launcher`), ponto de entrada único das instalações: atalhos, serviços, entradas de login e de desinstalação iniciam-no; aplica a atualização pendente antes de iniciar o binário e os atalhos mantêm o ícone da aplicação. / KXF Launcher: single entry point for shortcuts, services and uninstall entries.
+- feat(kxf bin): `build --start [-- ARGS]` executa no fim do build o binário desta plataforma. / Runs the built binary for this computer.
+- fix(kxf bin): lock do projeto (`dist/.kxf-lock`) — locks órfãos (processo terminado, Ctrl+C) são removidos sozinhos, Ctrl+C liberta o lock, `build --start` liberta-o antes de executar o binário; `kaxf bin unlock` e `--force` param o comando bin ainda em execução e removem o lock. / Stale lock recovery, `unlock` and `--force`.
+- fix(kxf bin): `build --start` mantém uma só instância por target — o kxf da instância anterior escuta num socket de controlo e o novo build pede-lhe que encerre o binário (com os processos filhos) antes de arrancar; instâncias antigas sem socket são paradas pelo PID ou pelo programa em `dist/`. / Single `--start` instance per target via a control socket.
+- feat(kxf bin): contrato de controlo `kxf-control/1` — o build injeta nos binários Go (via `-overlay`, sem mexer no projeto) um runtime que escuta no socket `KXF_CONTROL` e responde a hello, status, stop, reload, focus e logs, extensível com `func kxfControl(cmd string) (any, bool)`. `build --start` para a instância anterior pelo contrato e limpa os processos órfãos; `kaxf bin control TARGET CMD` fala com ela; o KXF Launcher dá um socket por instalação e papel e pede `focus` em vez de abrir uma segunda instância. / kxf-control/1 contract between kxf and the binaries it builds.
+- feat(kxf service): gestão das aplicações e serviços KXF instalados no terminal — `list`, `status`, `start`, `stop`, `restart`, `update`, `check`, `logs [-f]`, `open`, `control` e `uninstall`, com conclusão automática. Os instaladores põem o KXF runtime CLI (`kxf`/`kaxf`) no PATH (`~/.local/bin`; `%LOCALAPPDATA%\Programs\KXF\bin` no PATH do utilizador no Windows) sem tapar um kxf de desenvolvimento. / `kxf service` and the runtime kxf in the PATH.
+- fix(kxf bin, Windows): desinstalar remove o serviço mesmo quando a paragem falha ou excede 20 s (os processos são terminados e o `sc delete` corre sempre) e mesmo quando o recibo não o regista; a elevação é pedida sempre que o serviço existe. / Uninstall always deletes the Windows service.
+- feat(app/stacks): «Publicar domínios» na stack oferece a origem «publish.template» — lista as publicações declaradas no template do projeto da própria stack (resolvido no servidor), com domínios editáveis, destino, rotas, saúde e nginx, e publica-as pelo fluxo normal; «Manual» mantém o assistente atual. / Stack domain publishing from the stack's publish.template.
+- fix(server/publish.template): o template de uma stack sem domínios sugeridos deixa de falhar com «Domínio inválido ou repetido» — o domínio provisório da pré-visualização passa a ser um nome válido (`dominio-a-definir.invalid`). / Template preview no longer fails without suggested domains.
+- feat(app/stacks): a modal «Remover publicação» mostra o que é afetado (stack, container, domínios, destino, certificado), explica o efeito, pede o nome da publicação e deixa de ter um corpo vazio quando não há contexto. / Clearer remove-publication confirmation.
+- fix(kxf bin publish): o `gh` corre por pipe — deixam de ficar no terminal as respostas `11;rgb:…` / `[24;1R` às perguntas de cor e cursor do gh. / gh no longer leaves terminal query replies behind.
+- feat(kxf updater): desinstalador do próprio KXF Updater (menu, Aplicações e funcionalidades, botão na janela, `kxf-updater uninstall-updater` / `kxf updater uninstall`) — escolhe entre remover só o updater (as apps ficam, sem atualizações) ou todas as apps KXF e o updater. KXF Updater 1.3.0. / KXF Updater can uninstall itself, alone or with every KXF application.
+- fix(kxf completion): conclusão de `kxf bin` revista — novas opções, `--start` e `--` no build, sem repetir opções já dadas e com as políticas `--update-*` e `--installer`/`--no-installer` mutuamente exclusivas. / Reviewed bash completion.
 
 
 - feat(kxf bin): publicação num repositório público partilhado entre projetos. `bin.release.tag` define o modelo da tag (`{project}`, `{target}`, `{version}`; padrão `v{version}`). Com `{target}`, cada target tem a sua release (`flowcore-agentic-v8.38.90.1`) e um canal de atualização (`flowcore-agentic-latest`) com o `kxf-update.json` assinado, movido depois dos artefactos. O instalador grava o canal e o KXF Updater lê-o em vez de `releases/latest`, que num repositório partilhado pertence a outro artefacto. / Shared public distribution repository: tag templates, one release and update channel per target.
@@ -185,12 +204,20 @@ _(reserved — no entries yet)_
 
 ### Chat 7569b80a-4d0c-46fe-8e92-2deec8eb0053 (2026-12-11)
 
-_(reserved — no entries yet)_
+- feat(kxf bin): o instalador nativo passa a ser gerado por omissão em `installer`, `release` e `publish`; `--no-installer` desativa-o e `--installer-web`/`--installer-cli` acrescentam as outras variantes. / The native installer is built by default; `--no-installer` turns it off.
+- feat(kxf bin): `release|publish --update-immediately|--update-on-restart|--update-on-demand` impõe a política de atualização da versão publicada (`auto`, `auto-later`, `user-decide`), para os targets indicados a seguir a cada opção (ex.: `publish '*' --update-immediately app1 srv2 --update-on-demand srv4`) ou, sem targets, para todos os outros. On demand, o KXF Updater abre a janela «Novas versões disponíveis» com todas as aplicações e serviços pendentes, sempre que arranca na sessão; «Mais tarde» adia até ao arranque seguinte. / Per-release update policy flags and a «new versions» window for on-demand updates.
+- feat(kxf bin): KXF Launcher (`kxf-launcher`), ponto de entrada único das instalações: atalhos, serviços, entradas de login e de desinstalação iniciam-no; aplica a atualização pendente antes de iniciar o binário e os atalhos mantêm o ícone da aplicação. / KXF Launcher: single entry point for shortcuts, services and uninstall entries.
+- feat(kxf bin): `build --start [-- ARGS]` executa no fim do build o binário desta plataforma. / Runs the built binary for this computer.
+- fix(kxf completion): conclusão de `kxf bin` revista — novas opções, `--start` e `--` no build, sem repetir opções já dadas e com as políticas `--update-*` e `--installer`/`--no-installer` mutuamente exclusivas. / Reviewed bash completion.
 
 
 ### Chat 7cac2c7f-cb7c-4389-b25c-b03a39c47cd7 (2026-12-10)
 
-_(reserved — no entries yet)_
+- feat(kxf bin): o instalador nativo passa a ser gerado por omissão em `installer`, `release` e `publish`; `--no-installer` desativa-o e `--installer-web`/`--installer-cli` acrescentam as outras variantes. / The native installer is built by default; `--no-installer` turns it off.
+- feat(kxf bin): `release|publish --update-immediately|--update-on-restart|--update-on-demand` impõe a política de atualização da versão publicada (`auto`, `auto-later`, `user-decide`), para os targets indicados a seguir a cada opção (ex.: `publish '*' --update-immediately app1 srv2 --update-on-demand srv4`) ou, sem targets, para todos os outros. On demand, o KXF Updater abre a janela «Novas versões disponíveis» com todas as aplicações e serviços pendentes, sempre que arranca na sessão; «Mais tarde» adia até ao arranque seguinte. / Per-release update policy flags and a «new versions» window for on-demand updates.
+- feat(kxf bin): KXF Launcher (`kxf-launcher`), ponto de entrada único das instalações: atalhos, serviços, entradas de login e de desinstalação iniciam-no; aplica a atualização pendente antes de iniciar o binário e os atalhos mantêm o ícone da aplicação. / KXF Launcher: single entry point for shortcuts, services and uninstall entries.
+- feat(kxf bin): `build --start [-- ARGS]` executa no fim do build o binário desta plataforma. / Runs the built binary for this computer.
+- fix(kxf completion): conclusão de `kxf bin` revista — novas opções, `--start` e `--` no build, sem repetir opções já dadas e com as políticas `--update-*` e `--installer`/`--no-installer` mutuamente exclusivas. / Reviewed bash completion.
 
 
 ### Chat c50f72ff-a081-44c2-b9bb-437d573b1744 (2026-12-10)
