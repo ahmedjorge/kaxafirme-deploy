@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+### Chat 26dcb39d-4a90-4ce6-b3ec-2883616b12a3 (2026-12-15)
+
+_(reserved — no entries yet)_
+
 
 - feat(kxf bin): publicação num repositório público partilhado entre projetos. `bin.release.tag` define o modelo da tag (`{project}`, `{target}`, `{version}`; padrão `v{version}`). Com `{target}`, cada target tem a sua release (`flowcore-agentic-v8.38.90.1`) e um canal de atualização (`flowcore-agentic-latest`) com o `kxf-update.json` assinado, movido depois dos artefactos. O instalador grava o canal e o KXF Updater lê-o em vez de `releases/latest`, que num repositório partilhado pertence a outro artefacto. / Shared public distribution repository: tag templates, one release and update channel per target.
 - fix(kxf sign/bin): sem `KXF_URL`, descobre a instalação Docker local e assina pela API autenticada, mesmo sem porta publicada. Sem token explícito, usa tokens temporários limitados ao produto e revogados após cada pedido. Configuração remota explícita, recusas e instalações ambíguas nunca usam credenciais locais como alternativa. / Without `KXF_URL`, discovers the local Docker installation and signs through its authenticated API using short-lived product-scoped credentials, without requiring a published port.
