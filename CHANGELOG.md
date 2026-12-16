@@ -11,10 +11,6 @@
 
 - Ambientes e inventário de servidores partilhados entre instalações KaxaFirme. As stacks acompanham o ambiente identificado pelo agente e os administradores podem consultar targets e publicações das outras instalações. / Shared environments and server inventory across installations, including stack placement and read-only peer target and domain records.
 
-### Chat 1d7f3b11-753a-4a57-a9eb-9f9fa8dca6e2 (2026-12-15)
-
-_(reserved — no entries yet)_
-
 
 ### Chat 26dcb39d-4a90-4ce6-b3ec-2883616b12a3 (2026-12-15)
 
