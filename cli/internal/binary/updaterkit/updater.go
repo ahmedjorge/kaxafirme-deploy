@@ -25,6 +25,8 @@ type Receipt struct {
 	Binary, Launcher, Service string
 	Icon                      string `json:",omitempty"`
 	Uninstaller               string `json:",omitempty"`
+	// Entry is the KXF Launcher that every entry of the installation starts (empty before it).
+	Entry string `json:",omitempty"`
 	// File is the receipt's path (not part of the JSON).
 	File string `json:"-"`
 }
@@ -80,6 +82,11 @@ type Updater struct {
 	// Interactive is true when this process runs in the user's session and may ask the user
 	// and restart applications (always on Linux/macOS; the session agent on Windows).
 	Interactive bool
+	// Offer, when set, shows the on-demand updates (user-decide) in one window instead of a
+	// question per application: the KXF Updater window in its «new versions» view.
+	Offer   func()
+	offered map[string]bool
+	fresh   bool
 }
 
 func (u *Updater) logf(format string, args ...any) {
@@ -173,6 +180,7 @@ func (u *Updater) Approve(id, version string) error {
 	if err := os.MkdirAll(u.ApprovalDir, 0o777); err != nil {
 		return err
 	}
+	_ = os.Remove(filepath.Join(u.ApprovalDir, id+"."+version+".declined"))
 	return os.WriteFile(filepath.Join(u.ApprovalDir, id+"."+version), []byte("yes\n"), 0o666)
 }
 
@@ -181,6 +189,12 @@ func (u *Updater) Check(ctx context.Context) time.Duration {
 	next := 6 * time.Hour
 	manifests := map[string]Manifest{}
 	failed := map[string]bool{}
+	u.fresh = false
+	defer func() {
+		if u.fresh && u.Offer != nil {
+			u.Offer()
+		}
+	}()
 	for _, r := range u.Sys.Receipts() {
 		repo, root := r.Spec.Repository, r.Spec.RootSHA256
 		if repo == "" || root == "" {
@@ -252,7 +266,9 @@ func (u *Updater) handle(ctx context.Context, r Receipt, m Manifest, t TargetRel
 		st.Status = "staged"
 	case policy == "user-decide":
 		st.Status = "pending-approval"
-		if u.Interactive {
+		if u.Interactive && u.Offer != nil {
+			u.markOffer(id, m.Version)
+		} else if u.Interactive {
 			yes, answered := u.Sys.Ask(r.title(), fmt.Sprintf(text("update-question"), r.title(), m.Version, r.Spec.Version))
 			if answered && yes {
 				st.Status = "approved"
@@ -375,6 +391,66 @@ func setVersion(file, version string) error {
 	return os.WriteFile(file, out, 0o644)
 }
 
+// markOffer asks for the «new versions» window when this version was not shown yet.
+func (u *Updater) markOffer(id, version string) {
+	if u.offered == nil {
+		u.offered = map[string]bool{}
+	}
+	if !u.offered[id+"@"+version] {
+		u.offered[id+"@"+version] = true
+		u.fresh = true
+	}
+}
+
+// Pending lists the installations with an on-demand update waiting for the user: those not
+// answered yet and those the user postponed («Later»), which are offered again at every start.
+func (u *Updater) Pending() []Receipt {
+	var out []Receipt
+	for _, r := range u.Sys.Receipts() {
+		st := u.LoadState(r.ID())
+		if st.Version == "" || !Newer(st.Version, r.Spec.Version) || u.approved(r.ID(), st.Version) {
+			continue
+		}
+		if st.Status == "pending-approval" || st.Status == "declined" {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// Decline records «Later» for the version waiting: the window is not shown again for it until
+// the KXF Updater starts again (next login or computer start).
+func (u *Updater) Decline(id string) error {
+	st := u.LoadState(id)
+	if st.Version == "" {
+		return nil
+	}
+	if u.ApprovalDir != "" {
+		if err := os.MkdirAll(u.ApprovalDir, 0o777); err == nil {
+			_ = os.WriteFile(filepath.Join(u.ApprovalDir, id+"."+st.Version+".declined"), nil, 0o666)
+		}
+	}
+	if st.Status == "pending-approval" {
+		st.Status = "declined"
+		u.saveState(id, st) // ignored where the service owns the state (Windows)
+	}
+	return nil
+}
+
+// OfferAtStart shows the «new versions» window when the KXF Updater starts in the user's
+// session and on-demand updates are waiting, postponed ones included.
+func (u *Updater) OfferAtStart() {
+	pending := u.Pending()
+	if len(pending) == 0 || u.Offer == nil {
+		return
+	}
+	for _, r := range pending {
+		u.markOffer(r.ID(), u.LoadState(r.ID()).Version)
+	}
+	u.fresh = false
+	u.Offer()
+}
+
 // Session runs one pass of the Windows session agent: it asks the logged-in user about
 // pending updates and restarts applications that the service updated.
 func (u *Updater) Session() {
@@ -384,6 +460,10 @@ func (u *Updater) Session() {
 		switch st.Status {
 		case "pending-approval":
 			if u.approved(id, st.Version) {
+				continue
+			}
+			if u.Offer != nil {
+				u.markOffer(id, st.Version)
 				continue
 			}
 			yes, answered := u.Sys.Ask(r.title(), fmt.Sprintf(text("update-question"), r.title(), st.Version, r.Spec.Version))
@@ -407,6 +487,10 @@ func (u *Updater) Session() {
 			_ = os.WriteFile(filepath.Join(u.ApprovalDir, id+"."+st.Version+".restarted"), nil, 0o666)
 		}
 	}
+	if u.fresh && u.Offer != nil {
+		u.fresh = false
+		u.Offer()
+	}
 }
 
 // Declined and restarted marks written by the session agent are read back by the service.
@@ -428,14 +512,40 @@ func text(key string) string {
 		pt = os.Getenv("LANG")
 	}
 	en := map[string]string{
-		"update-question": "A new version of %s is available (%s; installed: %s).\nInstall it now? The program restarts.",
-		"updated":         "%s was updated to %s.",
-		"service-timeout": "the update service did not apply the update; check that the KXF Updater service is running",
+		"update-question":        "A new version of %s is available (%s; installed: %s).\nInstall it now? The program restarts.",
+		"updated":                "%s was updated to %s.",
+		"service-timeout":        "the update service did not apply the update; check that the KXF Updater service is running",
+		"no-uninstaller":         "no uninstaller recorded; remove it from its installer",
+		"removing":               "Removing",
+		"removed-all":            "KXF Updater and the KXF applications were removed.",
+		"removed-updater":        "KXF Updater was removed. The applications stay installed, without automatic updates.",
+		"remove-failed":          "The removal did not finish:",
+		"remove-title":           "Uninstall KXF Updater",
+		"remove-question":        "What do you want to remove?",
+		"remove-updater":         "KXF Updater only (the applications stay, without automatic updates)",
+		"remove-apps":            "KXF Updater and every KXF application",
+		"remove-none":            "No KXF application is installed.",
+		"remove-installed":       "Installed applications:",
+		"remove-confirm-all":     "Uninstall every KXF application and the KXF Updater?",
+		"remove-confirm-updater": "Remove the KXF Updater? The applications stay installed, without automatic updates.",
 	}
 	ptm := map[string]string{
-		"update-question": "Está disponível uma nova versão de %s (%s; instalada: %s).\nInstalar agora? O programa é reiniciado.",
-		"updated":         "%s foi atualizado para %s.",
-		"service-timeout": "o serviço de atualizações não aplicou a atualização; confirme que o serviço KXF Updater está em execução",
+		"update-question":        "Está disponível uma nova versão de %s (%s; instalada: %s).\nInstalar agora? O programa é reiniciado.",
+		"updated":                "%s foi atualizado para %s.",
+		"service-timeout":        "o serviço de atualizações não aplicou a atualização; confirme que o serviço KXF Updater está em execução",
+		"no-uninstaller":         "sem desinstalador registado; remova-a pelo respetivo instalador",
+		"removing":               "A remover",
+		"removed-all":            "O KXF Updater e as aplicações KXF foram removidos.",
+		"removed-updater":        "O KXF Updater foi removido. As aplicações continuam instaladas, sem atualizações automáticas.",
+		"remove-failed":          "A remoção não terminou:",
+		"remove-title":           "Desinstalar KXF Updater",
+		"remove-question":        "O que pretende remover?",
+		"remove-updater":         "Apenas o KXF Updater (as aplicações ficam, sem atualizações automáticas)",
+		"remove-apps":            "O KXF Updater e todas as aplicações KXF",
+		"remove-none":            "Nenhuma aplicação KXF instalada.",
+		"remove-installed":       "Aplicações instaladas:",
+		"remove-confirm-all":     "Desinstalar todas as aplicações KXF e o KXF Updater?",
+		"remove-confirm-updater": "Remover o KXF Updater? As aplicações continuam instaladas, sem atualizações automáticas.",
 	}
 	if strings.HasPrefix(pt, "en") {
 		return en[key]

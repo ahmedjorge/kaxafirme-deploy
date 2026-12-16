@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"kaxafirme/kxf/internal/binary"
+	"kaxafirme/kxf/internal/binary/updaterkit"
 	"kaxafirme/kxf/internal/completion"
 	"kaxafirme/kxf/internal/desk"
 	"kaxafirme/kxf/internal/home"
@@ -23,7 +24,8 @@ var version = "dev"
 
 const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
 
-  kxf bin <action>          build|release|publish|clean|install|uninstall|installer
+  kxf bin <action>          build|release|publish|clean|install|uninstall|installer|unlock|control
+  kxf service <command>      list|status|start|stop|restart|update|check|logs|open|control|uninstall of installed KXF apps
   kxf promote <args...>      build, run and promote stacks (native Go port of bin/promote)
   kxf sign <args...>         sign Windows executables with the KaxaFirme certificate (formerly kxf-sign)
   kxf desk <action>          start|stop|restart|status|logs of the installed native desk service
@@ -44,6 +46,8 @@ func run(args []string, getenv func(string) string, stdin io.Reader, stdout, std
 	switch args[0] {
 	case "bin":
 		return binary.Run(rest, getenv, stdin, stdout, stderr)
+	case "service":
+		return updaterkit.ServiceCLI(rest, stdout, stderr)
 	case "promote":
 		return promote.Run(rest, getenv, stdin, stdout, stderr)
 	case "sign":

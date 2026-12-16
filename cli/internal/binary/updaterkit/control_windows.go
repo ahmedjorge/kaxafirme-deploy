@@ -49,7 +49,8 @@ func (s WindowsSystem) Control(r Receipt, action string) error {
 	}
 	switch action {
 	case "open":
-		cmd := exec.Command(r.Binary)
+		program, args := r.Command() // through the KXF Launcher
+		cmd := exec.Command(program, args...)
 		cmd.Dir = filepath.Dir(r.Binary)
 		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x00000008}
 		return cmd.Start()

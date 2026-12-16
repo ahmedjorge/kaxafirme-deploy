@@ -98,20 +98,39 @@ footer { display: flex; align-items: center; gap: 10px; padding: 12px 32px 16px;
 .modal h3 { margin: 0 0 8px; font-size: 16px; } .modal p { margin: 0 0 18px; color: var(--muted); }
 .modal .row { display: flex; justify-content: flex-end; gap: 8px; }
 .btn-danger { background: var(--danger); color: #fff; }
+/* «Uninstall KXF Updater»: two options. */
+.choice { display: grid; gap: 8px; margin: 0 0 16px; }
+.choice button { text-align: left; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+.choice button:hover { border-color: var(--danger); }
+.choice b { display: block; font-size: 13px; } .choice span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.modal ul { margin: -8px 0 14px; padding-left: 18px; color: var(--muted); font-size: 12px; max-height: 120px; overflow: auto; }
+body.pending #remove-updater { display: none; }
 .toast { position: fixed; left: 50%; bottom: 58px; transform: translate(-50%, 20px); opacity: 0; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow); transition: all .25s ease; z-index: 5; max-width: 80vw; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* «New versions» view: the on-demand updates waiting for the user. */
+body.pending header { padding: 30px 30px 8px; }
+body.pending .logo { width: 56px; height: 56px; border-radius: 16px; }
+body.pending #check, body.pending #summary, body.pending #logs { display: none; }
+body.pending .card { grid-template-columns: 52px 1fr auto; }
+.jump { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font: 500 12.5px/1 "Cascadia Code", ui-monospace, Consolas, monospace; color: var(--muted); }
+.jump b { color: var(--text); background: var(--accent-soft); padding: 4px 7px; border-radius: 6px; }
+.pick { display: flex; gap: 8px; }
+.later { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+.later:hover:not(:disabled) { border-color: rgba(155, 226, 45, .55); }
+.card.done { opacity: .6; }
+body.pending footer .primary { padding: 10px 18px; }
 </style>
 </head>
 <body>
 <header>
   <img class="logo" src="kxf.png" alt="">
-  <div class="heading"><h1 data-t="title"></h1><p data-t="subtitle"></p></div>
+  <div class="heading"><h1 id="title" data-t="title"></h1><p id="subtitle" data-t="subtitle"></p></div>
   <div class="spacer"></div>
   <button class="primary" id="check"><span id="check-icon">↻</span><span data-t="check"></span></button>
 </header>
 <div class="summary" id="summary"></div>
 <main><div class="list" id="list"><div class="skeleton"></div><div class="skeleton"></div></div></main>
-<footer><span id="status"></span><span class="spacer"></span><button class="ghost" id="logs" data-t="logs"></button></footer>
+<footer><span id="status"></span><span class="spacer"></span><button class="ghost" id="logs" data-t="logs"></button><button class="ghost" id="remove-updater" data-t="removeUpdater"></button><span id="bulk"></span></footer>
 <div class="toast" id="toast"></div>
 <script>
 const T = {
@@ -129,7 +148,14 @@ const T = {
     notPublished: "Ainda não há releases com atualizações publicadas", stopApp: "Parar", restartApp: "Reiniciar", startService: "Iniciar serviço",
     stopService: "Parar serviço", restartService: "Reiniciar serviço", appLogs: "Ver logs", folder: "Abrir pasta", uninstall: "Desinstalar",
     confirmUninstall: t => "Desinstalar " + t + "?", confirmUninstallText: "O serviço é parado e removido, os processos terminados e os ficheiros apagados.",
-    cancel: "Cancelar", adminHint: "Pode ser pedida permissão de administrador.", actionDone: "Pedido enviado."
+    cancel: "Cancelar", adminHint: "Pode ser pedida permissão de administrador.", actionDone: "Pedido enviado.",
+    newTitle: "Novas versões disponíveis", newSubtitle: n => n == 1 ? "Uma aplicação KaxaFirme tem uma nova versão. Instale agora ou mais tarde." : n + " aplicações KaxaFirme têm novas versões. Instale agora ou mais tarde.",
+    installNow: "Instalar agora", later: "Mais tarde", installAll: "Instalar todas", laterAll: "Lembrar mais tarde",
+    laterHint: "Voltamos a lembrar no próximo arranque.", installed: "Instalada", postponed: "Adiada", restartNote: "O programa é reiniciado no fim.", close: "Fechar",
+    removeUpdater: "Desinstalar KXF Updater", removeQuestion: "O que pretende remover?",
+    removeOnly: "Apenas o KXF Updater", removeOnlyText: "O serviço de atualizações, o ícone na bandeja e o comando kxf. As aplicações continuam instaladas, sem atualizações automáticas.",
+    removeAll: "O KXF Updater e todas as aplicações", removeAllText: "Desinstala primeiro cada aplicação KXF (serviços, atalhos e ficheiros) e depois o KXF Updater.",
+    removeInstalled: n => n == 1 ? "1 aplicação instalada:" : n + " aplicações instaladas:"
   },
   en: {
     title: "KaxaFirme Updates", subtitle: "KXF applications installed on this computer", check: "Check for updates",
@@ -145,9 +171,17 @@ const T = {
     notPublished: "No release with updates has been published yet", stopApp: "Stop", restartApp: "Restart", startService: "Start service",
     stopService: "Stop service", restartService: "Restart service", appLogs: "View logs", folder: "Open folder", uninstall: "Uninstall",
     confirmUninstall: t => "Uninstall " + t + "?", confirmUninstallText: "The service is stopped and removed, its processes ended and its files deleted.",
-    cancel: "Cancel", adminHint: "Administrator permission may be requested.", actionDone: "Request sent."
+    cancel: "Cancel", adminHint: "Administrator permission may be requested.", actionDone: "Request sent.",
+    newTitle: "New versions available", newSubtitle: n => n == 1 ? "A KaxaFirme application has a new version. Install it now or later." : n + " KaxaFirme applications have new versions. Install them now or later.",
+    installNow: "Install now", later: "Later", installAll: "Install all", laterAll: "Remind me later",
+    laterHint: "We will remind you at the next start.", installed: "Installed", postponed: "Postponed", restartNote: "The program restarts at the end.", close: "Close",
+    removeUpdater: "Uninstall KXF Updater", removeQuestion: "What do you want to remove?",
+    removeOnly: "KXF Updater only", removeOnlyText: "The update service, the tray icon and the kxf command. The applications stay installed, without automatic updates.",
+    removeAll: "KXF Updater and every application", removeAllText: "First uninstalls each KXF application (services, shortcuts and files), then the KXF Updater.",
+    removeInstalled: n => n == 1 ? "1 installed application:" : n + " installed applications:"
   }
 };
+let view = "apps", waiting = {}, outcome = {}, removeOnLoad = false;
 let L = T.pt, apps = null, busy = {}, checking = false, checkedAt = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -186,6 +220,21 @@ function confirmDialog(title, text, okLabel, onOk) {
   m.onclick = e => { const x = e.target.dataset.x; if (e.target === m || x === "0") m.remove(); if (x === "1") { m.remove(); onOk(); } };
   document.body.appendChild(m);
 }
+function removeDialog() {
+  const list = apps || [];
+  const m = document.createElement("div"); m.className = "modal-back";
+  const installed = list.length ? `<p>${esc(L.removeInstalled(list.length))}</p><ul>${list.map(a => `<li>${esc(a.title)}</li>`).join("")}</ul>` : `<p>${esc(L.emptyTitle)}</p>`;
+  m.innerHTML = `<div class="modal"><h3>${esc(L.removeUpdater)}</h3>${installed}<p>${esc(L.removeQuestion)}</p><div class="choice">` +
+    `<button data-x="updater"><b>${esc(L.removeOnly)}</b><span>${esc(L.removeOnlyText)}</span></button>` +
+    (list.length ? `<button data-x="apps"><b>${esc(L.removeAll)}</b><span>${esc(L.removeAllText)}</span></button>` : "") +
+    `</div><p>${esc(L.adminHint)}</p><div class="row"><button class="act" data-x="0">${L.cancel}</button></div></div>`;
+  m.onclick = e => {
+    const x = e.target.closest("[data-x]")?.dataset.x;
+    if (e.target === m || x === "0") return m.remove();
+    if (x === "updater" || x === "apps") { m.remove(); send("remove-updater", x); }
+  };
+  document.body.appendChild(m);
+}
 function card(a, i) {
   const hue = [...a.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const icon = a.icon ? `<img class="icon" src="${a.icon}" alt="">` : `<div class="icon initials" style="background:linear-gradient(135deg,hsl(${hue} 55% 46%),hsl(${(hue + 40) % 360} 60% 30%))">${initials(a.title)}</div>`;
@@ -202,8 +251,41 @@ function card(a, i) {
   else side = `<span class="uptodate">✓ ${L.upToDate}</span><span class="hint">${esc(L[a.policy] || "")}</span>`;
   return `<div class="card ${a.available ? "has-update" : ""}" style="animation-delay:${i * 40}ms">${icon}<div><div class="name">${esc(a.title)}<span class="version">v${esc(String(a.version).replace(/^v/, ""))}</span></div><div class="meta">${pills.join("")}</div></div><div class="side">${side}</div>${actions(a)}</div>`;
 }
+function iconOf(a) {
+  const hue = [...a.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  return a.icon ? `<img class="icon" src="${a.icon}" alt="">` : `<div class="icon initials" style="background:linear-gradient(135deg,hsl(${hue} 55% 46%),hsl(${(hue + 40) % 360} 60% 30%))">${initials(a.title)}</div>`;
+}
+const bare = v => esc(String(v).replace(/^v/, ""));
+function renderPending() {
+  const list = $("list"), items = apps.filter(a => waiting[a.id]);
+  const open = items.filter(a => !outcome[a.id] && !busy[a.id]);
+  $("title").textContent = L.newTitle; $("subtitle").textContent = L.newSubtitle(items.length);
+  list.innerHTML = items.map((a, i) => {
+    let side;
+    if (busy[a.id]) side = `<button class="primary" disabled><span class="spinner"></span>${L.updating}</button><span class="hint">${esc(busy[a.id] === "queued" ? L.queued : "")}</span>`;
+    else if (outcome[a.id]) side = `<span class="${outcome[a.id] === "installed" ? "uptodate" : "hint"}">${outcome[a.id] === "installed" ? "✓ " + L.installed : L.postponed}</span>`;
+    else side = `<div class="pick"><button class="later" data-later="${esc(a.id)}">${L.later}</button><button class="primary" data-update="${esc(a.id)}">${L.installNow}</button></div>`;
+    const pills = [`<span class="pill">${esc(L[a.mode] || a.mode)}</span>`];
+    if (a.urgency === "critical") pills.push(`<span class="pill critical">${L.critical}</span>`);
+    return `<div class="card has-update ${outcome[a.id] ? "done" : ""}" style="animation-delay:${i * 50}ms">${iconOf(a)}<div><div class="name">${esc(a.title)}</div><div class="jump">v${bare(a.version)} → <b>v${bare(waiting[a.id])}</b></div><div class="meta">${pills.join("")}</div></div><div class="side">${side}</div></div>`;
+  }).join("");
+  $("status").textContent = open.length ? L.restartNote : L.laterHint;
+  $("bulk").innerHTML = open.length ? `<button class="later" id="later-all">${L.laterAll}</button> <button class="primary" id="all">${L.installAll}</button>` : `<button class="primary" id="close">${L.close}</button>`;
+  list.querySelectorAll("[data-update]").forEach(b => b.onclick = () => install(b.dataset.update));
+  list.querySelectorAll("[data-later]").forEach(b => b.onclick = () => { outcome[b.dataset.later] = "postponed"; send("decline", b.dataset.later); finish(); });
+  if ($("all")) $("all").onclick = () => open.forEach(a => install(a.id));
+  if ($("later-all")) $("later-all").onclick = () => { open.forEach(a => { outcome[a.id] = "postponed"; send("decline", a.id); }); finish(); };
+  if ($("close")) $("close").onclick = () => send("close");
+}
+function install(id) { busy[id] = "running"; render(); send("update", id); }
+function finish() {
+  render();
+  const items = apps.filter(a => waiting[a.id]);
+  if (items.every(a => outcome[a.id])) setTimeout(() => send("close"), 2200);
+}
 function render() {
   if (!apps) return;
+  if (view === "pending") return renderPending();
   const list = $("list");
   if (!apps.length) { list.innerHTML = `<div class="empty"><img src="kxf.png" alt=""><h2>${L.emptyTitle}</h2><div>${L.emptyText}</div></div>`; $("summary").innerHTML = ""; }
   else list.innerHTML = apps.map(card).join("");
@@ -220,19 +302,30 @@ function render() {
 }
 function setChecking(on) { checking = on; $("check").disabled = on; $("check-icon").outerHTML = on ? `<span id="check-icon" class="spinner"></span>` : `<span id="check-icon">↻</span>`; $("check").lastElementChild.textContent = on ? L.checking : L.check; }
 window.kxfEvent = (type, data) => {
-  if (type === "info") { L = T[data.lang] || T.pt; translate(); render(); }
+  if (type === "info") {
+    L = T[data.lang] || T.pt; translate();
+    if (data.view === "pending") { view = "pending"; waiting = data.waiting || {}; document.body.classList.add("pending"); document.title = L.newTitle; }
+    if (data.remove) removeOnLoad = true;
+    render();
+  }
   if (type === "apps") {
     const fresh = data.apps || [];
     if (data.refresh && apps) fresh.forEach(f => { const o = apps.find(x => x.id === f.id); if (o) ["latest", "policy", "urgency", "available", "error", "errorCode"].forEach(k => f[k] = o[k]); });
     apps = fresh; if (data.online) { checkedAt = new Date(); setChecking(false); } render();
+    if (removeOnLoad) { removeOnLoad = false; removeDialog(); }
   }
   if (type === "done" && data.action === "uninstall") toast(L.actionDone);
-  if (type === "updated") { delete busy[data.id]; toast(L.done(data.version)); send("check"); }
+  if (type === "updated") {
+    delete busy[data.id]; toast(L.done(data.version));
+    if (view === "pending") { outcome[data.id] = "installed"; return finish(); }
+    send("check");
+  }
   if (type === "queued") { busy[data.id] = "queued"; render(); }
   if (type === "failed") { delete busy[data.id]; render(); toast(L.failed + data.error); }
 };
 $("check").onclick = () => { setChecking(true); send("check"); };
 $("logs").onclick = () => send("logs");
+$("remove-updater").onclick = removeDialog;
 translate(); setChecking(true); send("init");
 </script>
 </body>

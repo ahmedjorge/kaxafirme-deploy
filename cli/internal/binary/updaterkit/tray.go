@@ -5,8 +5,6 @@ package updaterkit
 import (
 	_ "embed"
 	"fmt"
-	"os"
-	"os/exec"
 	"runtime"
 	"time"
 
@@ -88,12 +86,3 @@ func runTray(u *Updater, work func()) {
 }
 
 // openWindow starts the KXF Updater window (a separate process; it keeps one window).
-func openWindow() {
-	self, err := os.Executable()
-	if err != nil {
-		return
-	}
-	cmd := exec.Command(self, "ui")
-	detachProcess(cmd)
-	_ = cmd.Start()
-}

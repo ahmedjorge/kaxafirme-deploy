@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 // The KXF updater is shared by every KXF application of the computer (Windows) or of the
@@ -49,6 +51,10 @@ func InstallUpdater(program, icon []byte) error {
 	if runtime.GOOS == "linux" {
 		defer updaterLauncher(icon) // the menu entry, also for an updater already current
 	}
+	if runtime.GOOS == "darwin" {
+		defer updaterUninstallEntry()
+	}
+	defer installCLI(program) // kxf (service …) in the PATH
 	if UpdaterCurrent(program) {
 		return nil
 	}
@@ -142,6 +148,7 @@ func updaterLauncher(icon []byte) {
 	case "windows":
 		lnk := filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "KXF Updater.lnk")
 		_ = powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(lnk) + ");$s.TargetPath=" + ps(p) + ";$s.IconLocation=" + ps(p+",0") + ";$s.Description=" + ps("Atualizações das aplicações KaxaFirme (KXF)") + ";$s.Save()")
+		updaterUninstallEntry()
 	case "linux":
 		h, e := os.UserHomeDir()
 		if e != nil {
@@ -155,6 +162,96 @@ func updaterLauncher(icon []byte) {
 		if write(filepath.Join(h, ".config", "autostart", "kxf-updater-tray.desktop"), []byte("[Desktop Entry]\nType=Application\nName=KXF Updater\nExec="+desktopQuote(p)+" session\nIcon="+iconPath+"\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"), 0644) == nil {
 			_ = Launch(Record{Binary: p}, "session")
 		}
+		updaterUninstallEntry()
 		_ = write(filepath.Join(h, ".local", "share", "applications", "kxf-updater.desktop"), []byte("[Desktop Entry]\nType=Application\nName=KXF Updater\nName[pt]=Atualizações KaxaFirme\nComment=KaxaFirme application updates\nComment[pt]=Atualizações das aplicações KaxaFirme\nExec="+desktopQuote(p)+"\nIcon="+iconPath+"\nCategories=System;Settings;\nTerminal=false\n"), 0644)
 	}
+}
+
+// updaterUninstallEntry adds «Uninstall KXF Updater» (applications menu and, on Windows, Apps &
+// features): it asks whether to remove the KXF Updater only or it and every KXF application
+// (kxf-updater ui --remove, updaterkit/selfremove.go).
+func updaterUninstallEntry() {
+	p, e := updaterPath()
+	if e != nil {
+		return
+	}
+	h, e := os.UserHomeDir()
+	if e != nil {
+		return
+	}
+	label := Text("Uninstall") + " KXF Updater"
+	switch runtime.GOOS {
+	case "windows":
+		lnk := filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", label+".lnk")
+		_ = powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(lnk) + ");$s.TargetPath=" + ps(p) + ";$s.Arguments='ui --remove';$s.IconLocation=" + ps(p+",0") + ";$s.Description=" + ps(label) + ";$s.Save()")
+		key := `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\kxf-updater`
+		for _, v := range [][2]string{{"DisplayName", "KXF Updater"}, {"Publisher", "KaxaFirme (KXF)"}, {"DisplayIcon", p}, {"InstallLocation", filepath.Dir(p)}, {"UninstallString", winquote(p) + " ui --remove"}, {"QuietUninstallString", winquote(p) + " uninstall-updater --updater-only --yes"}} {
+			_ = run("reg.exe", "add", key, "/v", v[0], "/t", "REG_SZ", "/d", v[1], "/f")
+		}
+		for _, v := range []string{"NoModify", "NoRepair"} {
+			_ = run("reg.exe", "add", key, "/v", v, "/t", "REG_DWORD", "/d", "1", "/f")
+		}
+	case "darwin":
+		_ = write(filepath.Join(h, "Applications", label+".command"), []byte("#!/bin/sh\nexec "+shQuote(p)+" uninstall-updater\n"), 0755)
+	default:
+		icon := filepath.Join(filepath.Dir(p), "kxf-updater.png")
+		_ = write(filepath.Join(h, ".local", "share", "applications", "kxf-updater-uninstall.desktop"), []byte("[Desktop Entry]\nType=Application\nName="+label+"\nExec="+desktopQuote(p)+" uninstall-updater\nIcon="+icon+"\nCategories=System;Settings;\nTerminal=false\n"), 0644)
+	}
+}
+
+// installCLI puts the KXF runtime CLI (`kxf service …`, a copy of the updater program) in
+// the user's PATH as kxf and kaxf. A kxf that is not a runtime copy (the developer CLI) is
+// never replaced nor shadowed: then nothing is installed.
+func installCLI(program []byte) {
+	if len(program) == 0 {
+		return
+	}
+	dir, e := cliDir()
+	if e != nil {
+		return
+	}
+	ext := ""
+	if runtime.GOOS == "windows" {
+		ext = ".exe"
+	}
+	for _, name := range []string{"kxf", "kaxf"} {
+		target := filepath.Join(dir, name+ext)
+		if found, err := exec.LookPath(name); err == nil && !samePath(found, target) && !runtimeCopy(found) {
+			continue // the developer kxf answers this name
+		}
+		if b, err := os.ReadFile(target); err == nil && !bytes.Equal(b, program) && !runtimeCopy(target) {
+			continue
+		}
+		_ = placeProgram(target, program)
+	}
+	if runtime.GOOS == "windows" {
+		// The folder joins the user's PATH (new terminals see it).
+		_ = powershell("$p=[Environment]::GetEnvironmentVariable('Path','User');$d=" + ps(dir) + ";if(-not (($p -split ';') -contains $d)){[Environment]::SetEnvironmentVariable('Path',($(if($p){$p+';'}else{''})+$d),'User')}")
+	}
+}
+
+// cliDir is where the runtime CLI goes: ~/.local/bin (Linux, macOS) or
+// %LOCALAPPDATA%\Programs\KXF\bin (Windows, added to the user's PATH).
+func cliDir() (string, error) {
+	if runtime.GOOS == "windows" {
+		local := os.Getenv("LOCALAPPDATA")
+		if local == "" {
+			return "", os.ErrNotExist
+		}
+		return filepath.Join(local, "Programs", "KXF", "bin"), nil
+	}
+	h, e := os.UserHomeDir()
+	if e != nil {
+		return "", e
+	}
+	return filepath.Join(h, ".local", "bin"), nil
+}
+
+// runtimeCopy reports whether the program at path is the KXF runtime (and not the developer
+// kxf): it answers `version` with "kxf runtime".
+func runtimeCopy(path string) bool {
+	cmd := exec.Command(path, "version")
+	hide(cmd)
+	out, err := cmd.Output()
+	return err == nil && strings.HasPrefix(strings.TrimSpace(string(out)), "kxf runtime")
 }

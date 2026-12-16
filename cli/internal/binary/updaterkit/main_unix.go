@@ -32,7 +32,9 @@ func newUpdater(log io.Writer, _ bool) *Updater {
 func run() int {
 	ctx, cancel := withSignals()
 	defer cancel()
-	newUpdater(logFile(stateDir()), true).Loop(ctx, time.Minute)
+	u := newUpdater(logFile(stateDir()), true)
+	u.Offer = openPending // on-demand updates: one window with every new version
+	u.Loop(ctx, time.Minute)
 	return 0
 }
 
@@ -48,6 +50,14 @@ func session() int {
 			defer f.Close()
 		}
 	}
-	runTray(newUpdater(logFile(stateDir()), true), func() { select {} })
+	u := newUpdater(logFile(stateDir()), true)
+	u.Offer = openPending
+	runTray(u, func() {
+		// At every start of the KXF Updater in the session, the on-demand updates waiting
+		// (postponed ones too) are shown in the «new versions» window.
+		time.Sleep(20 * time.Second)
+		u.OfferAtStart()
+		select {}
+	})
 	return 0
 }

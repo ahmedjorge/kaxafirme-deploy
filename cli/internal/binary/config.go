@@ -78,13 +78,16 @@ func (u Update) validate(where string) error {
 }
 
 type Target struct {
-	Prepare   [][]string `yaml:"prepare"`
-	CGO       bool       `yaml:"cgo"`
-	Dir       string     `yaml:"dir"`
-	Main      string     `yaml:"main"`
-	Command   []string   `yaml:"command"`
-	Platforms []string   `yaml:"platforms"`
-	LDFlags   string     `yaml:"ldflags"`
+	Prepare [][]string `yaml:"prepare"`
+	CGO     bool       `yaml:"cgo"`
+	Dir     string     `yaml:"dir"`
+	Main    string     `yaml:"main"`
+	Command []string   `yaml:"command"`
+	// Control adds the KXF control runtime (kxf-control/1) to Go main packages; false
+	// leaves the binary without it.
+	Control   *bool    `yaml:"control"`
+	Platforms []string `yaml:"platforms"`
+	LDFlags   string   `yaml:"ldflags"`
 	// Title is the name shown in launchers and in the installer wizard.
 	Title string `yaml:"title"`
 	// Icon overrides bin.icon for this target (PNG, ideally 512x512).
