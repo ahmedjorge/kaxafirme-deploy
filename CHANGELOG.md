@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v1.14.0
+
+- Gestão de stacks e publicações de domínio nas tabelas normais de cada instalação aprovada. O agente conserva definições cifradas e propaga alterações e desvinculações. / Approved installations share editable stacks and domain publications through encrypted, revisioned agent records.
+
+
 ### v1.13.0
 
 - Ambientes e inventário de servidores partilhados entre instalações KaxaFirme. As stacks acompanham o ambiente identificado pelo agente e os administradores podem consultar targets e publicações das outras instalações. / Shared environments and server inventory across installations, including stack placement and read-only peer target and domain records.

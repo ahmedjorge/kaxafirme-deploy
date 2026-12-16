@@ -103,4 +103,21 @@ O backend aplica a migração no arranque. Depois da atualização, cada instala
 
 A posição de uma stack é partilhada pelo nome da stack dentro do servidor. O destino usa a identidade partilhada do ambiente, mesmo quando as bases atribuem IDs locais diferentes. Em caso de edições concorrentes, prevalece a primeira alteração aceite pelo agente para a revisão em causa. Os subambientes também recebem as opções de agregação e de entrada em ambientes vazios.
 
-Nas páginas de stacks, targets e domínios, os administradores podem consultar os registos de gestão publicados pelas outras instalações. Cada publicação inclui o nome e o tipo de recurso ou os domínios associados. O agente continua a gerir os backups e os sites ativos. Credenciais, ficheiros de ambiente, configurações executáveis e permissões de utilizadores permanecem na instalação que os gere.
+### Gestão partilhada de um servidor
+
+Com o backend atualizado nas duas instalações e o agente 2.18.0 no servidor remoto, cada stack aparece na tabela do seu ambiente. A criação, a alteração de branch, Compose, variáveis, stage ou versão e a desvinculação passam pelo mesmo registo lógico em todas as instalações. A desvinculação é uma alteração do registo de gestão. As operações Docker de paragem e remoção continuam a exigir a ação correspondente. Uma publicação de domínio conserva o seu identificador e o vínculo à stack, incluindo o marcador que o nginx utiliza para reconhecer o ficheiro.
+
+O agente guarda as definições cifradas no volume persistente. Cada instalação aprovada materializa os registos na sua própria base, usando os identificadores de servidor e de ambiente locais. Os utilizadores entram com a conta e as permissões da sua própria instalação. Novas stacks recebidas herdam o proprietário e o grupo locais do servidor. As contas pessoais de Git e de Docker Hub continuam locais e podem ser associadas na instalação que precisa de fazer deploy com um repositório privado.
+
+As alterações são reconciliadas a cada ciclo de sincronização. Se duas instalações alterarem o mesmo registo entre ciclos, a primeira escrita aceite para a revisão prevalece. As desvinculações ficam registadas no agente para que uma instalação desligada também as receba quando voltar. Os targets e os planos autónomos de backup já são geridos diretamente no agente. A atualização preserva os agendamentos existentes.
+
+Para migrar da v1.13, atualizar **também a instalação que detém as definições originais**. O inventário antigo contém apenas nomes e tipos. A primeira sincronização do backend atualizado publica as definições completas e as restantes instalações podem então abrir e gerir os recursos nas páginas habituais.
+
+Quando a instalação de origem usa Linux amd64 e recebe as imagens em ficheiro, copiar o pacote para essa máquina e, na pasta do Compose, executar:
+
+```sh
+docker load --input kxf-v1.14.0-linux-amd64.tar.gz
+VERSION=v1.14.0 docker compose --env-file .env.main up -d --no-deps --no-build --pull never --wait backend frontend
+```
+
+O pacote contém as imagens do backend e do painel para o projeto `kaxafirme`, stage `main`, repositório `brainsoftstp/private`. Usar a mesma versão nos comandos seguintes de atualização destes serviços. Depois do arranque, o botão **Sync** na página de stacks, com uma conta administradora, atualiza as definições partilhadas e consulta o estado Docker.
