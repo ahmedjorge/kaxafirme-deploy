@@ -21,7 +21,7 @@ var updaterSources embed.FS
 var kxfIcon []byte
 
 // updaterVersion is the version of the KXF Updater program (Windows file version, About).
-const updaterVersion = "1.1.0"
+const updaterVersion = "1.3.0"
 
 // updaterSource returns the kxf-updater program: the updaterkit package as package main.
 func updaterSource() (map[string][]byte, error) {
@@ -77,7 +77,7 @@ func updaterBinary(p Platform, c Config, env func(string) string, out, stderr io
 		}
 	}
 	name := "kxf-updater"
-	flags := "-s -w"
+	flags := "-s -w -X main.Version=" + updaterVersion
 	if p.OS == "windows" {
 		name += ".exe"
 		flags += " -H=windowsgui" // service and login agent: never a console window

@@ -180,10 +180,27 @@ Full field reference and project-specific targets: [manifest guide](kxf-manifest
 | `…-installer-web[.exe]` | **web**: assistente no navegador predefinido (servidor local 127.0.0.1). |
 | `…-installer-cli[.exe]` | **cli**: terminal (`--mode`, `--reinstall`, `--uninstall`); no Windows é um programa de consola. |
 
-`kaxf bin installer TARGET` creates the three flavours; `--kind` selects some of them.
+Por omissão os comandos geram só o instalador **nativo**: `kaxf bin installer TARGET` e
+`kaxf bin release|publish TARGET` (que o publica na release). `--no-installer` desativa-o;
+`--installer-web` e `--installer-cli` (combináveis) acrescentam essas variantes; `--kind`
+escolhe exatamente as variantes. / By default only the native installer is built (and
+uploaded by release/publish); `--no-installer` turns it off, `--installer-web` and
+`--installer-cli` add those flavours, `--kind` selects exactly.
 
-`kaxf bin release|publish TARGET --installer` gera também o instalador nativo (`--installer-web`, `--installer-cli` para as outras variantes, combináveis) e
-publica-os na release. / Also builds and uploads the installers.
+Cada comando `kaxf bin` reserva o projeto com `dist/.kxf-lock` (PID do dono). Um lock cujo
+processo já não existe (morto, Ctrl+C) é removido sozinho; Ctrl+C liberta-o. `kaxf bin
+unlock` para o comando bin ainda em execução e remove o lock; `--force` faz o mesmo antes de
+qualquer comando. / Stale locks are taken over; `unlock` or `--force` stops the owner.
+
+`kaxf bin build TARGET -p linux-amd64 --start [-- ARGS]` executa, no fim do build, o binário
+desta plataforma (com o terminal ligado e os argumentos depois de `--`), já sem o lock.
+Há uma só instância por target: o kxf que a iniciou escuta num socket de controlo
+(`$TMPDIR/kxf-start-<hash>.sock`) e o novo build pede-lhe, por esse socket, que encerre o
+binário anterior (e os processos que ele iniciou) antes de arrancar o novo; instâncias sem
+socket (kxf antigo ou morto) são encontradas pelo PID ou pelo programa em `dist/` e paradas.
+O lock do projeto só é libertado depois de o novo binário arrancar. / One instance per
+target: the new build asks the previous kxf, through its control socket, to stop it. / Runs the built
+binary of this computer when the build ends.
 
 ## Atualizações automáticas / Automatic updates
 
@@ -199,11 +216,30 @@ bin:
     interval: 6h          # frequência da verificação (mínimo 5m)
 ```
 
-- `auto`: descarrega, instala e reinicia o serviço e a aplicação em execução.
-- `user-decide`: pergunta ao utilizador (no Windows uma janela do agente de sessão; no
-  Linux zenity/kdialog; no macOS um diálogo); uma recusa vale até à versão seguinte.
-- `auto-later`: descarrega e deixa pronto; aplica quando o programa não está em execução
-  ou no próximo arranque do serviço de atualizações.
+Cada release pode impor a política só para essa versão, em `kaxf bin release|publish`:
+
+| Opção | Política | Comportamento |
+|---|---|---|
+| `--update-immediately` | `auto` | descarrega, instala e reinicia já o serviço e a aplicação em execução. |
+| `--update-on-restart` | `auto-later` | descarrega e deixa pronto; o **KXF Launcher** aplica-a no próximo arranque da aplicação ou do serviço, antes de o iniciar (ou o updater, no seu arranque). |
+| `--update-on-demand` | `user-decide` | abre a janela «Novas versões disponíveis» do KXF Updater; o utilizador instala já ou «Mais tarde». |
+
+Cada opção aceita os targets a que se aplica (até à opção seguinte); sem targets aplica-se
+a todos os outros publicados. Ao publicar vários targets (ou `'*'`):
+
+```sh
+kaxf bin publish '*' --update-immediately app1 srv2 --update-on-restart app3 --update-on-demand srv4 srv7 app0
+```
+
+Sem opção vale `bin.update.policy` (ou a do target). Um target não pode ter duas
+políticas, só uma opção pode vir sem targets, e os targets indicados têm de estar a ser
+publicados.
+
+- `user-decide` (on demand): a janela lista **todas** as aplicações e serviços com nova
+  versão à espera (Windows: janela WebView2 com «Instalar agora», «Mais tarde» e «Instalar
+  todas»; Linux: zenity/kdialog; macOS: diálogos do sistema). «Mais tarde» adia até ao
+  próximo arranque do KXF Updater na sessão (login ou arranque do computador), em que a
+  janela volta a mostrar tudo o que está pendente.
 
 O **KXF Updater** (`kxf-updater`) é instalado pelos instaladores e corre sempre como
 serviço, partilhado por todas as aplicações KXF: no Windows um serviço do sistema
@@ -236,6 +272,35 @@ a cópia temporária é apagada quando termina.
 The uninstaller runs as a separate temporary copy; it stops and removes the service and ends
 every process of the installation before deleting its files.
 
+### Desinstalar o KXF Updater
+
+O KXF Updater tem desinstalador próprio: a entrada «Desinstalar KXF Updater» do menu de
+aplicações (e, no Windows, «KXF Updater» em Aplicações e funcionalidades) e o botão com o mesmo
+nome no rodapé da janela KXF Updater. Pergunta o que remover:
+
+- **Apenas o KXF Updater** — remove o serviço de atualizações, o agente de login (ícone na
+  bandeja), as entradas do menu e o `kxf` de runtime no PATH (nunca o `kxf` de programador). As
+  aplicações continuam instaladas e a funcionar (o KXF Launcher fica), mas sem atualizações
+  automáticas; voltar a instalar qualquer aplicação KXF reinstala o updater.
+- **O KXF Updater e todas as aplicações** — corre primeiro o desinstalador de cada aplicação
+  KXF instalada e depois remove o updater, o KXF Launcher e o estado das atualizações. Se alguma
+  aplicação não for removida, o KXF Launcher fica (os atalhos dela precisam dele) e o erro é
+  mostrado no fim.
+
+No Windows o serviço e a pasta em `Program Files` são removidos com permissão de administrador
+(pedido UAC); a remoção corre de uma cópia temporária, apagada no fim.
+
+```bash
+kxf-updater uninstall-updater                      # pergunta (janela/diálogo ou terminal)
+kxf-updater uninstall-updater --updater-only --yes
+kxf-updater uninstall-updater --apps --yes
+kxf updater uninstall [--updater-only|--apps]      # o mesmo pelo kxf de runtime
+```
+
+KXF Updater has its own uninstaller («Uninstall KXF Updater» in the applications menu, Apps &
+features on Windows, and the window footer): it removes the KXF Updater only (applications stay,
+without automatic updates) or every KXF application and then the updater.
+
 ### Ícone na bandeja de um serviço
 
 Um serviço corre fora da sessão do utilizador e não mostra ícone na bandeja.
@@ -257,3 +322,80 @@ The update strategy lives in the project repository and is published with every 
 (`kxf-update.json`, KXF-signed). The KXF Updater service, shared by all KXF applications,
 verifies it against the root pinned at installation and applies auto, user-decide or
 auto-later updates; critical releases are installed at once.
+
+## KXF Launcher
+
+Os instaladores instalam o **KXF Launcher** (`kxf-launcher`, uma cópia do programa KXF
+Updater), o ponto de entrada único de cada instalação. Atalhos do menu, serviços
+(systemd, LaunchAgent, serviço Windows), entradas de login (tray) e de desinstalação
+(atalho «Desinstalar …» e «Aplicações e funcionalidades») iniciam o launcher, nunca o
+binário: `kxf-launcher launch <recibo> <binário> [args]` aplica uma atualização pendente
+(on-restart ou aprovada) e inicia o binário; `kxf-launcher uninstall <recibo>` abre o
+desinstalador. Os atalhos mantêm o **ícone da aplicação** (Windows: `IconLocation` do
+executável; Linux: `Icon=` da entrada; macOS: o bundle executa um script que chama o
+launcher). Locais: `%LOCALAPPDATA%\Programs\KXF\kxf-launcher.exe` (no modo serviço do
+Windows, uma cópia junto do binário em `%ProgramFiles%\KXF\…`),
+`~/.local/share/kxf-updater/kxf-launcher`, `~/Library/Application Support/KXF/kxf-launcher`.
+Instalações anteriores e `kaxf bin install` (sem updater) continuam a iniciar o binário.
+/ Installers add the KXF Launcher: every shortcut, service, login and uninstall entry
+starts it; it applies a pending update before starting the binary and keeps each
+shortcut's own icon.
+
+## Contrato de controlo / Control contract (kxf-control/1)
+
+Todo o binário Go compilado por `kaxf bin` (pacote `main`) leva um runtime de controlo
+gerado no build (`kxf_control_gen.go`, adicionado com `go build -overlay` — os ficheiros do
+projeto não mudam; alvos com `command` próprio recebem-no por `GOFLAGS`/`KXF_OVERLAY`).
+`control: false` no target desativa-o.
+
+Quando o kxf (`build --start`) ou o KXF Launcher iniciam o binário, `KXF_CONTROL` indica um
+socket local (Unix domain socket; no Windows 10+ AF_UNIX). O runtime escuta nele (e retira a
+variável do ambiente, para os processos filhos não a herdarem) e responde a um pedido JSON
+por linha com `{"ok":true,"data":…}` ou `{"ok":false,"error":"…"}`:
+
+| Comando | Por omissão |
+|---|---|
+| `hello` | protocolo, projeto, target, versão, PID, SO/arquitetura e comandos |
+| `status` | PID, início e uptime (+ `app` com o que o programa reporta) |
+| `stop` | paragem graciosa: sinal Interrupt (Linux/macOS); `os.Exit(0)` no Windows sem hook |
+| `reload`, `focus`, `logs` | `unsupported`, salvo hook do programa |
+
+O programa estende o comportamento declarando em `package main`:
+
+```go
+func kxfControl(cmd string) (result any, handled bool)
+```
+
+Usos: `build --start` pede `stop` à instância anterior antes de a substituir (sinais só se
+não responder) e limpa os processos que ela deixou; `kaxf bin control TARGET
+hello|status|stop|reload|focus|logs` fala com a instância do `--start`; o KXF Launcher dá a
+cada instalação e papel (`app`, `service`, `tray`) o seu socket
+(`$TMPDIR/kxf-<id>-<papel>-<uid>.ctl`) e, ao abrir a aplicação já em execução, pede `focus`
+em vez de iniciar outra instância. Binários não Go podem implementar o mesmo protocolo.
+/ Every Go binary built by kxf answers hello, status, stop, reload, focus and logs on the
+socket named by KXF_CONTROL; programs extend it with `kxfControl`.
+
+## `kxf service` — aplicações instaladas no terminal / installed apps in the terminal
+
+```sh
+kxf service list                      # aplicações e serviços KXF deste computador
+kxf service status [ID...]            # estado, versão e atualização disponível
+kxf service start|stop|restart ID...  # o serviço (ou a aplicação, sem serviço)
+kxf service update [ID...|--all]      # instalar já a atualização disponível
+kxf service check                     # pedir ao KXF Updater uma verificação imediata
+kxf service logs ID [-f] [-n 200]     # log do serviço (journalctl no Linux; ficheiro no Windows)
+kxf service open ID                   # abrir a aplicação (pelo KXF Launcher)
+kxf service control ID CMD            # kxf-control/1: hello, status, stop, reload, focus, logs
+kxf service uninstall ID              # iniciar o desinstalador
+```
+
+`ID` é `kxf-<projeto>-<target>`, o target ou o título (sem distinguir maiúsculas). `stop`
+pede primeiro uma paragem graciosa pelo contrato de controlo.
+
+Os instaladores põem também o **KXF runtime CLI** no PATH, como `kxf` e `kaxf` (uma cópia do
+programa KXF Updater, só com `service`, `updater` e `version`): `~/.local/bin` (Linux,
+macOS) ou `%LOCALAPPDATA%\Programs\KXF\bin` (Windows, acrescentado ao PATH do
+utilizador; abrir um terminal novo). Um `kxf` de desenvolvimento já no PATH nunca é
+substituído nem tapado: nesse caso o runtime CLI não é instalado e `kxf service` vem do
+próprio kxf de desenvolvimento. / Installers add the runtime `kxf` (service, updater,
+version) to the PATH, never shadowing a developer kxf.

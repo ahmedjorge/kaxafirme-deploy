@@ -69,7 +69,7 @@ func needsElevation(s Spec, mode string, uninstall bool) bool {
 	}
 	if uninstall {
 		r, e := Installed(s)
-		return e == nil && r.Service != ""
+		return (e == nil && r.Service != "") || ServiceRegistered(s)
 	}
 	// The KXF updater is a Windows service: installing or updating it needs elevation.
 	return mode == "service" || mode == "both" || !UpdaterCurrent(updaterPayload)

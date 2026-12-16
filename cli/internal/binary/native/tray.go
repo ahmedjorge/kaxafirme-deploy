@@ -2,6 +2,7 @@ package native
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -15,14 +16,11 @@ func registerTray(r *Record) {
 	if s.Mode == "application" || len(s.TrayArgs) == 0 {
 		return
 	}
-	args := make([]string, len(s.TrayArgs))
+	program, full := roleEntry(*r, "tray", s.TrayArgs...)
 	switch runtime.GOOS {
 	case "windows":
-		for i, a := range s.TrayArgs {
-			args[i] = winquote(a)
-		}
 		name := title(s)
-		if run("reg.exe", "add", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", name, "/t", "REG_SZ", "/d", winquote(r.Binary)+" "+strings.Join(args, " "), "/f") != nil {
+		if run("reg.exe", "add", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", name, "/t", "REG_SZ", "/d", winquote(program)+" "+winArgs(full), "/f") != nil {
 			return
 		}
 		r.Tray = name
@@ -31,18 +29,19 @@ func registerTray(r *Record) {
 		if e != nil {
 			return
 		}
-		for i, a := range s.TrayArgs {
-			args[i] = desktopQuote(a)
-		}
 		p := filepath.Join(h, ".config", "autostart", id(s)+"-tray.desktop")
-		if write(p, []byte("[Desktop Entry]\nType=Application\nName="+title(s)+"\nExec="+desktopQuote(r.Binary)+" "+strings.Join(args, " ")+"\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n"), 0644) != nil {
+		if write(p, []byte("[Desktop Entry]\nType=Application\nName="+title(s)+"\nExec="+desktopExec(program, full)+"\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n"), 0644) != nil {
 			return
 		}
 		r.Tray = p
 	default:
 		return
 	}
-	_ = Launch(*r, s.TrayArgs...)
+	cmd := exec.Command(program, full...)
+	detach(cmd)
+	if cmd.Start() == nil {
+		_ = cmd.Process.Release()
+	}
 }
 
 func unregisterTray(r Record) {

@@ -14,7 +14,7 @@ import (
 
 // ui on Linux and macOS: the system dialogs (zenity, kdialog or AppleScript) list the KXF
 // applications, and the chosen ones are updated in this process (the user owns them).
-func ui() int {
+func ui(pending bool) int {
 	u := newUpdater(logFile(stateDir()), true)
 	lang := uiLanguage(os.Getenv("LANG"))
 	t := func(pt, en string) string {
@@ -25,8 +25,11 @@ func ui() int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
-	apps := u.Inventory(ctx, true)
+	apps := u.Inventory(ctx, !pending)
 	title := t("Atualizações KaxaFirme", "KaxaFirme Updates")
+	if pending {
+		return offer(u, ctx, apps, t)
+	}
 	if len(apps) == 0 {
 		dialog(title, t("Nenhuma aplicação KXF instalada.", "No KXF applications installed."))
 		return 0
@@ -128,4 +131,43 @@ func has(tool string) bool { _, err := exec.LookPath(tool); return err == nil }
 
 func appleQuote(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
+}
+
+// offer is the «new versions» window on Linux and macOS: the on-demand updates waiting, all
+// selected; the chosen ones are installed now and the others postponed until the next start.
+func offer(u *Updater, ctx context.Context, apps []App, t func(string, string) string) int {
+	waiting := map[string]bool{}
+	for _, r := range u.Pending() {
+		waiting[r.ID()] = true
+	}
+	var list []App
+	var rows [][]string
+	for _, a := range apps {
+		if !waiting[a.ID] {
+			continue
+		}
+		st := u.LoadState(a.ID)
+		a.Available, a.Latest = true, st.Version
+		list = append(list, a)
+		rows = append(rows, []string{a.ID, a.Title, a.Version, a.Mode, "", t("Nova versão ", "New version ") + st.Version})
+	}
+	if len(list) == 0 {
+		return 0
+	}
+	title := t("Novas versões disponíveis", "New versions available")
+	chosen := chooseApps(title, t("Há novas versões das suas aplicações KaxaFirme. Escolha o que instalar agora; o resto fica para mais tarde.",
+		"New versions of your KaxaFirme applications are ready. Choose what to install now; the rest waits for later."), t, rows, list)
+	picked := map[string]bool{}
+	for _, id := range chosen {
+		picked[id] = true
+		if err := u.UpdateNow(ctx, id, nil); err != nil {
+			dialog(title, fmt.Sprintf("%s: %v", id, err))
+		}
+	}
+	for _, a := range list {
+		if !picked[a.ID] {
+			_ = u.Decline(a.ID)
+		}
+	}
+	return 0
 }

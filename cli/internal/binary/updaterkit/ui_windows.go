@@ -16,7 +16,7 @@ import (
 
 // ui opens the KXF Updater window: a native application window drawn by the system's
 // WebView2 engine (Windows 10/11), not the browser. Without WebView2 a message explains it.
-func ui() int {
+func ui(pending bool) int {
 	single, err := windows.CreateMutex(nil, false, windows.StringToUTF16Ptr(`Local\KXFUpdaterWindow`))
 	if err == windows.ERROR_ALREADY_EXISTS {
 		focusExisting()
@@ -45,7 +45,10 @@ func ui() int {
 	}
 	defer w.Destroy()
 	setWindowIcon(uintptr(w.Window()))
-	b := &bridge{u: u, lang: lang}
+	b := &bridge{u: u, lang: lang, pending: pending}
+	if pending {
+		w.SetTitle(map[string]string{"pt": "Novas versões — KaxaFirme", "en": "New versions — KaxaFirme"}[lang])
+	}
 	b.emit = func(kind string, data any) {
 		w.Dispatch(func() { w.Eval("window.kxfEvent(" + jsString(kind) + "," + jsJSON(data) + ")") })
 	}
@@ -58,7 +61,11 @@ func ui() int {
 		_ = exec.Command("explorer.exe", dir).Start()
 	}
 	_ = w.Bind("kxf_request", func(raw string) { b.handle(raw) })
-	w.SetSize(760, 520, webview2.HintMin)
+	b.close = func() { w.Dispatch(w.Terminate) }
+	if pending {
+		w.SetSize(620, 560, webview2.HintNone)
+	}
+	w.SetSize(560, 420, webview2.HintMin)
 	w.SetHtml(page())
 	w.Run()
 	return 0
@@ -90,7 +97,7 @@ func setWindowIcon(hwnd uintptr) {
 // focusExisting brings the open KXF Updater window to the front.
 func focusExisting() {
 	class, _ := syscall.UTF16PtrFromString("webview")
-	for _, t := range []string{"Atualizações KaxaFirme", "KaxaFirme Updates"} {
+	for _, t := range []string{"Atualizações KaxaFirme", "KaxaFirme Updates", "Novas versões — KaxaFirme", "New versions — KaxaFirme"} {
 		title, _ := syscall.UTF16PtrFromString(t)
 		h, _, _ := user32.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)))
 		if h != 0 {

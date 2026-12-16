@@ -83,22 +83,29 @@ func RegisterUninstaller(s Spec, self string) error {
 	label := Text("Uninstall") + " " + title(s)
 	switch runtime.GOOS {
 	case "linux":
-		escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`", "%", "%%").Replace(r.Uninstaller)
+		program, args := uninstallEntry(r)
 		icon := ""
 		if r.Icon != "" {
 			icon = "Icon=" + r.Icon + "\n"
 		}
-		e = write(r.UninstallLauncher, []byte("[Desktop Entry]\nType=Application\nName="+strings.NewReplacer("\n", " ", "\r", " ").Replace(label)+"\nExec=\""+escaped+"\"\n"+icon+"Terminal=false\nCategories=Utility;\n"), 0644)
+		e = write(r.UninstallLauncher, []byte("[Desktop Entry]\nType=Application\nName="+strings.NewReplacer("\n", " ", "\r", " ").Replace(label)+"\nExec="+desktopExec(program, args)+"\n"+icon+"Terminal=false\nCategories=Utility;\n"), 0644)
 	case "darwin":
-		e = write(r.UninstallLauncher, []byte("#!/bin/sh\nexec '"+strings.ReplaceAll(r.Uninstaller, "'", `'\''`)+"'\n"), 0755)
+		program, args := uninstallEntry(r)
+		script := "#!/bin/sh\nexec " + shQuote(program)
+		for _, a := range args {
+			script += " " + shQuote(a)
+		}
+		e = write(r.UninstallLauncher, []byte(script+"\n"), 0755)
 	case "windows":
 		if e = os.MkdirAll(filepath.Dir(r.UninstallLauncher), 0755); e != nil {
 			return e
 		}
-		e = powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(r.UninstallLauncher) + ");$s.TargetPath=" + ps(r.Uninstaller) + ";$s.WorkingDirectory=" + ps(dir) + ";$s.IconLocation=" + ps(r.Uninstaller+",0") + ";$s.Description=" + ps(label) + ";$s.Save()")
+		program, args := uninstallEntry(r)
+		quiet, quietArgs := uninstallEntry(r, "--uninstall")
+		e = powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(r.UninstallLauncher) + ");$s.TargetPath=" + ps(program) + ";$s.Arguments=" + ps(winArgs(args)) + ";$s.WorkingDirectory=" + ps(dir) + ";$s.IconLocation=" + ps(r.Uninstaller+",0") + ";$s.Description=" + ps(label) + ";$s.Save()")
 		if e == nil {
 			key := uninstallKey(s)
-			values := [][2]string{{"DisplayName", title(s)}, {"DisplayVersion", s.Version}, {"Publisher", s.Project}, {"DisplayIcon", r.Binary}, {"InstallLocation", dir}, {"UninstallString", winquote(r.Uninstaller)}, {"QuietUninstallString", winquote(r.Uninstaller) + " --uninstall"}}
+			values := [][2]string{{"DisplayName", title(s)}, {"DisplayVersion", s.Version}, {"Publisher", s.Project}, {"DisplayIcon", r.Binary}, {"InstallLocation", dir}, {"UninstallString", strings.TrimSpace(winquote(program) + " " + winArgs(args))}, {"QuietUninstallString", winquote(quiet) + " " + winArgs(quietArgs)}}
 			for _, v := range values {
 				if e = run("reg.exe", "add", key, "/v", v[0], "/t", "REG_SZ", "/d", v[1], "/f"); e != nil {
 					break

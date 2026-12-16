@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 )
@@ -22,6 +23,9 @@ func page() string {
 	return strings.ReplaceAll(uiPage, `src="kxf.png"`, `src="data:image/png;base64,`+base64.StdEncoding.EncodeToString(uiLogo)+`"`)
 }
 
+// openRemove: the window opens with the «Uninstall KXF Updater» choice (ui --remove).
+var openRemove bool
+
 // bridge runs the window's requests (in the background) and sends it events.
 type bridge struct {
 	u        *Updater
@@ -29,6 +33,8 @@ type bridge struct {
 	delegate func(Receipt) bool // true: the update service applies it (Windows rights)
 	logs     func()
 	lang     string
+	pending  bool   // the «new versions» view (on-demand updates)
+	close    func() // closes the window
 }
 
 type request struct {
@@ -49,7 +55,18 @@ func (b *bridge) run(r request) {
 	defer cancel()
 	switch r.Cmd {
 	case "init":
-		b.emit("info", map[string]string{"lang": b.lang})
+		view := "apps"
+		if b.pending {
+			view = "pending"
+			waiting := map[string]string{}
+			for _, r := range b.u.Pending() {
+				waiting[r.ID()] = b.u.LoadState(r.ID()).Version
+			}
+			b.emit("info", map[string]any{"lang": b.lang, "view": view, "waiting": waiting})
+			b.emit("apps", map[string]any{"apps": b.u.Inventory(ctx, false), "online": true})
+			return
+		}
+		b.emit("info", map[string]any{"lang": b.lang, "view": view, "remove": openRemove})
 		b.emit("apps", map[string]any{"apps": b.u.Inventory(ctx, false), "online": false})
 		fallthrough
 	case "check":
@@ -66,6 +83,29 @@ func (b *bridge) run(r request) {
 			return
 		}
 		b.emit("updated", map[string]string{"id": r.ID, "version": b.version(r.ID)})
+	case "decline":
+		_ = b.u.Decline(r.ID)
+		b.emit("declined", map[string]string{"id": r.ID})
+	case "remove-updater":
+		// The removal runs in its own process (it asks for administrator rights and deletes this
+		// program); the window closes.
+		flag := "--updater-only"
+		if r.ID == "apps" {
+			flag = "--apps"
+		}
+		if self, err := os.Executable(); err == nil {
+			if err = startDetached(self, []string{"uninstall-updater", flag, "--yes"}); err != nil {
+				b.emit("failed", map[string]string{"id": "", "error": err.Error()})
+				return
+			}
+		}
+		if b.close != nil {
+			b.close()
+		}
+	case "close":
+		if b.close != nil {
+			b.close()
+		}
 	case "logs":
 		if b.logs != nil {
 			b.logs()
@@ -130,4 +170,21 @@ func jsJSON(v any) string {
 		return "null"
 	}
 	return string(b)
+}
+
+// openWindow opens the KXF Updater window (a separate process).
+func openWindow() { openView("ui") }
+
+// openPending opens the window in its «new versions» view: the on-demand updates waiting for
+// the user, who installs them now or later.
+func openPending() { openView("ui", "--pending") }
+
+func openView(args ...string) {
+	self, err := os.Executable()
+	if err != nil {
+		return
+	}
+	cmd := exec.Command(self, args...)
+	detachProcess(cmd)
+	_ = cmd.Start()
 }

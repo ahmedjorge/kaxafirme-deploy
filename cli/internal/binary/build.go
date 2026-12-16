@@ -70,6 +70,13 @@ func command(dir string, env []string, out, stderr io.Writer, name string, args 
 	cmd.Env = append(os.Environ(), env...)
 	cmd.Stdout = out
 	cmd.Stderr = stderr
+	if name == "gh" {
+		// On a terminal gh asks it for its background colour and cursor position (OSC 11, CSI 6n) and,
+		// with no terminal input to read the answers, they are left for the shell to print. Through a
+		// pipe gh never asks: plain output, no spinners, nothing left behind.
+		cmd.Stdout, cmd.Stderr = struct{ io.Writer }{out}, struct{ io.Writer }{stderr}
+		cmd.Env = append(cmd.Env, "GH_PROMPT_DISABLED=1", "GH_SPINNER_DISABLED=1")
+	}
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
@@ -188,6 +195,18 @@ func buildOne(dir string, c Config, v string, j job, env func(string) string, ou
 		gui = "-H=windowsgui"
 	}
 	vars = append(vars, "KXF_TAGS="+tags, "KXF_GUI_LDFLAGS="+gui)
+	// The KXF control runtime joins package main without touching the project's files.
+	overlay, e := controlOverlay(tmp, filepath.Join(dir, t.Dir, t.Main), c, j.Name, v)
+	if e != nil {
+		return e
+	}
+	if overlay != "" {
+		flags := "-overlay=" + overlay
+		if g := env("GOFLAGS"); g != "" {
+			flags = g + " " + flags
+		}
+		vars = append(vars, "KXF_OVERLAY="+overlay, "GOFLAGS="+flags)
+	}
 	e = withResources(filepath.Join(dir, t.Dir, t.Main), brand, j.Platform, out, func() error {
 		if len(t.Command) > 0 {
 			argv := append([]string{}, t.Command...)
@@ -341,7 +360,7 @@ func removeReceipts(dir string, c Config, names, platforms []string, keep string
 	}
 	return nil
 }
-func release(dir string, c Config, v string, jobs []job, env func(string) string, out, stderr io.Writer) error {
+func release(dir string, c Config, v string, jobs []job, policies map[string]string, env func(string) string, out, stderr io.Writer) error {
 	// gh resolves the repository from cwd. Never create tags or releases after an authentication failure.
 	if e := command(dir, nil, out, stderr, "gh", "auth", "status"); e != nil {
 		return e
@@ -367,7 +386,7 @@ func release(dir string, c Config, v string, jobs []job, env func(string) string
 		groups[key] = append(groups[key], j)
 	}
 	for _, key := range order {
-		if e = releaseOne(dir, c, v, key, repo, repoArgs, groups[key], env, out, stderr); e != nil {
+		if e = releaseOne(dir, c, v, key, repo, repoArgs, groups[key], policies, env, out, stderr); e != nil {
 			return e
 		}
 	}
@@ -376,13 +395,13 @@ func release(dir string, c Config, v string, jobs []job, env func(string) string
 
 // releaseOne publishes the jobs of one release, then (with a custom tag template) points the target's update
 // channel at it. The channel moves last, so an updater never reads a manifest whose assets are not uploaded yet.
-func releaseOne(dir string, c Config, v, target, repo string, repoArgs []string, jobs []job, env func(string) string, out, stderr io.Writer) error {
+func releaseOne(dir string, c Config, v, target, repo string, repoArgs []string, jobs []job, policies map[string]string, env func(string) string, out, stderr io.Writer) error {
 	tag := releaseTag(c, target, v)
 	channel := channelTag(c, target)
 	if e := ensureRelease(dir, tag, tag, channel != "", repoArgs, out, stderr); e != nil {
 		return e
 	}
-	manifest, e := updateManifest(dir, c, v, tag, repo, jobs, env, out, stderr)
+	manifest, e := updateManifest(dir, c, v, tag, repo, jobs, policies, env, out, stderr)
 	if e != nil {
 		return e
 	}

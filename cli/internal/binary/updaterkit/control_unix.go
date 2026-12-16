@@ -30,7 +30,8 @@ func (s UserSystem) Control(r Receipt, action string) error {
 	}
 	switch action {
 	case "open":
-		return start(r.Binary)
+		program, args := r.Command() // through the KXF Launcher
+		return start(program, args...)
 	case "stop-app":
 		for _, pid := range pids(r.Binary) {
 			if p, err := os.FindProcess(pid); err == nil {

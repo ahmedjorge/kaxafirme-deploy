@@ -73,7 +73,12 @@ func session() int {
 		defer windows.CloseHandle(h)
 	}
 	u := newUpdater(logFile(filepath.Join(os.Getenv("LOCALAPPDATA"), "KXF")), true)
+	u.Offer = openPending // on-demand updates: one window with every new version
 	runTray(u, func() {
+		// At every start of the session agent, the on-demand updates waiting (postponed ones
+		// too) are shown in the «new versions» window.
+		time.Sleep(20 * time.Second)
+		u.OfferAtStart()
 		for {
 			u.Session()
 			time.Sleep(time.Minute)

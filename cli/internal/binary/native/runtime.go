@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"time"
 	"unicode/utf16"
 )
 
@@ -34,6 +35,9 @@ type Spec struct {
 	// Icon is a 256×256 PNG and ICNS the macOS icon; both are optional and installed with the launcher.
 	Icon []byte `json:"-"`
 	ICNS []byte `json:"-"`
+	// LauncherProgram is the KXF Launcher installed with the application (the KXF Updater
+	// program); empty in older installers.
+	LauncherProgram []byte `json:"-"`
 }
 type Record struct {
 	Spec                      Spec
@@ -44,6 +48,8 @@ type Record struct {
 	Uninstaller       string `json:",omitempty"`
 	UninstallLauncher string `json:",omitempty"`
 	UninstallKey      string `json:",omitempty"`
+	// Entry is the KXF Launcher that shortcuts, services and login entries start.
+	Entry string `json:",omitempty"`
 	// Tray is the login entry that starts the tray client of a service (Windows Run value
 	// name, or the Linux autostart file).
 	Tray string `json:",omitempty"`
@@ -150,6 +156,9 @@ func Install(s Spec, payload []byte, reinstall bool, mode string) error {
 		}
 		return write(filepath.Join(dir, "kxf-install.json"), b, 0644)
 	}
+	if e = installLauncher(&r); e != nil {
+		return e
+	}
 	if e = save(); e != nil {
 		return e
 	}
@@ -181,7 +190,7 @@ func application(r *Record) error {
 	switch runtime.GOOS {
 	case "linux":
 		r.Launcher = filepath.Join(h, ".local", "share", "applications", id(s)+".desktop")
-		escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`", "%", "%%").Replace(r.Binary)
+		program, args := entry(*r)
 		icon := ""
 		if len(s.Icon) > 0 {
 			r.Icon = filepath.Join(h, ".local", "share", "icons", "hicolor", "256x256", "apps", id(s)+".png")
@@ -191,9 +200,21 @@ func application(r *Record) error {
 			icon = "Icon=" + r.Icon + "\n"
 		}
 		name := strings.NewReplacer("\n", " ", "\r", " ").Replace(title(s))
-		return write(r.Launcher, []byte("[Desktop Entry]\nType=Application\nName="+name+"\nExec=\""+escaped+"\"\n"+icon+"Terminal=false\nCategories=Utility;\n"), 0644)
+		return write(r.Launcher, []byte("[Desktop Entry]\nType=Application\nName="+name+"\nExec="+desktopExec(program, args)+"\n"+icon+"Terminal=false\nCategories=Utility;\n"), 0644)
 	case "darwin":
 		contents := filepath.Dir(filepath.Dir(r.Binary))
+		// The bundle opens through the KXF Launcher: a small script next to the binary.
+		executable := id(s)
+		if program, args := entry(*r); program != r.Binary {
+			executable = id(s) + "-launch"
+			script := "#!/bin/sh\nexec " + shQuote(program)
+			for _, a := range args {
+				script += " " + shQuote(a)
+			}
+			if e = write(filepath.Join(contents, "MacOS", executable), []byte(script+" \"$@\"\n"), 0755); e != nil {
+				return e
+			}
+		}
 		iconKey := ""
 		if len(s.ICNS) > 0 {
 			if e = write(filepath.Join(contents, "Resources", id(s)+".icns"), s.ICNS, 0644); e != nil {
@@ -201,14 +222,16 @@ func application(r *Record) error {
 			}
 			iconKey = `<key>CFBundleIconFile</key><string>` + id(s) + `</string>`
 		}
-		return write(filepath.Join(contents, "Info.plist"), []byte(`<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleExecutable</key><string>`+id(s)+`</string><key>CFBundleIdentifier</key><string>com.kxf.`+s.Project+`.`+s.Target+`</string><key>CFBundleName</key><string>`+xml(title(s))+`</string><key>CFBundleShortVersionString</key><string>`+xml(s.Version)+`</string>`+iconKey+`</dict></plist>`), 0644)
+		return write(filepath.Join(contents, "Info.plist"), []byte(`<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleExecutable</key><string>`+executable+`</string><key>CFBundleIdentifier</key><string>com.kxf.`+s.Project+`.`+s.Target+`</string><key>CFBundleName</key><string>`+xml(title(s))+`</string><key>CFBundleShortVersionString</key><string>`+xml(s.Version)+`</string>`+iconKey+`</dict></plist>`), 0644)
 	case "windows":
 		r.Launcher = filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", displayFile(s, "")+".lnk")
 		if e = os.MkdirAll(filepath.Dir(r.Launcher), 0755); e != nil {
 			return e
 		}
-		// The executable carries the icon resource embedded by kxf bin.
-		return powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(r.Launcher) + ");$s.TargetPath=" + ps(r.Binary) + ";$s.WorkingDirectory=" + ps(filepath.Dir(r.Binary)) + ";$s.IconLocation=" + ps(r.Binary+",0") + ";$s.Description=" + ps(title(s)) + ";$s.Save()")
+		// The shortcut starts the KXF Launcher but shows the application's icon: the
+		// executable carries the icon resource embedded by kxf bin.
+		program, args := entry(*r)
+		return powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(r.Launcher) + ");$s.TargetPath=" + ps(program) + ";$s.Arguments=" + ps(winArgs(args)) + ";$s.WorkingDirectory=" + ps(filepath.Dir(r.Binary)) + ";$s.IconLocation=" + ps(r.Binary+",0") + ";$s.Description=" + ps(title(s)) + ";$s.Save()")
 	}
 	return fmt.Errorf(Text("unsupported host: %s"), runtime.GOOS)
 }
@@ -240,8 +263,9 @@ func service(r *Record, save func() error) error {
 		quote := func(s string) string {
 			return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "%", "%%", "$", "$$", "\n", `\n`, "\r", `\r`).Replace(s) + `"`
 		}
-		argv := []string{quote(r.Binary)}
-		for _, a := range s.ServiceArgs {
+		program, args := roleEntry(*r, "service", s.ServiceArgs...)
+		argv := []string{quote(program)}
+		for _, a := range args {
 			argv = append(argv, quote(a))
 		}
 		if e = write(r.Service, []byte("[Unit]\nDescription="+id(s)+"\n[Service]\nExecStart="+strings.Join(argv, " ")+"\nRestart=on-failure\n[Install]\nWantedBy=default.target\n"), 0644); e != nil {
@@ -256,8 +280,9 @@ func service(r *Record, save func() error) error {
 		if e = save(); e != nil {
 			return e
 		}
-		a := "<string>" + xml(r.Binary) + "</string>"
-		for _, v := range s.ServiceArgs {
+		program, args := roleEntry(*r, "service", s.ServiceArgs...)
+		a := "<string>" + xml(program) + "</string>"
+		for _, v := range args {
 			a += "<string>" + xml(v) + "</string>"
 		}
 		if e = write(r.Service, []byte(`<?xml version="1.0"?><plist version="1.0"><dict><key>Label</key><string>`+id(s)+`</string><key>ProgramArguments</key><array>`+a+`</array><key>RunAtLoad</key><true/><key>KeepAlive</key><true/></dict></plist>`), 0644); e != nil {
@@ -272,8 +297,18 @@ func service(r *Record, save func() error) error {
 		if e = write(host, s.ServiceHost, 0755); e != nil {
 			return e
 		}
-		argv := winquote(host) + " " + winquote(id(s)) + " " + winquote(r.Binary)
-		for _, v := range s.ServiceArgs {
+		// The service account cannot read the user's profile: the service starts its own copy of
+		// the KXF Launcher, next to the binary.
+		program, args := r.Binary, s.ServiceArgs
+		if r.Entry != "" {
+			program = filepath.Join(filepath.Dir(r.Binary), "kxf-launcher.exe")
+			if e = placeProgram(program, s.LauncherProgram); e != nil {
+				return e
+			}
+			args = append([]string{"launch", "--role", "service", receiptFile(s), r.Binary}, s.ServiceArgs...)
+		}
+		argv := winquote(host) + " " + winquote(id(s)) + " " + winquote(program)
+		for _, v := range args {
 			argv += " " + winquote(v)
 		}
 		if e = run("sc.exe", "create", id(s), "binPath=", argv, "start=", "auto", "obj=", "NT AUTHORITY\\LocalService", "DisplayName=", title(s)); e != nil {
@@ -362,7 +397,9 @@ func Uninstall(s Spec) error {
 	if r.Spec.Project != s.Project || r.Spec.Target != s.Target {
 		return errors.New(Text("installation receipt identity mismatch"))
 	}
-	if r.Service != "" {
+	// Windows: the service named after the installation is removed even when the receipt
+	// does not record it (an install interrupted before saving it).
+	if r.Service != "" || (runtime.GOOS == "windows" && ServiceRegistered(s)) {
 		switch runtime.GOOS {
 		case "linux":
 			if e = run("systemctl", "--user", "disable", "--now", id(s)+".service"); e != nil {
@@ -373,10 +410,7 @@ func Uninstall(s Spec) error {
 				return e
 			}
 		case "windows":
-			if e = powershell("$s=Get-Service -Name " + ps(id(s)) + " -ErrorAction SilentlyContinue;if($s){$s.Stop();$s.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(20))}"); e != nil {
-				return e
-			}
-			if e = run("sc.exe", "delete", id(s)); e != nil {
+			if e = removeWindowsService(id(s), dir, systemDirOf(s)); e != nil {
 				return e
 			}
 		}
@@ -477,7 +511,9 @@ func Installed(s Spec) (Record, error) {
 // Launch starts the installed application without waiting for it.
 func Launch(r Record, args ...string) error {
 	var cmd *exec.Cmd
-	if len(args) > 0 {
+	if program, full := entry(r, args...); program != r.Binary && (len(args) > 0 || runtime.GOOS != "darwin") {
+		cmd = exec.Command(program, full...) // through the KXF Launcher
+	} else if len(args) > 0 {
 		cmd = exec.Command(r.Binary, args...)
 	} else if runtime.GOOS == "darwin" {
 		cmd = exec.Command("open", filepath.Dir(filepath.Dir(filepath.Dir(r.Binary))))
@@ -509,4 +545,32 @@ func displayFile(s Spec, suffix string) string {
 		return id(s)
 	}
 	return name
+}
+
+// ServiceRegistered reports whether the Windows service of the installation exists.
+func ServiceRegistered(s Spec) bool {
+	return runtime.GOOS == "windows" && run("sc.exe", "query", id(s)) == nil
+}
+
+// removeWindowsService stops and deletes the service. A stop that fails or times out does
+// not keep the service registered: its processes are ended and it is deleted anyway. A
+// service Windows only marks for deletion (a Services or Task Manager window keeps it
+// open) disappears when that window closes.
+func removeWindowsService(name string, dirs ...string) error {
+	_ = powershell("$s=Get-Service -Name " + ps(name) + " -ErrorAction SilentlyContinue;if($s -and $s.Status -ne 'Stopped'){try{$s.Stop();$s.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(20))}catch{}}")
+	stopProcesses(dirs...)
+	if e := run("sc.exe", "delete", name); e != nil {
+		msg := e.Error()
+		// 1060: does not exist; 1072: already marked for deletion.
+		if !strings.Contains(msg, "1060") && !strings.Contains(msg, "1072") {
+			return e
+		}
+	}
+	for i := 0; i < 20; i++ {
+		if e := run("sc.exe", "query", name); e != nil && strings.Contains(e.Error(), "1060") {
+			return nil
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return nil // marked for deletion: removed when the windows that hold it close
 }
