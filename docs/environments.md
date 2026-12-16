@@ -87,3 +87,20 @@ Regras a ter em conta:
 - Uma instalação que deixe de existir sem desvincular os seus ambientes permanece em `members`; o documento só desaparece quando todas as instalações saírem.
 
 API (`settings.manage`): `GET /api/environments/shares`, `POST /api/environments/shares/sync`, `POST /api/environments/shares/:shareId/{merge|hide|restore}` (`merge` recebe `{ environmentId }`) e `POST /api/environments/:id/merge` com `{ environmentId }` de destino. `GET /api/environments` inclui `shared` e `receivedFrom`.
+
+### Atualização de instalações existentes
+
+Cada instalação que gere o mesmo servidor pode atualizar o backend e o painel a partir da branch `main`. Num checkout de produção com Docker Compose, executar na raiz do projeto (usar o ficheiro de ambiente dessa instalação):
+
+```sh
+git pull --ff-only --recurse-submodules
+git submodule update --init --recursive
+docker compose --env-file .env.main build backend frontend
+docker compose --env-file .env.main up -d --no-deps --no-build --wait backend frontend
+```
+
+O backend aplica a migração no arranque. Depois da atualização, cada instalação aprovada publica o seu inventário no agente e recebe o das restantes no ciclo de sincronização. Uma instalação desligada retoma quando voltar a ligar-se. Em **Definições → Ambientes → Sincronizar**, é possível antecipar o ciclo.
+
+A posição de uma stack é partilhada pelo nome da stack dentro do servidor. O destino usa a identidade partilhada do ambiente, mesmo quando as bases atribuem IDs locais diferentes. Em caso de edições concorrentes, prevalece a primeira alteração aceite pelo agente para a revisão em causa. Os subambientes também recebem as opções de agregação e de entrada em ambientes vazios.
+
+Nas páginas de stacks, targets e domínios, os administradores podem consultar os registos de gestão publicados pelas outras instalações. Cada publicação inclui o nome e o tipo de recurso ou os domínios associados. O agente continua a gerir os backups e os sites ativos. Credenciais, ficheiros de ambiente, configurações executáveis e permissões de utilizadores permanecem na instalação que os gere.
