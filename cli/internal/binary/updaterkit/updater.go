@@ -87,6 +87,8 @@ type Updater struct {
 	Offer   func()
 	offered map[string]bool
 	fresh   bool
+	// announced: versions this session agent already restarted and announced (id.version).
+	announced map[string]bool
 }
 
 func (u *Updater) logf(format string, args ...any) {
@@ -231,9 +233,12 @@ func (u *Updater) Check(ctx context.Context) time.Duration {
 func (u *Updater) handle(ctx context.Context, r Receipt, m Manifest, t TargetRelease) error {
 	id := r.ID()
 	st := u.LoadState(id)
+	stored := st.Status
 	u.sessionMarks(id, &st)
 	if !Newer(m.Version, r.Spec.Version) {
-		if st.Status != "" && st.Status != "applied" && st.Status != "restart" {
+		// «restart» stays until the session agent restarted the application; its mark turns it
+		// into «applied», which must be saved or the session agent repeats the restart forever.
+		if stored != "" && stored != "applied" && st.Status != "restart" {
 			u.saveState(id, State{Version: r.Spec.Version, Status: "applied", Binary: r.Binary, Title: r.title()})
 		}
 		return nil
@@ -478,13 +483,29 @@ func (u *Updater) Session() {
 			}
 			_ = os.WriteFile(filepath.Join(u.ApprovalDir, id+"."+st.Version+".declined"), nil, 0o666)
 		case "restart":
+			// The mark says this session already restarted and announced this version: the service
+			// records it as applied at its next check, so later passes must not repeat it.
+			mark := filepath.Join(u.ApprovalDir, id+"."+st.Version+".restarted")
+			if _, err := os.Stat(mark); err == nil || u.announced[id+"."+st.Version] {
+				continue
+			}
+			if u.announced == nil {
+				u.announced = map[string]bool{}
+			}
+			// Even when the mark cannot be written, this session agent announces each version once.
+			u.announced[id+"."+st.Version] = true
 			if u.Sys.Running(r.Binary) {
 				if err := u.Sys.Restart(r.Binary); err != nil {
 					u.logf("%s: restart: %v", id, err)
 				}
 			}
 			u.Sys.Notify(r.title(), fmt.Sprintf(text("updated"), r.title(), st.Version))
-			_ = os.WriteFile(filepath.Join(u.ApprovalDir, id+"."+st.Version+".restarted"), nil, 0o666)
+			if err := os.MkdirAll(u.ApprovalDir, 0o777); err != nil {
+				u.logf("%s: approvals directory: %v", id, err)
+			}
+			if err := os.WriteFile(mark, nil, 0o666); err != nil {
+				u.logf("%s: restarted mark: %v", id, err)
+			}
 		}
 	}
 	if u.fresh && u.Offer != nil {

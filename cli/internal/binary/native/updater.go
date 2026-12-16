@@ -55,6 +55,17 @@ func InstallUpdater(program, icon []byte) error {
 		defer updaterUninstallEntry()
 	}
 	defer installCLI(program) // kxf (service …) in the PATH
+	if runtime.GOOS == "windows" {
+		// Elevated here: the machine's Apps & features entry, also for an updater already current
+		// (installed by an older setup that only wrote the user's entry, or none).
+		defer func() {
+			if p, e := updaterPath(); e == nil {
+				if _, e = os.Stat(p); e == nil && updaterUninstallKey(`HKLM`, p) == nil {
+					_ = run("reg.exe", "delete", `HKCU\`+updaterUninstallSubkey, "/f")
+				}
+			}
+		}()
+	}
 	if UpdaterCurrent(program) {
 		return nil
 	}
@@ -115,6 +126,26 @@ func InstallUpdater(program, icon []byte) error {
 		}
 		return run("systemctl", "--user", "restart", "kxf-updater.service")
 	}
+}
+
+// UpdaterInstalled reports whether the KXF Updater (shared by the KXF applications) is installed.
+func UpdaterInstalled() bool {
+	p, e := updaterPath()
+	if e != nil {
+		return false
+	}
+	_, e = os.Stat(p)
+	return e == nil
+}
+
+// RemoveUpdater starts the KXF Updater's own removal of itself only (the applications stay):
+// it asks for administrator rights when needed and reports the result in its own message.
+func RemoveUpdater() error {
+	p, e := updaterPath()
+	if e != nil {
+		return e
+	}
+	return Launch(Record{Binary: p}, "uninstall-updater", "--updater-only", "--yes")
 }
 
 // RegisterUpdaterSession starts the Windows login agent of the updater for the current user
@@ -184,12 +215,12 @@ func updaterUninstallEntry() {
 	case "windows":
 		lnk := filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", label+".lnk")
 		_ = powershell("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps(lnk) + ");$s.TargetPath=" + ps(p) + ";$s.Arguments='ui --remove';$s.IconLocation=" + ps(p+",0") + ";$s.Description=" + ps(label) + ";$s.Save()")
-		key := `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\kxf-updater`
-		for _, v := range [][2]string{{"DisplayName", "KXF Updater"}, {"Publisher", "KaxaFirme (KXF)"}, {"DisplayIcon", p}, {"InstallLocation", filepath.Dir(p)}, {"UninstallString", winquote(p) + " ui --remove"}, {"QuietUninstallString", winquote(p) + " uninstall-updater --updater-only --yes"}} {
-			_ = run("reg.exe", "add", key, "/v", v[0], "/t", "REG_SZ", "/d", v[1], "/f")
-		}
-		for _, v := range []string{"NoModify", "NoRepair"} {
-			_ = run("reg.exe", "add", key, "/v", v, "/t", "REG_DWORD", "/d", "1", "/f")
+		// The updater is a machine service (Program Files): its entry in Apps & features is the
+		// machine's (HKLM), seen by every user. Without administrator rights it is the user's.
+		if updaterUninstallKey(`HKLM`, p) == nil {
+			_ = run("reg.exe", "delete", `HKCU\`+updaterUninstallSubkey, "/f") // no duplicate entry
+		} else {
+			_ = updaterUninstallKey(`HKCU`, p)
 		}
 	case "darwin":
 		_ = write(filepath.Join(h, "Applications", label+".command"), []byte("#!/bin/sh\nexec "+shQuote(p)+" uninstall-updater\n"), 0755)
@@ -197,6 +228,26 @@ func updaterUninstallEntry() {
 		icon := filepath.Join(filepath.Dir(p), "kxf-updater.png")
 		_ = write(filepath.Join(h, ".local", "share", "applications", "kxf-updater-uninstall.desktop"), []byte("[Desktop Entry]\nType=Application\nName="+label+"\nExec="+desktopQuote(p)+" uninstall-updater\nIcon="+icon+"\nCategories=System;Settings;\nTerminal=false\n"), 0644)
 	}
+}
+
+// updaterUninstallSubkey is the Apps & features entry of the KXF Updater, under HKLM or HKCU.
+const updaterUninstallSubkey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\kxf-updater`
+
+// updaterUninstallKey writes the Apps & features entry of the KXF Updater under root (HKLM needs
+// administrator rights). The error is the first value that could not be written.
+func updaterUninstallKey(root, p string) error {
+	key := root + `\` + updaterUninstallSubkey
+	for _, v := range [][2]string{{"DisplayName", "KXF Updater"}, {"Publisher", "KaxaFirme (KXF)"}, {"DisplayIcon", p}, {"InstallLocation", filepath.Dir(p)}, {"UninstallString", winquote(p) + " ui --remove"}, {"QuietUninstallString", winquote(p) + " uninstall-updater --updater-only --yes"}} {
+		if e := run("reg.exe", "add", key, "/v", v[0], "/t", "REG_SZ", "/d", v[1], "/f"); e != nil {
+			return e
+		}
+	}
+	for _, v := range []string{"NoModify", "NoRepair"} {
+		if e := run("reg.exe", "add", key, "/v", v, "/t", "REG_DWORD", "/d", "1", "/f"); e != nil {
+			return e
+		}
+	}
+	return nil
 }
 
 // installCLI puts the KXF runtime CLI (`kxf service …`, a copy of the updater program) in

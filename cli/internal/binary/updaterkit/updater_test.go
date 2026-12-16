@@ -57,6 +57,7 @@ type fakeSystem struct {
 	running                   bool
 	answer, answered          bool
 	asked, restarted, stopped int
+	notified                  int
 }
 
 func (f *fakeSystem) Receipts() []Receipt             { return f.receipts }
@@ -66,7 +67,7 @@ func (f *fakeSystem) StartService(string) error       { return nil }
 func (f *fakeSystem) Running(string) bool             { return f.running }
 func (f *fakeSystem) Restart(string) error            { f.restarted++; return nil }
 func (f *fakeSystem) Ask(string, string) (bool, bool) { f.asked++; return f.answer, f.answered }
-func (f *fakeSystem) Notify(string, string)           {}
+func (f *fakeSystem) Notify(string, string)           { f.notified++ }
 
 type fixture struct {
 	u      *Updater
@@ -216,4 +217,30 @@ func filepathContains(s, sub string) bool {
 		}
 	}
 	return false
+}
+
+// The service updates an application that the session agent restarts: the session agent
+// announces it once, however many passes it makes, and the service then records it as applied.
+func TestSessionAnnouncesAServiceUpdateOnce(t *testing.T) {
+	f := setup(t, "auto", "normal", nil)
+	f.u.Interactive = false
+	f.u.Check(context.Background())
+	if st := f.u.LoadState("kxf-demo-app"); st.Status != "restart" {
+		t.Fatalf("state after the service applied: %+v", st)
+	}
+	session := *f.u
+	session.Interactive = true
+	f.sys.running = true
+	for range 5 {
+		session.Session()
+	}
+	if f.sys.notified != 1 || f.sys.restarted != 1 {
+		t.Fatalf("notified=%d restarted=%d, want 1 and 1", f.sys.notified, f.sys.restarted)
+	}
+	// The receipt now names the version installed: the service sees nothing newer and keeps the mark.
+	f.sys.receipts[0].Spec.Version = "1.1.0"
+	f.u.Check(context.Background())
+	if st := f.u.LoadState("kxf-demo-app"); st.Status != "applied" {
+		t.Fatalf("state after the session restarted it: %+v", st)
+	}
 }

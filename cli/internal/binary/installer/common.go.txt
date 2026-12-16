@@ -66,6 +66,8 @@ func lang() map[string]string {
 			"both": "Application and service", "bothHint": "background service and shortcut",
 			"fixedMode": "Installation type: %s.", "installing": "Installing…", "uninstalling": "Uninstalling…",
 			"done": "Installation complete.", "removed": "%s was removed from this computer.", "failed": "The operation failed",
+			"updaterQuestion": "The KXF Updater keeps the KaxaFirme applications of this computer up to date. Remove it too if no other KXF application needs it.",
+			"removeUpdater": "Also remove the KXF Updater",
 		}
 	}
 	return map[string]string{
@@ -77,5 +79,7 @@ func lang() map[string]string {
 		"both": "Aplicação e serviço", "bothHint": "serviço em segundo plano e atalho",
 		"fixedMode": "Tipo de instalação: %s.", "installing": "A instalar…", "uninstalling": "A desinstalar…",
 		"done": "Instalação concluída.", "removed": "%s foi removido deste computador.", "failed": "A operação falhou",
+		"updaterQuestion": "O KXF Updater mantém atualizadas as aplicações KaxaFirme deste computador. Remova-o também se nenhuma outra aplicação KXF precisar dele.",
+		"removeUpdater": "Remover também o KXF Updater",
 	}
 }
