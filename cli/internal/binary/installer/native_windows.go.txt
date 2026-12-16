@@ -39,6 +39,7 @@ const (
 	btnUninstall       = 101
 	btnOpen            = 102
 	btnDone            = 103
+	btnRemoveUpdater   = 104
 )
 
 type taskButton struct {
@@ -224,7 +225,18 @@ func nativeWizard(s Spec) error {
 				show(taskPage{title: title(s), instruction: l["failed"], content: err.Error(), common: tdcbfClose})
 				continue
 			}
-			show(taskPage{title: title(s), instruction: fmt.Sprintf(l["removed"], title(s)), common: tdcbfClose})
+			if !UpdaterInstalled() {
+				show(taskPage{title: title(s), instruction: fmt.Sprintf(l["removed"], title(s)), common: tdcbfClose})
+				return nil
+			}
+			// The KXF Updater is shared by the KXF applications: the user may remove it too.
+			b, _, _ := show(taskPage{title: title(s), instruction: fmt.Sprintf(l["removed"], title(s)), content: l["updaterQuestion"],
+				buttons: []taskButton{{btnRemoveUpdater, l["removeUpdater"]}}, common: tdcbfClose, flags: tdfUseCommandLinks})
+			if b == btnRemoveUpdater {
+				if e := RemoveUpdater(); e != nil {
+					show(taskPage{title: title(s), instruction: l["failed"], content: e.Error(), common: tdcbfClose})
+				}
+			}
 			return nil
 		default:
 			return nil

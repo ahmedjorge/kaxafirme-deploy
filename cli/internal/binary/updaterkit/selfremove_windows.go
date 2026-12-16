@@ -192,6 +192,8 @@ func removeMachinePart(purge bool) error {
 		return err
 	}
 	_ = os.Remove(filepath.Dir(dir)) // %ProgramFiles%\KXF when empty
+	// The machine's Apps & features entry (native.updaterUninstallKey).
+	_ = hidden("reg.exe", "delete", `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\kxf-updater`, "/f").Run()
 	if purge {
 		_ = os.RemoveAll(filepath.Join(os.Getenv("ProgramData"), "KXF", "updates"))
 		_ = os.Remove(filepath.Join(os.Getenv("ProgramData"), "KXF"))
