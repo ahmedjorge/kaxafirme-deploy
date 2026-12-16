@@ -125,7 +125,9 @@ func main() {
 	}
 	var e error
 	if uninstall {
-		e = Uninstall(s)
+		// As in the wizard: removing a Windows service needs administrator rights (UAC prompt),
+		// also from Apps & features or the command line (sc.exe OpenService: access denied).
+		e = wizardUninstall(s)
 	} else {
 		e = Install(s, payload, reinstall, mode)
 		if e == nil {
