@@ -3,7 +3,8 @@
 ## Unreleased
 ### Chat 5a2bed64-713d-4b15-b029-8eccd40010c0 (2026-12-17)
 
-_(reserved — no entries yet)_
+- Segurança: os ficheiros estáticos servidos (imagens, CSS, JS, fontes) deixam de contar para o `http.flood` por cliente (têm um limite 10 vezes maior) e os bloqueios por volume (`http.flood`, `net.conn-flood`, `net.syn-flood-ip`) terminam sempre ao fim de `blockMinutes`, mesmo com «manter bloqueios»; os retidos por versões anteriores terminam também. Corrige o 403 a clientes legítimos atrás de um NAT partilhado ao abrir galerias de imagens. / Security: served static files no longer count towards the per-client `http.flood` (10x higher limit) and volume blocks always end after `blockMinutes`, even with held blocks; blocks held by earlier versions end too. Fixes 403s for legitimate clients behind a shared NAT loading image galleries.
+- Segurança: nova libertação temporária dos bloqueios do agente (todos os sites ou só alguns, 1 h a 30 dias), na página de Segurança › Bloqueios. Os bloqueios ficam na lista, os limites de pedidos mantêm-se e voltam a aplicar-se sozinhos ao expirar. / Security: new temporary release of the agent's blocks (every site or some, 1 hour to 30 days) on Security › Blocks. Blocks stay listed, rate limits keep applying, and they apply again on their own when the release expires.
 
 
 ### Chat 7be28da4-e103-4918-850a-b1ed97b52f41 (2026-12-17)
