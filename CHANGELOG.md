@@ -1,11 +1,6 @@
 # Changelog
 
 ## Unreleased
-### Chat 25176042-6f82-4c8d-bd9f-9efa73914ca3 (2026-12-16)
-
-_(reserved — no entries yet)_
-
-
 ### v1.14.0
 
 - Gestão de stacks e publicações de domínio nas tabelas normais de cada instalação aprovada. O agente conserva definições cifradas e propaga alterações e desvinculações. / Approved installations share editable stacks and domain publications through encrypted, revisioned agent records.
