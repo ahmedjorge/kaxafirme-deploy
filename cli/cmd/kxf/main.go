@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"kaxafirme/kxf/internal/binary"
 	"kaxafirme/kxf/internal/binary/updaterkit"
@@ -38,6 +39,29 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
 func main() { os.Exit(run(os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr)) }
 
 func run(args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
+	started := time.Now()
+	defer func() { printCompletion(stderr, getenv, started, time.Now()) }()
+	return dispatch(args, getenv, stdin, stdout, stderr)
+}
+
+// Keep the footer on stderr so command output remains usable by scripts and completion.
+func printCompletion(out io.Writer, getenv func(string) string, started, finished time.Time) {
+	durationLabel, finishedLabel := "Execution time", "Finished at"
+	language := ""
+	for _, key := range []string{"KXF_LANG", "LC_ALL", "LANG"} {
+		if language = getenv(key); language != "" {
+			break
+		}
+	}
+	if language == "" || strings.HasPrefix(strings.ToLower(language), "pt") {
+		durationLabel, finishedLabel = "Tempo de execução", "Terminado em"
+	}
+	fmt.Fprintf(out, "\n%s: %s | %s: %s\n", durationLabel,
+		finished.Sub(started).Round(time.Millisecond), finishedLabel,
+		finished.Format("2006-01-02 15:04:05 -07:00"))
+}
+
+func dispatch(args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprintf(stderr, usage, version)
 		return 2
