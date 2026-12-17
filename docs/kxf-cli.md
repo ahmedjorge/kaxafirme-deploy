@@ -13,6 +13,16 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 | `kxf reinstall '*'\|cli\|desk` | Recompila e reinstala a partir do checkout KaxaFirme: `cli` corre `make bin-build-cli` e `make bin-reinstall-cli`, `desk` o equivalente `-desk`, `'*'` (ou `all`) `make bin-build` e `make bin-reinstall`. Funciona dentro de qualquer projeto (`KXF_HOME`, pasta atual ou `kxf home set`). `kxf cli reinstall` continua a funcionar como sinónimo de `kxf reinstall cli`. Rebuilds and reinstalls kxf and/or Desk from the KaxaFirme checkout. |
 | `kxf completion bash` | Completion do `kxf`/`kaxf`; `kxf promote <TAB>` usa o completion do `bin/promote`. |
 
+Ao terminar cada comando, a CLI escreve em `stderr` o tempo total de execução e a data/hora
+local de conclusão, com o desvio UTC, incluindo em caso de erro. A saída em `stdout` mantém-se
+adequada para scripts. O idioma segue `KXF_LANG`, depois `LC_ALL` e `LANG`; sem configuração,
+usa português (`pt-PT`), e com `KXF_LANG=en-US` usa inglês.
+
+After each command, the CLI writes the total execution time and local completion date/time,
+including the UTC offset, to `stderr`, also on failure. `stdout` remains suitable for scripts.
+Language follows `KXF_LANG`, then `LC_ALL` and `LANG`, defaulting to Portuguese (`pt-PT`);
+set `KXF_LANG=en-US` for English.
+
 ## Alvos make
 
 | Alvo | Efeito |
