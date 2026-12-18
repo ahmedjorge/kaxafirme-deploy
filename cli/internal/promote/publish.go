@@ -87,7 +87,7 @@ func (c *Ctx) CmdPublish(args []string) int {
 		if len(targets) > 0 {
 			buildArgs = append([]string{"--service"}, targets...)
 		}
-		if c.CmdBuild(buildArgs) != 0 {
+		if c.buildMain(buildArgs) != 0 {
 			c.Error("Build failed. Aborting publish.")
 			c.Exit(1)
 		}
@@ -185,7 +185,7 @@ func (c *Ctx) CmdRepublish(args []string) int {
 		if len(targets) > 0 {
 			buildArgs = append([]string{"--service"}, targets...)
 		}
-		if c.CmdBuild(buildArgs) != 0 {
+		if c.buildMain(buildArgs) != 0 {
 			c.Error("Build failed. Aborting republish.")
 			c.Exit(1)
 		}
@@ -392,7 +392,7 @@ func (c *Ctx) CmdPublishNext(args []string) int {
 	}
 
 	c.Step("Step 1", "Building images with version "+next)
-	buildOK := c.CmdBuild(targets) == 0
+	buildOK := c.buildMain(targets) == 0
 	c.builtHook = nil
 	endWait := c.timed("waiting for pushes")
 	pushWG.Wait()
@@ -611,6 +611,14 @@ func imageVersion(dir string) string {
 func isDir(p string) bool { st, err := os.Stat(p); return err == nil && st.IsDir() }
 
 // CmdBuild implements `promote build`.
+// buildMain builds the images publish pushes: always the main stage. STAGE otherwise comes from the git branch
+// (LoadEnv), and a branch other than main built <service>-<branch>-<version> while the push looked for
+// <service>-main-<version> ("tag does not exist").
+func (c *Ctx) buildMain(args []string) int {
+	c.Setenv("STAGE", "main")
+	return c.CmdBuild(args)
+}
+
 func (c *Ctx) CmdBuild(args []string) int {
 	if len(args) > 0 && (args[0] == "--help" || args[0] == "-h") {
 		c.ShowHelp("build")
