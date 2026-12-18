@@ -115,6 +115,26 @@ func TestStagesKeepTheRestOfPromoteYml(t *testing.T) {
 	}
 }
 
+// A kaxf.yml without a stages key keeps the default hierarchy and is not rewritten.
+func TestManifestWithoutStagesUsesDefaults(t *testing.T) {
+	dir := t.TempDir()
+	src := "project: demo\nbin:\n  product: demo\n"
+	if err := os.WriteFile(filepath.Join(dir, "kaxf.yml"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	c := stagesCtx(t, dir, &out)
+	if got := c.Stages(); !reflect.DeepEqual(got, []string{"main", "dev", "test", "prod"}) {
+		t.Fatalf("stages %v", got)
+	}
+	if code := Guard(func() int { c.ValidateStage("prod"); return 0 }); code != 0 {
+		t.Fatalf("prod must be valid: %d %s", code, out.String())
+	}
+	if data, _ := os.ReadFile(filepath.Join(dir, "kaxf.yml")); string(data) != src {
+		t.Fatalf("manifest rewritten:\n%s", data)
+	}
+}
+
 // The build policy forces BUILD_WITH_TEST=false over the caller's environment and the .env files.
 func TestBuildPolicyOverridesCallerAndEnvFiles(t *testing.T) {
 	dir := t.TempDir()
