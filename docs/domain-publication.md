@@ -4,23 +4,26 @@ Em **Definições → Integrações**, a lista reúne contas Git/Docker Hub, Por
 Bindnet. **Adicionar integração** abre o formulário; cada ligação pode ser testada
 e removida. Os segredos são cifrados no banco.
 
-A **integração Nginx UI foi descontinuada**. A publicação de serviços usa agora o
-motor de domínios do KaxaFirme: o nginx gerido de cada servidor (`kaxafirme-nginx`),
-controlado pelo agente v2 (a mesma API da página **Domínios**). A página de
-definições mostra um aviso com ligação para a página Domínios. As colunas
-`nginxUrl`/`nginxUsername`/`nginx*Encrypted` de `EdgeIntegration` ficam no banco,
-sem uso (nenhuma migração destrutiva); a API recusa guardar uma integração `nginx`.
+Em **Domínios**, o seletor de servidor distingue o Docker local e os servidores
+remotos. Num servidor remoto, o agente v2 gere o nginx `kaxafirme-nginx`.
 
-O **Ambiente da instalação** é uma definição explícita no banco, independente de
-NODE_ENV. O padrão é Produção. Selecione Desenvolvimento para habilitar Bindnet
-no servidor Docker `local`. As publicações já não usam o Bindnet SSL: o agente só
-emite certificados ACME (Let's Encrypt) ou autoassinados.
+Para publicar neste computador, selecione **Desenvolvimento** no ambiente da
+instalação e configure a integração Bindnet do servidor Local. Abra **Domínios →
+Local → Publicar domínio**, escolha um container ligado à `wnet` com uma porta TCP
+exposta, indique um nome da zona DNS local e selecione **Bindnet SSL** ou **Sem SSL**.
+Os dispositivos clientes devem usar o DNS do Bindnet e confiar na sua CA para HTTPS.
+
+O KaxaFirme encontra o serviço Compose `nginx-ui` do projeto `bindnet` na rede
+`wnet`, valida a configuração e recarrega esse nginx. A lista inclui também os
+sites já existentes e permite ativá-los e desativá-los. As publicações criadas aqui podem ser editadas e removidas.
+Para gerir configurações criadas diretamente no nginx, **Abrir Nginx UI** usa o
+endereço da integração anterior quando disponível.
 
 ## Publicação
 
 Na listagem de containers em Recursos e nos detalhes da stack, **Publicar domínios**
 fica no menu de ações/contexto do serviço e está disponível para containers com porta
-TCP exposta e ligação à `wnet`. Requer um servidor remoto com o agente v2 e o nginx
+TCP exposta e ligação à `wnet`. No servidor remoto, requer o agente v2 e o nginx
 gerido instalado. O backend confirma novamente o alias e a porta no Docker.
 
 1. **Domínios permitidos**: um ou mais nomes públicos (validados). Só esses nomes
