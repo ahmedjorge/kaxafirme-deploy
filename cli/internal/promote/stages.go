@@ -58,10 +58,15 @@ func (c *config) key(name string) *yaml.Node {
 	return nil
 }
 
-// Stages lists the stage hierarchy in order.
+// Stages lists the stage hierarchy in order. A manifest without a stages key (a kaxf.yml written by
+// kxf bin, for example) uses the default hierarchy, as a missing promote.yml always did.
 func (c *config) Stages() []string {
+	n := c.key("stages")
+	if n == nil {
+		return []string{"main", "dev", "test", "prod"}
+	}
 	var out []string
-	if n := c.key("stages"); n != nil && n.Kind == yaml.SequenceNode {
+	if n.Kind == yaml.SequenceNode {
 		for _, item := range n.Content {
 			out = append(out, item.Value)
 		}
