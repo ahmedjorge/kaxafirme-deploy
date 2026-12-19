@@ -1,8 +1,14 @@
 # Changelog
 
 ## Unreleased
+### Chat e9aff6fd-79d0-4cb1-9a74-984256be8cea (2026-12-19)
+
+_(reserved — no entries yet)_
+
+
 ### Chat a96ea0be-5551-4491-b02a-5d4aef54f9eb (2026-12-18)
 
+- feat(snapshots): o snapshot de uma stack pode incluir as imagens atuais («Incluir as imagens atuais»). As imagens são guardadas no servidor com um único `docker save` ao lado dos arquivos dos volumes e entram no ficheiro exportado (`images.tar`; o ficheiro passa à versão 2 só quando leva imagens, os outros continuam legíveis por instalações antigas). Ao duplicar a partir desse snapshot, noutro servidor ou no mesmo, as imagens são carregadas no Docker de destino (`docker load`, em streaming entre os servidores) e o deploy usa exatamente essas imagens, sem pull: funciona também com imagens construídas no servidor, que não existem em nenhum registo. O ficheiro importado com imagens mantém-nas. Cada imagem tem de ficar com o mesmo identificador; senão a duplicação falha com uma mensagem clara. / A stack snapshot can include the current images: they are saved with `docker save`, travel in the exported file and are loaded on the target server when duplicating, so nothing is pulled. Not supported on the local server yet.
 - fix(stacks): converter uma stack levantada com `docker compose up` diretamente no servidor mantém as variáveis — o Compose recuperado guarda os `${VARIÁVEIS}` e os valores do `.env` (ou do `--env-file` usado no deploy, antes ignorado) passam a variáveis da stack, editáveis no KXF; os `env_file:` são copiados para `environment:`. Só quando o Compose confirma que o resultado é idêntico ao da pasta; senão os valores continuam gravados no Compose, como antes. / Converting a stack started with `docker compose up` keeps its variables apart (`.env` or the `--env-file` used, previously ignored), verified by Compose.
 - fix(stacks): no servidor Local, as stacks levantadas a partir de pastas do host deixam de cair sempre na reconstrução a partir dos containers — os ficheiros são lidos por um contentor auxiliar só de leitura, sem rede. / On the Local server, host folders are read through a read-only helper container instead of reconstructing the stack.
 - fix(stacks): a reconstrução a partir dos containers deixa de copiar para a stack as variáveis que a própria imagem define (`NGINX_VERSION`, `REDIS_VERSION`, ...). / Reconstruction no longer copies the image's own variables into the stack.
