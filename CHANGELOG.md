@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 3d267610-3591-409d-a847-75d3491d0aa0 (2026-12-21)
+
+_(reserved — no entries yet)_
+
+
 ### Chat a96ea0be-5551-4491-b02a-5d4aef54f9eb (2026-12-18)
 
 - feat(snapshots): o snapshot de uma stack pode incluir as imagens atuais («Incluir as imagens atuais»). As imagens são guardadas no servidor com um único `docker save` ao lado dos arquivos dos volumes e entram no ficheiro exportado (`images.tar`; o ficheiro passa à versão 2 só quando leva imagens, os outros continuam legíveis por instalações antigas). Ao duplicar a partir desse snapshot, noutro servidor ou no mesmo, as imagens são carregadas no Docker de destino (`docker load`, em streaming entre os servidores) e o deploy usa exatamente essas imagens, sem pull: funciona também com imagens construídas no servidor, que não existem em nenhum registo. O ficheiro importado com imagens mantém-nas. Cada imagem tem de ficar com o mesmo identificador; senão a duplicação falha com uma mensagem clara. / A stack snapshot can include the current images: they are saved with `docker save`, travel in the exported file and are loaded on the target server when duplicating, so nothing is pulled. Not supported on the local server yet.
