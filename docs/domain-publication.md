@@ -24,6 +24,27 @@ existentes e permite ativá-los e desativá-los. As publicações criadas aqui p
 editadas e removidas. **Abrir Nginx UI** só aparece quando existe o endereço de uma
 integração Nginx UI anterior.
 
+Com um Bindnet que anuncia a capacidade `sites` em `/api/integrations/v1/status`
+(API v2), o KaxaFirme deixa de escrever no nginx do Bindnet. Envia a publicação a
+`PUT /api/integrations/v1/sites/<id>` e o Bindnet faz o resto:
+
+- gera o site `kxf-<id>`;
+- emite e renova o certificado;
+- regista o site;
+- adota o ficheiro que uma versão anterior tenha escrito.
+
+Remover a publicação chama `DELETE`, que apaga também o certificado. Com um Bindnet
+antigo continua o caminho por `docker exec`. Nesse caminho, cada alteração apaga as
+pastas `ssl/kxf-<impressão digital>` que nenhum site referencia.
+
+A verificação de DNS da publicação local pergunta ao Bindnet (`dns-check`) se cada
+domínio está numa zona local. Fora delas, o domínio precisa de DNS público a apontar
+para este computador.
+
+Apagar uma stack **com** os serviços (`down`) remove também as suas publicações: as
+ligadas à stack e as de qualquer container seu. Sem `down`, os containers continuam a
+correr e as publicações ficam.
+
 ### Emparelhamento automático com o Bindnet
 
 O Bindnet identifica o KaxaFirme na sua lista de aplicações pelas etiquetas do serviço

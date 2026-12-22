@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+### Chat 607ed170-831b-452d-a1d2-449872f24deb (2026-12-22)
+
+- feat(domains): no servidor Local, com um Bindnet que suporta a API de integração v2 (`sites`), as publicações passam pela API: `PUT`/`DELETE /api/integrations/v1/sites/<id>`. O Bindnet gera o site, emite e renova o certificado, regista o site e adota o ficheiro escrito antes por `docker exec`. Com um Bindnet antigo mantém-se o `docker exec`, que agora apaga as pastas `ssl/kxf-*` órfãs. / Local publications go through Bindnet's integration API v2: Bindnet renders, records and renews them. Older Bindnets keep the docker exec path, which now sweeps orphan `ssl/kxf-*` folders.
+- fix(stacks): apagar uma stack com os serviços (`down`) remove também as suas publicações (ligadas à stack ou de um container seu), que antes ficavam a dar 502. Sem `down` as publicações ficam, porque os containers continuam a correr. / Deleting a stack with its services also removes its publications, which used to be left answering 502.
+- feat(domains): a verificação de DNS de uma publicação local pergunta ao Bindnet se cada domínio está numa zona local ou se precisa de DNS público. / The DNS check of local publications asks Bindnet whether each domain is in a local zone.
+- feat(domains): publicação automática da stack (separador «Automática»): todas as publicações do `publish.template` e os containers com a etiqueta `kxf.publish.port` ficam em `<nome>.<domínio base>`, num domínio base escolhido pelo utilizador e sugerido pelas zonas locais do Bindnet. No Bindnet podem partilhar um certificado curinga `*.<domínio base>`. Migração `20261222170000_publication_wildcard`. / Automatic stack publishing under a user-chosen base domain, with an optional shared Bindnet wildcard certificate.
+
 ### Chat 6e64ac1a-e3d7-4504-ab4a-cfb6ec8b1b29 (2026-12-22)
 
 - feat(domains): emparelhamento automático com o Bindnet — o Bindnet descobre o KXF pelas etiquetas `io.bindnet.app*` do `frontend` e chama `POST /api/integrations/bindnet/auto-pair` pela rede privada; o KXF valida token, URL e CA, confirma o Bindnet e guarda a integração do servidor Local. Desligável com `KXF_BINDNET_AUTOPAIR=false`. / Bindnet pairs itself with KXF over the private network; disable with `KXF_BINDNET_AUTOPAIR=false`.
