@@ -5,6 +5,10 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 
 | Comando | O que faz |
 | --- | --- |
+| `kxf auth create\|copy\|setup\|list` | Gere os perfis Docker Hub. `create` e `list` funcionam fora de projetos; `copy` e `setup` usam o projeto selecionado. |
+| `kxf init` | Inicializa o projeto na pasta atual, mesmo sem manifesto existente. |
+| `kxf run\|stop\|dev\|watch` | Opera os serviços e o ambiente de desenvolvimento do projeto. |
+| `kxf check\|env\|context` | Verifica requisitos, gera ficheiros de ambiente e exporta ou serve o contexto do projeto. |
 | `kxf promote <args>` | Port nativo em Go de todo o `bin/promote` (plan, stage, publish, republish, build, pull, downgrade, status, stages, normalize, auth, install, env, declare, run, stop, dev, watch, check, init, context, `--dockerhub` multi-conta). Corre em Linux, macOS e Windows sem Bash. O projeto é a pasta atual (ou uma acima), `KXF_HOME`, ou o guardado com `kxf home set <dir>`; os assets (`bin/src/repo/*.yml`, `dockerize`, `context_export_*.py`) continuam a ser lidos de `bin/`. `tsc`, `node`, `python3` e `docker` continuam a ser necessários onde o Bash já os usava. |
 | `kxf bin <action> [targets...]` | Builds nativos concorrentes, assinatura KXF, releases GitHub, limpeza, instalação e instaladores. Configuração em `kaxf.yml`; ver [guia](kxf-binaries.md). |
 | `kxf sign <args>` | Assinatura Authenticode remota (antigo `kxf-sign`; ver [binary-signing.md](binary-signing.md)). |
@@ -12,6 +16,39 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 | `kxf home [set <dir>]` | Mostra ou memoriza o checkout. |
 | `kxf reinstall '*'\|cli\|desk` | Recompila e reinstala a partir do checkout KaxaFirme: `cli` corre `make bin-build-cli` e `make bin-reinstall-cli`, `desk` o equivalente `-desk`, `'*'` (ou `all`) `make bin-build` e `make bin-reinstall`. Funciona dentro de qualquer projeto (`KXF_HOME`, pasta atual ou `kxf home set`). `kxf cli reinstall` continua a funcionar como sinónimo de `kxf reinstall cli`. Rebuilds and reinstalls kxf and/or Desk from the KaxaFirme checkout. |
 | `kxf completion bash` | Completion do `kxf`/`kaxf`; `kxf promote <TAB>` usa o completion do `bin/promote`. |
+
+Autenticação, inicialização, operação local, ambiente e contexto são comandos de raiz.
+`promote` mantém os comandos do ciclo de publicação e promoção (`plan`, `stage`, `publish`,
+`republish`, `build`, `pull`, `downgrade`, `status`, `stages` e `normalize`). `declare` e
+`install` continuam nesse grupo: configuram segredos e templates de infraestrutura, e
+`kxf bin install` e `kxf service` já tratam da instalação e gestão das aplicações nativas.
+Os caminhos antigos, como `kxf promote auth copy <conta>` e `kxf promote run`, continuam
+a funcionar como aliases de compatibilidade. Nenhum perfil ou diretório de credenciais é movido.
+
+Authentication, initialization, local operation, environment and context are root commands.
+`promote` retains the build, publication and stage promotion lifecycle. `declare` and `install`
+remain there for stack secrets and infrastructure templates; native application installation
+and management already belong to `kxf bin install` and `kxf service`. Legacy paths such as
+`kxf promote auth copy <account>` and `kxf promote run` remain compatibility aliases.
+Credential profiles stay in their existing directories.
+
+```bash
+kaxf auth create brainsoftstp
+kaxf auth list
+# Dentro do projeto / Inside the project:
+kaxf auth copy brainsoftstp
+kaxf promote publish next prod
+kaxf run --no-logs
+kaxf env generate dev
+```
+
+Quando só existe um perfil copiado e não há `config.json` antigo na raiz nem configuração
+explícita, esse perfil é usado automaticamente. Com várias contas, escolha com
+`--dockerhub <conta>` ou `--dockerhub '*'` para os perfis locais.
+
+When exactly one profile has been copied, and there is no legacy root `config.json` or explicit
+configuration, it is selected automatically. With multiple accounts, select one with
+`--dockerhub <account>` or use `--dockerhub '*'` for all local profiles.
 
 Ao terminar cada comando, a CLI escreve em `stderr` o tempo total de execução e a data/hora
 local de conclusão, com o desvio UTC, incluindo em caso de erro. A saída em `stdout` mantém-se

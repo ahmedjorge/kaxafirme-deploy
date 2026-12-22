@@ -40,7 +40,7 @@ configuração no browser e não substituem validação de runtime, permissões 
 ## Inventário do próprio Kaxafirme e metadados
 
 [`.env.template`](../.env.template) é o inventário público canónico do próprio Kaxafirme,
-com 79 variáveis obtidas do exemplo removido e das chaves de `.env.main`, sem copiar segredos.
+com as variáveis obtidas do exemplo removido e das chaves de `.env.main`, sem copiar segredos.
 O exemplo estático da raiz foi substituído pelo template; `.env.main` permanece privado.
 Descrições de todas as variáveis e opções são PT/EN; grupos, formatos, condições e campos
 opcionais devem refletir os consumidores reais. A chave de cifragem é hexadecimal de 64

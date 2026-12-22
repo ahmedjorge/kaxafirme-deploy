@@ -7,17 +7,63 @@ e removida. Os segredos são cifrados no banco.
 Em **Domínios**, o seletor de servidor distingue o Docker local e os servidores
 remotos. Num servidor remoto, o agente v2 gere o nginx `kaxafirme-nginx`.
 
-Para publicar neste computador, selecione **Desenvolvimento** no ambiente da
-instalação e configure a integração Bindnet do servidor Local. Abra **Domínios →
-Local → Publicar domínio**, escolha um container ligado à `wnet` com uma porta TCP
-exposta, indique um nome da zona DNS local e selecione **Bindnet SSL** ou **Sem SSL**.
-Os dispositivos clientes devem usar o DNS do Bindnet e confiar na sua CA para HTTPS.
+Para publicar neste computador, basta que o Bindnet esteja emparelhado com o servidor
+Local ou que o seu nginx esteja a correr na `wnet`, em qualquer ambiente da instalação
+(produção, teste ou desenvolvimento). Abra **Domínios → Local → Publicar domínio**,
+escolha um container ligado à `wnet` com uma porta TCP exposta, indique um nome da zona
+DNS local e selecione **Bindnet SSL** ou **Sem SSL**. Os dispositivos clientes devem usar
+o DNS do Bindnet e confiar na sua CA para HTTPS.
 
-O KaxaFirme encontra o serviço Compose `nginx-ui` do projeto `bindnet` na rede
-`wnet`, valida a configuração e recarrega esse nginx. A lista inclui também os
-sites já existentes e permite ativá-los e desativá-los. As publicações criadas aqui podem ser editadas e removidas.
-Para gerir configurações criadas diretamente no nginx, **Abrir Nginx UI** usa o
-endereço da integração anterior quando disponível.
+O KaxaFirme encontra o nginx do Bindnet na rede `wnet` pelo serviço Compose `nginx` do
+projeto `bindnet` (`KXF_BINDNET_PROJECT` muda o nome do projeto); instalações antigas do
+Bindnet com o serviço `nginx-ui` continuam a ser reconhecidas. Escreve os sites em
+`/etc/nginx/sites-available`, ativa-os com ligações simbólicas relativas em
+`sites-enabled`, guarda os certificados em `/etc/nginx/ssl/<nome>/server.crt|key`, valida
+a configuração (`nginx -t`) e recarrega esse nginx. A lista inclui também os sites já
+existentes e permite ativá-los e desativá-los. As publicações criadas aqui podem ser
+editadas e removidas. **Abrir Nginx UI** só aparece quando existe o endereço de uma
+integração Nginx UI anterior.
+
+### Emparelhamento automático com o Bindnet
+
+O Bindnet identifica o KaxaFirme na sua lista de aplicações pelas etiquetas do serviço
+`frontend` (`io.bindnet.app: kaxafirme`, `io.bindnet.app.port: "80"`,
+`io.bindnet.app.pair: /api/integrations/bindnet/auto-pair`,
+`io.bindnet.app.subdomain: kaxafirme`) e pede o emparelhamento pela rede Docker interna,
+através do nginx do frontend (`http://<container-frontend>:80/api/integrations/bindnet/auto-pair`):
+
+```json
+{ "url": "https://admin.bindnet.local.com", "token": "bnet_…", "caPem": "-----BEGIN CERTIFICATE-----…", "domain": "kaxafirme.local.com" }
+```
+
+O pedido não usa sessão. O KaxaFirme:
+
+1. recusa-o (403) com `KXF_BINDNET_AUTOPAIR=false` (por omissão está ativo);
+2. recusa-o (403) se o par TCP ou qualquer endereço de `X-Forwarded-For` não for privado
+   ou de loopback, o que exclui pedidos públicos que cheguem pelo endereço publicado;
+3. valida o token (`bnet_` + pelo menos 20 caracteres), o URL HTTPS e a CA (X.509 CA
+   válida) (400);
+4. chama `GET <url>/api/integrations/v1/status` com o token e a CA, e só continua se a
+   resposta for 200 com `service: "bindnet"` (502 caso contrário);
+5. devolve 409 se já existir uma integração Bindnet noutro endereço cujo token ainda é
+   aceite; no mesmo endereço substitui o token (rotação);
+6. guarda o URL, a CA e o token cifrado na integração do servidor Local e responde
+   `{ "paired": true }`. O pedido fica no registo de auditoria.
+
+O `domain` anunciado é registado no log do backend. O browser usa a API na mesma origem
+(`https://kaxafirme.local.com/api`), por isso o CORS do backend não o bloqueia; o
+realtime (Centrifugo) verifica a origem, por isso `FRONTEND_URL` (e
+`CENTRIFUGO_CLIENT_ALLOWED_ORIGINS`) deve conter `https://kaxafirme.local.com`. É o valor
+por omissão do Compose; uma instalação com `.env` próprio tem de o definir.
+
+### Sem portas publicadas
+
+Os ficheiros Compose do KaxaFirme não publicam portas no host. A instalação local é
+acedida apenas pelo nginx do Bindnet, em `https://kaxafirme.local.com`. Em
+desenvolvimento, o servidor Vite corre na porta interna 80 do container `frontend` e
+aceita os nomes `kaxafirme.local.com`, `*.kaxafirme.wnet` e os de
+`KXF_DEV_ALLOWED_HOSTS` (por omissão `kaxafirme-frontend-1,frontend`, os nomes pelos quais o
+Bindnet chama o container).
 
 ## Publicação
 
@@ -110,7 +156,8 @@ resolva o motivo apresentado e atualize a página para gerar um plano novo.
 - GET `/domains/:serverId/setup` (preflight); POST the same path `{ planId, confirmation }` (só `servers.manage`)
 - GET `/edge-integrations`; POST `/edge-integrations/:serverId` (só Bindnet)
 - POST `/edge-integrations/:serverId/:type/test`; DELETE `/edge-integrations/:serverId/:type`
-- GET/PATCH `/application-environment`
+- GET/PATCH `/application-environment` (informativo; já não condiciona o Bindnet)
+- POST `/integrations/bindnet/auto-pair` (sem sessão; só a partir da rede privada, ver acima)
 - GET `/resources/containers/:serverId/:container/publication-target`
 - GET `/domain-publications/:serverId?container=...`
 - POST `/domain-publications/:serverId/:container` (`zones` opcional: lista de países; `[]` abre a todos)
@@ -119,7 +166,8 @@ resolva o motivo apresentado e atualize a página para gerar um plano novo.
 - GET `/domain-publications/:serverId/detected`; POST `/domain-publications/:serverId/adopt` `{ name, container }`
 
 Leitura exige `servers.view`, publicação exige `servers.manage` e configuração
-exige `settings.manage`, sempre com acesso ao servidor associado.
+exige `settings.manage`, sempre com acesso ao servidor associado. A exceção é o
+emparelhamento automático, autenticado pelo token Bindnet verificado no próprio Bindnet.
 
 ## Tokens de API do KaxaFirme
 

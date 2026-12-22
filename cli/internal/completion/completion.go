@@ -7,11 +7,22 @@ _kxf() {
   local cur="${COMP_WORDS[COMP_CWORD]}" first="${COMP_WORDS[1]}"
   COMPREPLY=()
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "bin service reinstall promote sign desk home version completion help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "auth init run stop dev watch check env context bin service reinstall promote sign desk home version completion help" -- "$cur") )
     return
   fi
   case "$first" in
+    auth|init|run|stop|dev|watch|check|env|context)
+      local -a COMP_WORDS=("${COMP_WORDS[0]}" promote "${COMP_WORDS[@]:1}")
+      local COMP_CWORD=$((COMP_CWORD+1))
+      _kxf
+      return ;;
     promote)
+      if [ "$COMP_CWORD" -gt 2 ]; then
+        case "${COMP_WORDS[2]}" in
+          dev) COMPREPLY=( $(compgen -W "--watch -h --help" -- "$cur") ); return ;;
+          watch) COMPREPLY=( $(compgen -W "--service --path --exec --interval --compose-files -h --help" -- "$cur") ); return ;;
+        esac
+      fi
       local home; home=$(kxf home 2>/dev/null)
       if [ -n "$home" ] && [ -f "$home/bin/promote-completion.bash" ]; then
         # shellcheck disable=SC1091
@@ -22,7 +33,43 @@ _kxf() {
         COMPREPLY=( $(compgen -W "init plan stage promote publish main republish build pull downgrade status stages normalize auth install env declare run stop dev watch check context help" -- "$cur") )
       else
         case "${COMP_WORDS[2]}" in
+          auth)
+            if [ "$COMP_CWORD" -eq 3 ]; then
+              COMPREPLY=( $(compgen -W "create copy setup list ls -h --help" -- "$cur") )
+            else
+              case "${COMP_WORDS[3]}" in
+                setup) COMPREPLY=( $(compgen -W "--force -h --help" -- "$cur") ) ;;
+                create|list|ls) COMPREPLY=( $(compgen -W "-h --help" -- "$cur") ) ;;
+                copy)
+                  if [[ "$cur" == -* ]]; then
+                    COMPREPLY=( $(compgen -W "-h --help" -- "$cur") )
+                  else
+                    local profile user users=""
+                    for profile in .promote/* "$HOME"/.promote/*; do
+                      [ -d "$profile" ] || continue
+                      user="${profile##*/}"
+                      case " $users " in *" $user "*) continue ;; esac
+                      users="$users $user"
+                    done
+                    COMPREPLY=( $(compgen -W "$users" -- "$cur") )
+                  fi ;;
+              esac
+            fi ;;
           stages) COMPREPLY=( $(compgen -W "list create remove" -- "$cur") ) ;;
+          init) COMPREPLY=( $(compgen -W "--force --config-only -h --help" -- "$cur") ) ;;
+          check) COMPREPLY=( $(compgen -W "docker env all -h --help" -- "$cur") ) ;;
+          env)
+            if [ "$COMP_CWORD" -eq 3 ]; then
+              COMPREPLY=( $(compgen -W "generate -h --help" -- "$cur") )
+            else
+              COMPREPLY=( $(compgen -W "local main dev test prod --force -h --help" -- "$cur") )
+            fi ;;
+          context)
+            case "${COMP_WORDS[3]}" in
+              export) COMPREPLY=( $(compgen -W "--bin --include-sensitive --online --verbose -h --help" -- "$cur") ) ;;
+              serve) COMPREPLY=( $(compgen -W "--host --port --tunnel -h --help" -- "$cur") ) ;;
+              *) COMPREPLY=( $(compgen -W "export serve -h --help" -- "$cur") ) ;;
+            esac ;;
           run|stop) COMPREPLY=( $(compgen -W "main deploy infra service all -d --no-logs --build --dev --retry --force-recreate --no-deps -v" -- "$cur") ) ;;
           *) COMPREPLY=( $(compgen -W "--from --to --version --service --dockerhub --with-git --help" -- "$cur") ) ;;
         esac

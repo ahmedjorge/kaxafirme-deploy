@@ -32,7 +32,7 @@ dev:
   dockerfile: dev.dockerfile
   compose_files:
     - docker-compose.assets.dev.yml
-    - docker-compose.assets.ports.yml
+    # No host ports: the app is reached through Bindnet's nginx (https://kaxafirme.local.com).
 
   # ── Service overrides for dev ──────────────────────────────────────────────
   # Consumed by `bin/promote dev` which generates a temp Docker Compose overlay.

@@ -1,4 +1,4 @@
-.PHONY: release build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-local run-all stop stop-infra stop-deploy stop-service stop-local stop-all clean publish republish help bin-build bin-build-cli bin-build-desk bin-release bin-release-cli bin-release-desk bin-publish bin-publish-cli bin-publish-desk bin-install bin-install-cli bin-install-desk bin-reinstall bin-reinstall-cli bin-reinstall-desk bin-uninstall bin-uninstall-cli bin-uninstall-desk bin-clean bin-clean-cli bin-clean-desk
+.PHONY: release build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-all stop stop-infra stop-deploy stop-service stop-local stop-all clean publish republish help bin-build bin-build-cli bin-build-desk bin-release bin-release-cli bin-release-desk bin-publish bin-publish-cli bin-publish-desk bin-install bin-install-cli bin-install-desk bin-reinstall bin-reinstall-cli bin-reinstall-desk bin-uninstall bin-uninstall-cli bin-uninstall-desk bin-clean bin-clean-cli bin-clean-desk
 
 .DEFAULT_GOAL := run
 
@@ -33,7 +33,7 @@ ai-runner-status:
 ai-runner-auto:
 	@$(AI_RUNNER) install --discovery-dir "$(CURDIR)/runtime/ai-runner" || echo "warning: the local AI runner was not started (make ai-runner)" >&2
 
-run dev run-service run-local run-all: ai-runner-auto
+run dev run-service run-all: ai-runner-auto
 
 run-dev: dev
 
@@ -60,9 +60,6 @@ run-deploy:
 
 run-service:
 	@./bin/promote run service
-
-run-local:
-	@./bin/promote run service +assets.ports
 
 run-all:
 	@./bin/promote run *
@@ -147,7 +144,6 @@ help:
 	@echo "  check-minio-installer - Validate MinIO installer and UI"
 	@echo "  check-i18n   - Require bilingual text for changed frontend and API source"
 	@echo "  ai-runner    - Install/start the host AI runner (codex/claude) used by Resolve with AI"
-	@echo "  run-local    - Run services with exposed local ports"
 	@echo "  run-infra    - Run PostgreSQL, Redis and Silo"
 	@echo "  run-service  - Run frontend and backend services"
 	@echo "  run-deploy   - Run deploy compose group"

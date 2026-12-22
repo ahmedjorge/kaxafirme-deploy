@@ -91,19 +91,54 @@ func (c *Ctx) ProjectDockerHubProfiles() []string {
 	return out
 }
 
-// CheckDockerAuth returns "authenticated" when `docker info` reports a username. The answer is asked once
-// per run and per credentials directory: it does not change while a command runs.
+// CheckDockerAuth checks for Docker Hub credentials in the selected client config.
+// This is a local availability check; the registry validates credentials on push.
+// Daemon information does not describe the client's registry credentials.
 func (c *Ctx) CheckDockerAuth() string {
 	if key := c.DockerConfig + "\x00"; strings.HasPrefix(c.authState, key) {
 		return strings.TrimPrefix(c.authState, key)
 	}
 	state := "unauthenticated"
-	out, _ := c.Combined(nil, "docker", c.dockerArgs("info")...)
-	if strings.Contains(strings.ToLower(out), "username") {
+	if c.hasDockerHubCredentials() {
 		state = "authenticated"
 	}
 	c.authState = c.DockerConfig + "\x00" + state
 	return state
+}
+
+func (c *Ctx) hasDockerHubCredentials() bool {
+	var cfg struct {
+		Auths map[string]struct {
+			Auth, IdentityToken, RegistryToken string
+		}
+		CredsStore  string
+		CredHelpers map[string]string
+	}
+	data, err := os.ReadFile(filepath.Join(c.DockerConfig, "config.json"))
+	if err != nil || json.Unmarshal(data, &cfg) != nil {
+		return false
+	}
+	for _, registry := range []string{"https://index.docker.io/v1/", "index.docker.io", "docker.io", "registry-1.docker.io"} {
+		helper := cfg.CredHelpers[registry]
+		if helper == "" {
+			helper = cfg.CredsStore
+		}
+		if helper != "" {
+			cmd := c.Cmd("docker-credential-"+helper, "get")
+			cmd.Stdin = strings.NewReader(registry + "\n")
+			out, err := cmd.Output()
+			var credentials struct{ Username, Secret string }
+			if err == nil && json.Unmarshal(out, &credentials) == nil && credentials.Username != "" && credentials.Secret != "" {
+				return true
+			}
+			continue
+		}
+		auth := cfg.Auths[registry]
+		if auth.Auth != "" || auth.IdentityToken != "" || auth.RegistryToken != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // WarnRateLimits explains the Docker Hub limits when not authenticated.

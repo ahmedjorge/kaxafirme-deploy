@@ -108,7 +108,7 @@ func (c *Ctx) CmdAuth(args []string) int {
 		return c.authList(args)
 	}
 	c.Error("Unknown auth subcommand: %s", sub)
-	c.Info("Usage: bin/promote auth <create|copy|setup|list>")
+	c.Info("Usage: kxf auth <create|copy|setup|list>")
 	c.Exit(1)
 	return 1
 }
@@ -121,7 +121,7 @@ func (c *Ctx) authCreate(args []string) int {
 	user := argAt(args, 0)
 	if user == "" {
 		c.Error("Username is required")
-		c.Info("Usage: bin/promote auth create <username>")
+		c.Info("Usage: kxf auth create <username>")
 		c.Exit(1)
 	}
 	configDir := filepath.Join(c.userHome(), ".promote")
@@ -139,7 +139,7 @@ func (c *Ctx) authCreate(args []string) int {
 	if c.Run("docker", "--config", userConfig, "login", "-u", user) == 0 {
 		c.Success("Authentication created successfully for '%s'", user)
 		c.Info("Config stored at: %s", userConfig)
-		c.Info("Use 'bin/promote auth copy %s' to use this authentication in a project", user)
+		c.Info("Use 'kxf auth copy %s' to use this authentication in a project", user)
 		return 0
 	}
 	c.Error("Failed to authenticate '%s'", user)
@@ -163,7 +163,7 @@ func (c *Ctx) EnsureProjectPromoteIgnored(root string) {
 		return
 	}
 	defer f.Close()
-	io.WriteString(f, "\n# Docker credentials copied by bin/promote auth copy. Never commit.\n/.promote/\n")
+	io.WriteString(f, "\n# Docker credentials copied by kxf auth copy. Never commit.\n/.promote/\n")
 	c.Success("Added /.promote/ to %s", ignore)
 }
 
@@ -193,7 +193,7 @@ func (c *Ctx) authCopy(args []string) int {
 	}
 	if len(args) == 0 {
 		c.Error("At least one username is required")
-		c.Info("Usage: bin/promote auth copy <username> [username...]")
+		c.Info("Usage: kxf auth copy <username> [username...]")
 		c.Exit(1)
 	}
 	any := false
@@ -202,7 +202,7 @@ func (c *Ctx) authCopy(args []string) int {
 		if c.CopyAuthToProjectProfile(u, c.Dir) {
 			any = true
 		} else {
-			c.Info("Create it first with: bin/promote auth create %s", u)
+			c.Info("Create it first with: kxf auth create %s", u)
 		}
 	}
 	if !any {
@@ -222,7 +222,7 @@ func (c *Ctx) authList(args []string) int {
 	dir := filepath.Join(c.userHome(), ".promote")
 	if !isDir(dir) {
 		c.Info("No authentications found")
-		c.Info("Create one with: bin/promote auth create <username>")
+		c.Info("Create one with: kxf auth create <username>")
 		c.Exit(0)
 	}
 	c.Header("Available Docker Authentications")
@@ -238,7 +238,7 @@ func (c *Ctx) authList(args []string) int {
 	}
 	if !found {
 		c.Info("No authentications found")
-		c.Info("Create one with: bin/promote auth create <username>")
+		c.Info("Create one with: kxf auth create <username>")
 	}
 	return 0
 }

@@ -42,7 +42,8 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: ${PORT:-3150}
       API_PREFIX: ${API_PREFIX:-api}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3100}
+      FRONTEND_URL: ${FRONTEND_URL:-https://kaxafirme.local.com}
+      KXF_BINDNET_AUTOPAIR: ${KXF_BINDNET_AUTOPAIR:-true}
       DATABASE_URL: postgresql://${POSTGRES_USER:-kaxafirme}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@${STAGE:-main}.postgres.kaxafirme.dbnet:5432/${POSTGRES_DB:-kaxafirme}?sslmode=disable
       REDIS_HOST: ${STAGE:-main}.redis.kaxafirme.dbnet
       REDIS_PORT: 6379
@@ -145,6 +146,14 @@ services:
   frontend:
     image: ${DOCKERHUB:-brainsoftstp}/private:${PROJECT}-frontend-${STAGE:-main}-${VERSION:-v1.0.0}
     restart: unless-stopped
+    labels:
+      # Bindnet "Applications" discovery: internal port of this nginx and auto-pair route.
+      io.bindnet.app: "kaxafirme"
+      io.bindnet.app.port: "80"
+      io.bindnet.app.pair: "/api/integrations/bindnet/auto-pair"
+      io.bindnet.app.subdomain: "kaxafirme"
+    expose:
+      - "80"
     logging: *default-logging
     depends_on:
       backend:

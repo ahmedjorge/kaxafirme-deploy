@@ -36,7 +36,8 @@ Variáveis importantes do backend:
 - `REDIS_HOST`, `REDIS_PORT` e `REDIS_PASSWORD`: fila BullMQ.
 - `JWT_SECRET`: segredo para assinatura dos tokens.
 - `ENCRYPTION_KEY`: chave hexadecimal de 64 caracteres para criptografia de segredos.
-- `FRONTEND_URL`: origem CORS permitida.
+- `FRONTEND_URL`: origem CORS permitida; por omissão `https://kaxafirme.local.com` (também usada nas origens do Centrifugo).
+- `KXF_BINDNET_AUTOPAIR`: `false` desativa o emparelhamento automático pedido pelo Bindnet (por omissão ativo; ver [publicação de domínios](docs/domain-publication.md#emparelhamento-automático-com-o-bindnet)).
 - `SSH_KNOWN_HOSTS_FILE`: opcional fora do Compose; vazio usa `~/.local/state/kaxafirme/ssh_known_hosts`. O Compose define o caminho persistente em `/opt/app/data`.
 
 Variáveis do frontend:
@@ -50,11 +51,14 @@ Variáveis do frontend:
 docker compose up --build
 ```
 
-Serviços principais:
+Nenhum ficheiro Compose publica portas no host. A aplicação é servida pelo nginx do
+[Bindnet](docs/domain-publication.md), ligado à rede externa `wnet`:
 
-- Frontend: `http://localhost:8080`
-- API: `http://127.0.0.1:3000/api`
-- Silo: API S3 na porta interna `9000` e consola na porta interna `9001`.
+- Aplicação: `https://kaxafirme.local.com` (o Bindnet emparelha-se sozinho com o KaxaFirme e publica o frontend; a API está em `/api` na mesma origem).
+- Rede interna: o frontend escuta na porta `80` do container, a API na `3150` e o Silo na `9000` (consola `9001`), acessíveis apenas pelas redes Docker.
+
+O dispositivo tem de usar o DNS do Bindnet e confiar na sua CA. Sem o Bindnet, aceda ao
+frontend a partir de outro container na `wnet` (por exemplo `http://main.frontend.kaxafirme.wnet`).
 
 O restore por URL aceita ficheiros HTTP/HTTPS em endereços públicos, segue até cinco redirecionamentos e bloqueia endereços privados/reservados. Para um host interno conhecido, adicione apenas o nome exato a `BACKUP_RESTORE_ALLOWED_HOSTS` (lista separada por vírgulas). As impressões de URL nos logs omitem query strings.
 

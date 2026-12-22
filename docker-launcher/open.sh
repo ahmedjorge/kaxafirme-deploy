@@ -5,4 +5,5 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 set -a; [ ! -f .env ] || . ./.env; set +a
 docker compose up -d
-exec xdg-open "http://127.0.0.1:${WEB_PORT:-3100}"
+# No host port is published: the app is served by Bindnet's nginx on the local domain.
+exec xdg-open "${KXF_LOCAL_URL:-https://kaxafirme.local.com}"

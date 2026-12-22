@@ -38,6 +38,14 @@ func TestCompletionCoversBothNames(t *testing.T) {
 	}
 }
 
+func TestRootProjectCommandsAreRouted(t *testing.T) {
+	for _, command := range []string{"auth", "init", "run", "stop", "dev", "watch", "check", "env", "context"} {
+		if code, out, _ := call(command, "--help"); code != 0 || !strings.Contains(out, "kxf "+command) {
+			t.Fatalf("%s: %d: %s", command, code, out)
+		}
+	}
+}
+
 func TestCommandCompletionFooter(t *testing.T) {
 	for _, args := range [][]string{{"version"}, {"completion", "bash"}, {"nope"}, nil} {
 		_, out, errOut := call(args...)

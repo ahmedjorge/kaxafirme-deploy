@@ -3,7 +3,10 @@
 ## Unreleased
 ### Chat 6e64ac1a-e3d7-4504-ab4a-cfb6ec8b1b29 (2026-12-22)
 
-_(reserved — no entries yet)_
+- feat(domains): emparelhamento automático com o Bindnet — o Bindnet descobre o KXF pelas etiquetas `io.bindnet.app*` do `frontend` e chama `POST /api/integrations/bindnet/auto-pair` pela rede privada; o KXF valida token, URL e CA, confirma o Bindnet e guarda a integração do servidor Local. Desligável com `KXF_BINDNET_AUTOPAIR=false`. / Bindnet pairs itself with KXF over the private network; disable with `KXF_BINDNET_AUTOPAIR=false`.
+- feat(domains): publicação automática de uma stack (publicações do `publish.template` e containers com `kxf.publish.port`) num domínio base escolhido pelo utilizador; publicação pelo API v2 do Bindnet (`/sites`) e certificado wildcard nas publicações. / Auto-publish a stack under a user-chosen base domain, through Bindnet's v2 sites API, with wildcard certificates.
+- chore(compose): os ficheiros Compose deixam de publicar portas no host (removidos `docker-compose.assets.ports.yml`, `make run-local` e as variáveis `*_PORT` do `.env.template`); a aplicação abre em `https://kaxafirme.local.com` pelo nginx do Bindnet. / Compose no longer publishes host ports; the app is served at `https://kaxafirme.local.com` through Bindnet.
+- feat(cli): `kxf auth|init|run|stop|dev|watch|check|env|context` passam a comandos de raiz (sem `promote`), com autocompletar; com um único perfil Docker copiado para o projeto, é usado sem configuração. / Project commands are available at the `kxf` root, with completion; a single copied Docker profile is used automatically.
 
 
 ### Chat a96ea0be-5551-4491-b02a-5d4aef54f9eb (2026-12-18)

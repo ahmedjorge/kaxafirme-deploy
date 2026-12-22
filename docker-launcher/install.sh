@@ -15,7 +15,7 @@ refresh() {
 if [ "${1:-}" = "--uninstall" ]; then rm -f "$DESKTOP" "$ICON"; refresh; echo "Entrada Docker removida."; exit 0; fi
 mkdir -p "$APPS" "$ICONS"
 install -m 0644 "$SELF/kaxafirme-docker.svg" "$ICON"
-# O Compose publica o gateway em WEB_PORT (omissão 3100); o desk nativo usa 3190, por isso coexistem.
+# O Compose não publica portas: a aplicação abre em https://kaxafirme.local.com, pelo nginx do Bindnet; o desk nativo usa 3190.
 cat >"$DESKTOP" <<EOT
 [Desktop Entry]
 Version=1.0

@@ -72,6 +72,9 @@ func fakeDockerEnv(t *testing.T) (dir, logFile string) {
 		t.Fatal(err)
 	}
 	dir = t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"auths":{"https://index.docker.io/v1/":{"auth":"dGVzdDp0ZXN0"}}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
 	logFile = filepath.Join(dir, "calls.log")
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("FAKE_LOG", logFile)
