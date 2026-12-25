@@ -95,8 +95,7 @@
         "CENTRIFUGO_CLIENT_ALLOWED_ORIGINS": "http://localhost:3190 http://127.0.0.1:3190 ${FRONTEND_URL}",
         "CENTRIFUGO_HTTP_STREAM_ENABLED": "true",
         "CENTRIFUGO_SSE_ENABLED": "true",
-        "CENTRIFUGO_CHANNEL_WITHOUT_NAMESPACE_ALLOW_SUBSCRIBE_FOR_CLIENT": "true",
-        "CENTRIFUGO_CHANNEL_WITHOUT_NAMESPACE_ALLOW_PUBLISH_FOR_CLIENT": "true"
+        "CENTRIFUGO_CHANNEL_NAMESPACES": "[{\"name\":\"terminal\",\"allow_publish_for_subscriber\":true}]"
       },
       "waitTcp": "127.0.0.1:3156"
     },
