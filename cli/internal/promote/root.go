@@ -101,9 +101,9 @@ func printRootHelp(command string, getenv func(string) string, out io.Writer) {
 	fmt.Fprintf(out, "\n%s\n%s\n", label, syntax[command])
 	if command == "auth" {
 		if pt {
-			fmt.Fprintln(out, "create e list usam ~/.promote/ e não exigem um projeto. copy e setup usam o projeto selecionado.")
+			fmt.Fprintln(out, "create e list usam ~/.kaxf/ e não exigem um projeto. copy e setup usam o projeto selecionado.")
 		} else {
-			fmt.Fprintln(out, "create and list use ~/.promote/ and do not require a project. copy and setup use the selected project.")
+			fmt.Fprintln(out, "create and list use ~/.kaxf/ and do not require a project. copy and setup use the selected project.")
 		}
 	}
 }

@@ -54,9 +54,9 @@ func (c *Ctx) SetDockerHubOverride(account string) bool {
 		c.Info("As aspas impedem o shell de expandir * em nomes de ficheiros.")
 		return false
 	}
-	project := filepath.Join(c.Dir, ".promote", account, "config.json")
+	project := filepath.Join(credentialsPath(c.Dir), account, "config.json")
 	home, _ := os.UserHomeDir()
-	stored := filepath.Join(home, ".promote", account, "config.json")
+	stored := filepath.Join(credentialsPath(home), account, "config.json")
 	switch {
 	case fileExists(project):
 		c.DockerConfig = filepath.Dir(project)
@@ -75,15 +75,16 @@ func (c *Ctx) SetDockerHubOverride(account string) bool {
 
 func fileExists(p string) bool { st, err := os.Stat(p); return err == nil && !st.IsDir() }
 
-// ProjectDockerHubProfiles lists the profiles copied into <project>/.promote (never ~/.promote), sorted.
+// ProjectDockerHubProfiles lists the profiles copied into <project>/.kaxf (never ~/.kaxf), sorted.
 func (c *Ctx) ProjectDockerHubProfiles() []string {
-	entries, err := os.ReadDir(filepath.Join(c.Dir, ".promote"))
+	dir := credentialsPath(c.Dir)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
 	}
 	var out []string
 	for _, e := range entries {
-		if e.IsDir() && fileExists(filepath.Join(c.Dir, ".promote", e.Name(), "config.json")) {
+		if e.IsDir() && fileExists(filepath.Join(dir, e.Name(), "config.json")) {
 			out = append(out, e.Name())
 		}
 	}

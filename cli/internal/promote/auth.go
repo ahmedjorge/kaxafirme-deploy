@@ -1,6 +1,7 @@
 package promote
 
 import (
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,7 +14,7 @@ const authCreateHelp = `Create Docker authentication for a user
 Usage: bin/promote auth create <username>
 
 Description:
-  Creates a Docker authentication configuration in ~/.promote/<username>
+  Creates a Docker authentication configuration in ~/.kaxf/<username>
   This allows managing multiple Docker Hub accounts for different projects.
 
 Arguments:
@@ -29,7 +30,7 @@ const authCopyHelp = `Copy Docker authentication from users to local project
 Usage: bin/promote auth copy <username> [username...]
 
 Description:
-  Copies Docker authentication from ~/.promote/<username> to the local project.
+  Copies Docker authentication from ~/.kaxf/<username> to the local project.
   This allows using pre-configured Docker Hub accounts in the current project.
 
 Arguments:
@@ -45,7 +46,7 @@ const authListHelp = `List available Docker authentications
 Usage: bin/promote auth list
 
 Description:
-  Lists all Docker Hub authentications stored in ~/.promote/
+  Lists all Docker Hub authentications stored in ~/.kaxf/
 
 Examples:
   bin/promote auth list
@@ -60,8 +61,8 @@ Description:
   the Docker Hub usernames from the image names. For each unique user:
 
   1. Checks if authentication exists locally (./config.json)
-  2. If not, tries to copy from ~/.promote/<username>
-  3. If not in ~/.promote, prompts to create authentication
+  2. If not, tries to copy from ~/.kaxf/<username>
+  3. If not in ~/.kaxf, prompts to create authentication
   4. Copies the authentication to the local project
 
   This ensures all required Docker Hub accounts are authenticated
@@ -124,7 +125,7 @@ func (c *Ctx) authCreate(args []string) int {
 		c.Info("Usage: kxf auth create <username>")
 		c.Exit(1)
 	}
-	configDir := filepath.Join(c.userHome(), ".promote")
+	configDir := credentialsPath(c.userHome())
 	userConfig := filepath.Join(configDir, user)
 	_ = os.MkdirAll(configDir, 0o700)
 	if isDir(userConfig) {
@@ -148,40 +149,137 @@ func (c *Ctx) authCreate(args []string) int {
 	return 1
 }
 
-// EnsureProjectPromoteIgnored makes sure /.promote/ is in the project's .gitignore.
-func (c *Ctx) EnsureProjectPromoteIgnored(root string) {
+const (
+	credentialsIgnoreNote = "# Docker credentials of kxf (kaxf). Never commit."
+	legacyIgnoreNote      = "# Docker credentials in the project root (old location). Never commit."
+)
+
+// appendIgnoreRule adds rule at the end of the .gitignore in root, where it wins over any earlier exception.
+func (c *Ctx) appendIgnoreRule(root, note, rule string) error {
 	ignore := filepath.Join(root, ".gitignore")
-	_ = os.MkdirAll(root, 0o755)
-	data, _ := os.ReadFile(ignore)
+	f, err := os.OpenFile(ignore, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = io.WriteString(f, "\n"+note+"\n"+rule+"\n")
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		c.Success("Added %s to %s", rule, ignore)
+	}
+	return err
+}
+
+func hasIgnoreRule(root string, rules ...string) bool {
+	data, _ := os.ReadFile(filepath.Join(root, ".gitignore"))
 	for _, l := range strings.Split(string(data), "\n") {
-		if l == "/.promote/" || l == ".promote/" {
-			return
+		for _, r := range rules {
+			if strings.TrimSpace(l) == r {
+				return true
+			}
 		}
 	}
-	f, err := os.OpenFile(ignore, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	return false
+}
+
+func (c *Ctx) inGitWorkTree(root string) bool {
+	out, code := c.Output("git", "-C", root, "rev-parse", "--is-inside-work-tree")
+	return code == 0 && strings.TrimSpace(out) == "true"
+}
+
+func (c *Ctx) gitTracks(root, path string) bool {
+	out, code := c.Output("git", "-C", root, "ls-files", "--", path)
+	return code == 0 && strings.TrimSpace(out) != ""
+}
+
+func (c *Ctx) gitIgnores(root, path string) bool {
+	_, code := c.Output("git", "-C", root, "check-ignore", "-q", "--no-index", "--", path)
+	return code == 0
+}
+
+// EnsureProjectCredentialsIgnored guarantees that git ignores /.kaxf/ in the project. It returns false, and the
+// credentials must not be written, when that cannot be guaranteed: .gitignore is not writable, or the profiles
+// are already tracked, a case .gitignore does not cover.
+func (c *Ctx) EnsureProjectCredentialsIgnored(root string) bool {
+	_ = os.MkdirAll(root, 0o755)
+	if !hasIgnoreRule(root, "/.kaxf/", ".kaxf/") {
+		if err := c.appendIgnoreRule(root, credentialsIgnoreNote, "/.kaxf/"); err != nil {
+			c.Error("Could not protect the credentials in .gitignore: %v", err)
+			return false
+		}
+	}
+	if !c.inGitWorkTree(root) {
+		return true
+	}
+	if c.gitTracks(root, credentialsDir) {
+		c.Error("Credentials in %s are already tracked by git; .gitignore does not protect them", filepath.Join(root, credentialsDir))
+		c.Info("Stop tracking them with: git rm -r --cached .kaxf")
+		c.Info("If they were ever committed, change the password or token: it stays in the git history")
+		return false
+	}
+	const probe = ".kaxf/account/config.json"
+	if !c.gitIgnores(root, probe) {
+		// The rule exists, but a later exception such as !/.kaxf/ cancels it.
+		if err := c.appendIgnoreRule(root, credentialsIgnoreNote, "/.kaxf/"); err != nil || !c.gitIgnores(root, probe) {
+			c.Error("git still does not ignore %s; check the project's .gitignore", filepath.Join(root, credentialsDir))
+			return false
+		}
+	}
+	return true
+}
+
+// protectLegacyDockerConfig covers the config.json older versions left in the project root. Only a file with
+// Docker credentials is touched: other projects have an unrelated config.json there.
+func (c *Ctx) protectLegacyDockerConfig(root string) {
+	data, err := os.ReadFile(filepath.Join(root, "config.json"))
 	if err != nil {
 		return
 	}
-	defer f.Close()
-	io.WriteString(f, "\n# Docker credentials copied by kxf auth copy. Never commit.\n/.promote/\n")
-	c.Success("Added /.promote/ to %s", ignore)
+	var docker struct {
+		Auths map[string]json.RawMessage `json:"auths"`
+	}
+	if json.Unmarshal(data, &docker) != nil || len(docker.Auths) == 0 {
+		return
+	}
+	inGit := c.inGitWorkTree(root)
+	ignored := hasIgnoreRule(root, "/config.json", "config.json")
+	if inGit {
+		ignored = c.gitIgnores(root, "config.json")
+	}
+	if !ignored {
+		if err := c.appendIgnoreRule(root, legacyIgnoreNote, "/config.json"); err != nil {
+			c.Warn("Could not add /config.json to .gitignore: %v", err)
+		}
+	}
+	if inGit && c.gitTracks(root, "config.json") {
+		c.Warn("%s has Docker credentials and is tracked by git", filepath.Join(root, "config.json"))
+		c.Info("Stop tracking it with: git rm --cached config.json")
+		c.Info("If it was ever committed, change the password or token: it stays in the git history")
+	}
 }
 
-// CopyAuthToProjectProfile copies ~/.promote/<user>/config.json into the project's isolated profile.
+// CopyAuthToProjectProfile copies ~/.kaxf/<user>/config.json into the project's isolated profile.
 func (c *Ctx) CopyAuthToProjectProfile(user, root string) bool {
-	src := filepath.Join(c.userHome(), ".promote", user, "config.json")
-	profile := filepath.Join(root, ".promote", user)
+	src := filepath.Join(credentialsPath(c.userHome()), user, "config.json")
+	profile := filepath.Join(root, credentialsDir, user)
 	data, err := os.ReadFile(src)
 	if err != nil {
 		c.Warn("No stored config.json found for '%s'", user)
+		c.Info("Create it first with: kxf auth create %s", user)
 		return false
 	}
-	c.EnsureProjectPromoteIgnored(root)
+	c.protectLegacyDockerConfig(root)
+	if !c.EnsureProjectCredentialsIgnored(root) {
+		return false
+	}
 	_ = os.MkdirAll(profile, 0o700)
-	if err := os.WriteFile(filepath.Join(profile, "config.json"), data, 0o600); err != nil {
+	target := filepath.Join(profile, "config.json")
+	if err := os.WriteFile(target, data, 0o600); err != nil {
 		c.Error("%v", err)
 		return false
 	}
+	_ = os.Chmod(target, 0o600)
 	c.Success("Copied authentication for '%s' to %s", user, profile)
 	return true
 }
@@ -201,8 +299,6 @@ func (c *Ctx) authCopy(args []string) int {
 		c.Info("Copying authentication from '%s' to local project...", u)
 		if c.CopyAuthToProjectProfile(u, c.Dir) {
 			any = true
-		} else {
-			c.Info("Create it first with: kxf auth create %s", u)
 		}
 	}
 	if !any {
@@ -210,7 +306,7 @@ func (c *Ctx) authCopy(args []string) int {
 		c.Exit(1)
 	}
 	c.Success("Authentication setup complete")
-	c.Info("Local profiles: %s/.promote/<username>/config.json", c.Dir)
+	c.Info("Local profiles: %s/.kaxf/<username>/config.json", c.Dir)
 	return 0
 }
 
@@ -219,7 +315,7 @@ func (c *Ctx) authList(args []string) int {
 		c.Printf("%s", authListHelp)
 		return 0
 	}
-	dir := filepath.Join(c.userHome(), ".promote")
+	dir := credentialsPath(c.userHome())
 	if !isDir(dir) {
 		c.Info("No authentications found")
 		c.Info("Create one with: kxf auth create <username>")
@@ -294,18 +390,18 @@ func (c *Ctx) authSetup(args []string) int {
 		c.Exit(0)
 	}
 	c.Info("Found %d unique Docker Hub user(s)", len(users))
-	configDir := filepath.Join(c.userHome(), ".promote")
+	configDir := credentialsPath(c.userHome())
 	all := true
 	for _, user := range users {
 		c.Println("")
 		c.Step("Processing", "Docker user: "+user)
-		if fileExists(filepath.Join(c.Dir, ".promote", user, "config.json")) && !force {
+		if fileExists(filepath.Join(credentialsPath(c.Dir), user, "config.json")) && !force {
 			c.Success("Authentication for '%s' already exists locally", user)
 			continue
 		}
 		userConfig := filepath.Join(configDir, user)
 		if fileExists(filepath.Join(userConfig, "config.json")) {
-			c.Info("Found stored authentication for '%s' in ~/.promote", user)
+			c.Info("Found stored authentication for '%s' in ~/.kaxf", user)
 			if !c.CopyAuthToProjectProfile(user, c.Dir) {
 				all = false
 			}
@@ -329,7 +425,7 @@ func (c *Ctx) authSetup(args []string) int {
 	c.Println("")
 	if all {
 		c.Success("All Docker authentications setup complete")
-		c.Info("Local profiles: %s/.promote/<username>/config.json", c.Dir)
+		c.Info("Local profiles: %s/.kaxf/<username>/config.json", c.Dir)
 		return 0
 	}
 	c.Warn("Some authentications failed. Please check the errors above.")

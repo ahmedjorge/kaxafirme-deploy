@@ -60,7 +60,7 @@ func NewCtx(dir, home string, getenv func(string) string, stdin io.Reader, stdou
 		// copied profile is unambiguous; never pick an arbitrary account.
 		if !fileExists(filepath.Join(dir, "config.json")) {
 			if profiles := c.ProjectDockerHubProfiles(); len(profiles) == 1 {
-				c.DockerConfig = filepath.Join(dir, ".promote", profiles[0])
+				c.DockerConfig = filepath.Join(credentialsPath(dir), profiles[0])
 			}
 		}
 		c.Setenv("PROMOTE_DOCKER_CONFIG", c.DockerConfig)

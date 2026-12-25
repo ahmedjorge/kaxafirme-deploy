@@ -16,6 +16,7 @@ import (
 	"kaxafirme/kxf/internal/completion"
 	"kaxafirme/kxf/internal/desk"
 	"kaxafirme/kxf/internal/envui"
+	"kaxafirme/kxf/internal/guard"
 	"kaxafirme/kxf/internal/home"
 	"kaxafirme/kxf/internal/promote"
 	"kaxafirme/kxf/internal/sign"
@@ -40,9 +41,20 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
   kxf version                print the version
 `
 
-func main() { os.Exit(run(os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr)) }
+func main() {
+	// Here and not in run, so that tests never touch the real home folder.
+	// guard runs inside a git push: it only checks it.
+	if cwd, err := os.Getwd(); err == nil && !(len(os.Args) > 1 && os.Args[1] == "guard") {
+		promote.MigrateCredentials(os.Getenv, cwd, os.Stderr)
+		guard.Install(cwd, os.Getenv, os.Stderr)
+	}
+	os.Exit(run(os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr))
+}
 
 func run(args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) > 1 && args[0] == "guard" && args[1] == "pre-push" { // no footer in the output of git push
+		return guard.PrePush(args[2:], getenv, stdin, stderr)
+	}
 	started := time.Now()
 	defer func() { printCompletion(stderr, getenv, started, time.Now()) }()
 	return dispatch(args, getenv, stdin, stdout, stderr)

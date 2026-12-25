@@ -263,7 +263,7 @@ func (c *Ctx) runDockerHubFanout(args []string) (int, bool) {
 		}
 	}
 	if len(unique) == 0 {
-		c.Error("--dockerhub '*' found no copied profiles in %s/.promote", c.Dir)
+		c.Error("--dockerhub '*' found no copied profiles in %s/.kaxf", c.Dir)
 		c.Info("Copy one first with: bin/promote auth copy <username>")
 		return 1, true
 	}

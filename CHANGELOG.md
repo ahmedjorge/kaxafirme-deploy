@@ -3,6 +3,9 @@
 ## Unreleased
 ### Correções de segurança (2026-12-25)
 
+- feat(cli): o `kaxf` recusa um `git push` com credenciais Docker ou com um histórico já substituído por ter uma senha. O hook é instalado por qualquer comando `kaxf` no repositório. / `kaxf` refuses a `git push` with Docker credentials, or with a history that was replaced because it had a password. Any `kaxf` command in the repository installs the hook.
+- feat(cli): as credenciais Docker passam de `.promote/` para `.kaxf/`, no projeto e em `~`. Qualquer comando `kaxf` faz a mudança sozinho, depois de garantir `/.kaxf/` no `.gitignore`. / Docker credentials move from `.promote/` to `.kaxf/`, in the project and in `~`. Any `kaxf` command does it, after making sure `/.kaxf/` is in `.gitignore`.
+- fix(cli): `kaxf auth copy` só copia a credencial Docker depois de confirmar que o git a ignora, e avisa se já houver credenciais versionadas, incluindo o `config.json` antigo da raiz. / `kaxf auth copy` copies Docker credentials only after confirming that git ignores them, and warns about credentials that are already tracked, including the old root `config.json`.
 - fix(security): reforço da autorização, do login e da gestão de contas, e menos dados sensíveis nas respostas da API. / Stronger authorization, sign-in and account management, and less sensitive data in API answers.
 - fix(security): os canais de tempo real exigem um token próprio. **A infraestrutura (Centrifugo), o backend e o frontend têm de ser atualizados juntos.** / Realtime channels need their own token. **Update Centrifugo, backend and frontend together.**
 - fix(security): o instalador do MinIO escuta em `127.0.0.1` por omissão; para aceitar ligações externas, indique `MINIO_BIND_ADDRESS`. / The MinIO installer listens on `127.0.0.1` by default; set `MINIO_BIND_ADDRESS` to accept external connections.

@@ -97,7 +97,7 @@ Options:
   --to-version <ver>   Target version (must be used with --from-version, or use --version for both)
   --version <ver>      Set both from-version and to-version to this value
   --dockerhub <account> Target an account/namespace; repeat it for multiple accounts
-  --dockerhub '*'       Target every account profile copied to .promote/ (quote or escape *)
+  --dockerhub '*'       Target every account profile copied to .kaxf/ (quote or escape *)
   --service <name>     Specific service to promote (can be used multiple times)
   --before <stage>     Insert new stage before this stage
   --after <stage>     Insert new stage after this stage
@@ -553,7 +553,7 @@ Subcommands:
 
 Description:
   Manage Docker Hub authentications for multiple accounts.
-  Authentications are stored in ~/.promote/<username> and can be
+  Authentications are stored in ~/.kaxf/<username> and can be
   copied to project directories for use with docker --config.
 
   This allows managing multiple Docker Hub accounts (e.g., personal,
@@ -564,14 +564,14 @@ Subcommand Details:
   auth create <username>
     Creates a new Docker authentication for the specified username.
     Prompts for password/access token and stores credentials in
-    ~/.promote/<username>/config.json
+    ~/.kaxf/<username>/config.json
 
     Example:
       bin/promote auth create brainsoftstp
 
   auth copy <username> [username...]
     Copies authentication from one or more users to the current project.
-    Each authentication is copied to ./.promote/<username>/config.json.
+    Each authentication is copied to ./.kaxf/<username>/config.json.
     This keeps Docker Hub accounts separate; use --dockerhub <username> to
     select the profile when building, publishing, or promoting.
 
@@ -586,16 +586,16 @@ Subcommand Details:
 
     Steps:
       1. Checks if an authentication profile exists locally
-      2. If not, tries to copy from ~/.promote/<username>
-      3. If not in ~/.promote, prompts to create authentication
-      4. Copies it to ./.promote/<username>/config.json
+      2. If not, tries to copy from ~/.kaxf/<username>
+      3. If not in ~/.kaxf, prompts to create authentication
+      4. Copies it to ./.kaxf/<username>/config.json
 
     Example:
       bin/promote auth setup
       bin/promote auth setup --force
 
   auth list
-    Lists all available authentications stored in ~/.promote/
+    Lists all available authentications stored in ~/.kaxf/
 
     Example:
       bin/promote auth list

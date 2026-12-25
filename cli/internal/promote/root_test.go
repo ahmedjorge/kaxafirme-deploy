@@ -49,7 +49,7 @@ func TestRootAuthListAndCreateDoNotLoadProject(t *testing.T) {
 	if !strings.Contains(string(calls), "login -u kxf-test-user") || strings.Contains(out.String(), "STAGE:") {
 		t.Fatalf("auth create did not run independently: %s\n%s", calls, &out)
 	}
-	profile := filepath.Join(os.Getenv("HOME"), ".promote", "kxf-test-user")
+	profile := filepath.Join(os.Getenv("HOME"), ".kaxf", "kxf-test-user")
 	if err := os.WriteFile(filepath.Join(profile, "config.json"), []byte(`{}`), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestRootAuthCopyUsesSelectedProject(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(project, "promote.yml"), []byte("stages: [main, prod]\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	stored := filepath.Join(home, ".promote", "kxf-test-user")
+	stored := filepath.Join(home, ".kaxf", "kxf-test-user")
 	if err := os.MkdirAll(stored, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestRootAuthCopyUsesSelectedProject(t *testing.T) {
 	if code := RunRoot("auth", []string{"copy", "kxf-test-user"}, os.Getenv, nil, &out, &out); code != 0 {
 		t.Fatalf("copy: %d: %s", code, &out)
 	}
-	copied, err := os.ReadFile(filepath.Join(project, ".promote", "kxf-test-user", "config.json"))
+	copied, err := os.ReadFile(filepath.Join(project, ".kaxf", "kxf-test-user", "config.json"))
 	if err != nil || !bytes.Equal(config, copied) {
 		t.Fatal("profile was not copied to the selected project")
 	}

@@ -3,6 +3,7 @@
 !/.env.template
 config.json
 .promote/
+.kaxf/
 contexts/
 .local-ssh/
 /.harness/

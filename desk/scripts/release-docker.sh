@@ -47,15 +47,16 @@ act() { echo "+ $*"; [ -n "${DRY_RUN:-}" ] || "$@"; }
 gen() { python3 "$HERE/release-compose.py" "$@" --repo "$REPO_DIR"; }
 usage() { echo "uso: release-docker.sh images <build|reuse> | attach" >&2; exit 2; }
 
-# Perfil do Docker Hub: DOCKERHUB_PROFILE, ou o copiado com `./bin/promote auth copy <utilizador>` para .promote/<utilizador>/.
+# Perfil do Docker Hub: DOCKERHUB_PROFILE, ou o copiado com `./bin/promote auth copy <utilizador>` para .kaxf/<utilizador>/.
 # Um só perfil é usado diretamente; vários → pergunta qual (precisa de terminal; sem terminal falha e lista-os).
 # Sem perfis, o promote/docker usa a sessão normal. Define PROFILE (vazio se não houver).
 choose_profile() {
   PROFILE=${DOCKERHUB_PROFILE:-${PROMOTE_DOCKERHUB_PROFILE:-${WHARNEX_DOCKERHUB_PROFILE:-}}}
-  local found=() d n i
-  for d in "$REPO_DIR"/.promote/*/; do [ -f "${d}config.json" ] && found+=("$(basename "$d")"); done
+  local found=() d n i dir=.kaxf
+  [ -d "$REPO_DIR/.kaxf" ] || dir=.promote # nome antigo, até o kaxf ou o bin/promote o mudarem
+  for d in "$REPO_DIR/$dir"/*/; do [ -f "${d}config.json" ] && found+=("$(basename "$d")"); done
   if [ -n "$PROFILE" ]; then
-    [ -f "$REPO_DIR/.promote/$PROFILE/config.json" ] || { echo "Perfil '$PROFILE' inexistente: execute ./bin/promote auth copy $PROFILE" >&2; exit 1; }
+    [ -f "$REPO_DIR/$dir/$PROFILE/config.json" ] || { echo "Perfil '$PROFILE' inexistente: execute ./bin/promote auth copy $PROFILE" >&2; exit 1; }
     return
   fi
   case ${#found[@]} in
@@ -64,7 +65,7 @@ choose_profile() {
     *)
       if [ -r /dev/tty ] && { : </dev/tty; } 2>/dev/null; then
         {
-          echo "Vários perfis do Docker Hub em .promote/. Em qual publicar?"
+          echo "Vários perfis do Docker Hub em $dir/. Em qual publicar?"
           for i in "${!found[@]}"; do echo "  $((i + 1))) ${found[$i]}"; done
         } >/dev/tty
         while :; do

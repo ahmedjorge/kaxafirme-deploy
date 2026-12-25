@@ -23,7 +23,7 @@ func TestPublishNextUsesCopiedAuthWithoutDockerInfoUsername(t *testing.T) {
 	if err := os.WriteFile(dockerPath, bytes.ReplaceAll(docker, []byte("echo \"Username: tester\""), []byte("echo 'Server: Docker Engine'")), 0755); err != nil {
 		t.Fatal(err)
 	}
-	stored := filepath.Join(os.Getenv("HOME"), ".promote", "brainsoftstp")
+	stored := filepath.Join(os.Getenv("HOME"), ".kaxf", "brainsoftstp")
 	if err := os.MkdirAll(stored, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestPublishNextUsesCopiedAuthWithoutDockerInfoUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	profile := filepath.Join(dir, ".promote", "brainsoftstp")
+	profile := filepath.Join(dir, ".kaxf", "brainsoftstp")
 	if !strings.Contains(string(calls), "--config "+profile+" push --quiet ") {
 		t.Fatalf("push did not use copied profile: %s", calls)
 	}
@@ -80,7 +80,7 @@ func TestDefaultDockerAuthProfile(t *testing.T) {
 		want     string
 	}{
 		{name: "no profiles"},
-		{name: "single profile", profiles: []string{"first"}, want: ".promote/first"},
+		{name: "single profile", profiles: []string{"first"}, want: ".kaxf/first"},
 		{name: "multiple profiles", profiles: []string{"first", "second"}},
 		{name: "legacy config", profiles: []string{"first"}, legacy: true},
 		{name: "explicit config", profiles: []string{"first"}, explicit: "selected", want: "selected"},
@@ -88,7 +88,7 @@ func TestDefaultDockerAuthProfile(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			for _, profile := range tc.profiles {
-				p := filepath.Join(dir, ".promote", profile)
+				p := filepath.Join(dir, ".kaxf", profile)
 				if err := os.MkdirAll(p, 0700); err != nil {
 					t.Fatal(err)
 				}

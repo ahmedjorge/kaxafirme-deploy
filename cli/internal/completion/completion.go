@@ -55,7 +55,7 @@ _kxf() {
                     COMPREPLY=( $(compgen -W "-h --help" -- "$cur") )
                   else
                     local profile user users=""
-                    for profile in .promote/* "$HOME"/.promote/*; do
+                    for profile in .kaxf/* .promote/* "$HOME"/.kaxf/* "$HOME"/.promote/*; do
                       [ -d "$profile" ] || continue
                       user="${profile##*/}"
                       case " $users " in *" $user "*) continue ;; esac

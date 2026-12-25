@@ -50,6 +50,36 @@ When exactly one profile has been copied, and there is no legacy root `config.js
 configuration, it is selected automatically. With multiple accounts, select one with
 `--dockerhub <account>` or use `--dockerhub '*'` for all local profiles.
 
+`kaxf auth copy` só copia a credencial depois de confirmar que o git a ignora; se `.kaxf/` já estiver
+versionado ou o `.gitignore` não puder ser escrito, para com erro. Protege também um `config.json` antigo
+na raiz com credenciais Docker.
+
+`kaxf auth copy` copies the credentials only after confirming that git ignores them; it stops with an error
+if `.kaxf/` is already tracked or `.gitignore` cannot be written. It also protects an old root
+`config.json` that has Docker credentials.
+
+As credenciais ficam em `.kaxf/`, que substitui `.promote/`. Qualquer comando `kaxf` muda a pasta antiga
+do projeto e a de `~`, depois de acrescentar `/.kaxf/` ao `.gitignore`. Se as duas existirem, fica a credencial
+mais recente de cada conta e a outra vai para `.kaxf/.old/`.
+
+Credentials live in `.kaxf/`, which replaces `.promote/`. Any `kaxf` command moves the old folder of the
+project and the one in `~`, after adding `/.kaxf/` to `.gitignore`. When both exist, the most recent
+credentials of each account stay and the others go to `.kaxf/.old/`.
+
+Qualquer comando `kaxf` dentro de um repositório git instala também um hook `pre-push`, que recusa o envio de
+commits com credenciais Docker (`config.json` com `auths` preenchido, `.kaxf/` ou `.promote/`), mesmo que o
+ficheiro já tenha sido apagado num commit posterior, e de históricos que foram reescritos para retirar uma senha
+(`cli/internal/guard/replaced.go`). O que já está no servidor não é recusado. Um hook `pre-push` que já existisse
+passa a `pre-push.local` e continua a correr. O hook só protege as máquinas com esta versão do `kaxf`, e
+`git push --no-verify` ignora-o: não substitui a troca da senha.
+
+Any `kaxf` command inside a git repository also installs a `pre-push` hook, which refuses commits with Docker
+credentials (`config.json` with filled `auths`, `.kaxf/` or `.promote/`), even if a later commit deleted the file,
+and histories that were rewritten to remove a password (`cli/internal/guard/replaced.go`). What the server already
+has is not refused. An existing `pre-push` hook becomes `pre-push.local` and still runs. The hook only protects
+computers with this version of `kaxf`, and `git push --no-verify` skips it: it does not replace changing the
+password.
+
 Ao terminar cada comando, a CLI escreve em `stderr` o tempo total de execução e a data/hora
 local de conclusão, com o desvio UTC, incluindo em caso de erro. A saída em `stdout` mantém-se
 adequada para scripts. O idioma segue `KXF_LANG`, depois `LC_ALL` e `LANG`; sem configuração,
