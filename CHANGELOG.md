@@ -1,9 +1,15 @@
 # Changelog
 
 ## Unreleased
+### Chat 50a19829-940f-4acc-b6d4-690efdbafec3 (2026-12-25)
+
+- feat(domains): `publish.template` aceita `subdomain` por publicação: `admin` fica em `admin.<domínio base>` na publicação automática e é sugerido como `admin.<stack>.<zona local>` no servidor Local. Sem ele, nada muda. / `publish.template` accepts a `subdomain` per publication, used by automatic publishing and by the suggested local domain.
+
 ### Chat ac18d50f-7d15-48f3-9310-949a085027d2 (2026-12-25)
 
-_(reserved — no entries yet)_
+- fix(domains): o `publish.template` de uma stack levantada com `docker compose up` (ou convertida a partir dela) passa a ser encontrado: é lido da pasta do projeto no servidor, com as variáveis do `--env-file` ou do `.env`. Antes só se procurava em stacks Git e as outras apareciam como não tendo template. Essas stacks entram também em «Novo site › Template» e na publicação automática; uma pasta que já não existe dá um erro próprio. / The `publish.template` of a stack started with `docker compose up` is now read from its project folder, with its env file; before, only Git stacks were checked.
+- fix(domains): no servidor Local, o separador `publish.template` de uma stack passa a publicar pelo Bindnet, em vez de falhar com «disponível para servidores remotos com o agente v2»: conflitos verificados nos sites do Bindnet, certificado do Bindnet (também quando a stack é atualizada) e domínio sugerido na zona local. / On the Local server, publishing from a stack's `publish.template` now goes through Bindnet, with its certificate and a suggested local domain.
+- fix(domains): os campos de domínios aceitam endereços colados (`http://app.local.com/` conta como `app.local.com`). / Domain fields accept pasted addresses.
 
 
 ### Chat fb8b155e-61ee-49b1-8487-513ce4ad3b83 (2026-12-25)

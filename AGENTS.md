@@ -34,7 +34,8 @@ alterar a diretiva, manter o parser, o resolver, o formulário, o script, os doi
 
 O domínio público (`server_name`) **nunca** é exigido ao projeto: o `publish.template` não declara `domains` (se
 declarar, é só sugestão) e o `.env.template` não define variáveis de domínio para ele. Quem publica escolhe os
-domínios na interface do KXF, no momento da publicação.
+domínios na interface do KXF, no momento da publicação. O projeto pode declarar `subdomain`, a etiqueta da
+publicação no domínio base escolhido (`admin` → `admin.<domínio base>`).
 
 O próprio KaxaFirme declara a sua publicação em `publish.template` (raiz), segundo a norma
 `services/app/public/docs/publish-template.*.md`. Um caminho novo de WebSocket, SSE ou upload no nginx de
