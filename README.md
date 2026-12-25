@@ -179,4 +179,11 @@ sub-redes da rede Compose `REDE` da própria stack: o servidor resolve-a em cada
 Compose se ainda não existir, e o formulário mostra-a só de leitura. Serve para valores que só existem depois de a rede, como
 `AUTH_TRUSTED_PROXY_CIDRS` do FlowCore; ver `docs/env-templates.md` e os guias.
 
+### Resolver um template na pasta do projeto
+
+`kxf env resolve [<stage>]`, na raiz de um projeto, abre uma janela nativa com este mesmo formulário e grava o resultado
+em `.env.<stage>`, sem importar o projeto para o KXF e sem precisar do servidor. Os stages vêm do `kaxf.yml`; um
+ficheiro existente mantém valores, comentários e variáveis próprias, e nada é gravado antes da revisão. Ver
+[`docs/env-resolve.md`](docs/env-resolve.md).
+
 Configuração unificada: [`kaxf.yml`](kaxf.yml); binários e compatibilidade de promoção: [guia KXF](docs/kxf-binaries.md).

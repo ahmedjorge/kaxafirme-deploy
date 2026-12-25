@@ -3,7 +3,7 @@
 ## Unreleased
 ### Chat fb8b155e-61ee-49b1-8487-513ce4ad3b83 (2026-12-25)
 
-_(reserved — no entries yet)_
+- feat(cli): `kxf env resolve [<stage>]` abre, na raiz de qualquer projeto, uma janela nativa com o formulário do KXF e resolve o `.env.template` para `.env.<stage>`, sem importar o projeto. Stages do `kaxf.yml`, valores existentes mantidos, revisão antes de gravar, `@network:subnet` resolvida no Docker local. / `kxf env resolve [<stage>]` opens KXF's own template form in a native window at any project root and writes `.env.<stage>`, without importing the project.
 
 
 ### Chat 607ed170-831b-452d-a1d2-449872f24deb (2026-12-22)

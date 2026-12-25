@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="brand-title">
+  <title id="brand-title">KaxaFirme</title>
+  <rect width="256" height="256" rx="48" fill="#0b100d"/>
+  <path fill="#a3e635" d="M44 64H81V110L129 64H212L192 94H142L102 135L132 165V114H201L183 144H163V192H128L100 164L72 192H44Z"/>
+</svg>

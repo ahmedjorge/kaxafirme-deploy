@@ -48,6 +48,8 @@ clean_desk() { ./desk/scripts/desk-build.sh clean; }
 build_cli() {
   clean_cli   # nenhuma versão anterior sobrevive a um novo build
   command -v go >/dev/null || { echo "Go em falta: é preciso para compilar o kxf" >&2; exit 1; }
+  # A janela do `kxf env resolve` é o formulário de services/app; sem o submódulo instalado usa-se a versão do repositório.
+  if [ -d services/app/node_modules ]; then (cd services/app && npm run build:env-resolver); fi
   (cd cli && go vet ./... && go test ./...)
   mkdir -p "$OUT"
   local t os arch
@@ -115,7 +117,7 @@ install_cli() {
   # Compila de novo sempre que a instalação é forçada (reinstall), o binário falta, é de outra versão, ou as fontes
   # do CLI são mais recentes do que ele: a versão não muda a cada alteração, por isso não basta comparar versões.
   if [ "$force" = force ] || [ ! -f "$bin" ] || [ "$(cat "$OUT/VERSION" 2>/dev/null)" != "$VER" ] \
-     || [ -n "$(find cli -type f \( -name '*.go' -o -name go.mod -o -name go.sum \) -newer "$bin" -print -quit)" ]; then
+     || [ -n "$(find cli -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -path '*/envui/*' \) -newer "$bin" -print -quit)" ]; then
     echo "A compilar o kxf $VER para $os/$arch…"
     mkdir -p "$OUT"
     (cd cli && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VER" -o "$bin" ./cmd/kxf)

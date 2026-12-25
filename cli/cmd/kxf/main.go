@@ -15,6 +15,7 @@ import (
 	"kaxafirme/kxf/internal/binary/updaterkit"
 	"kaxafirme/kxf/internal/completion"
 	"kaxafirme/kxf/internal/desk"
+	"kaxafirme/kxf/internal/envui"
 	"kaxafirme/kxf/internal/home"
 	"kaxafirme/kxf/internal/promote"
 	"kaxafirme/kxf/internal/sign"
@@ -30,6 +31,7 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
   kxf promote <args...>      build, run and promote stacks (native Go port of bin/promote)
   kxf auth create|copy|setup|list
   kxf init|run|stop|dev|watch|check|env|context [args...]
+  kxf env resolve [<stage>]  resolve the project's .env.template into .env.<stage> in a window with KaxaFirme's form
   kxf sign <args...>         sign Windows executables with the KaxaFirme certificate (formerly kxf-sign)
   kxf desk <action>          start|stop|restart|status|logs of the installed native desk service
   kxf reinstall '*'|cli|desk  rebuild and reinstall from the KaxaFirme checkout (make bin-build[-X] bin-reinstall[-X])
@@ -76,7 +78,12 @@ func dispatch(args []string, getenv func(string) string, stdin io.Reader, stdout
 		return updaterkit.ServiceCLI(rest, stdout, stderr)
 	case "promote":
 		return promote.Run(rest, getenv, stdin, stdout, stderr)
-	case "auth", "init", "run", "stop", "dev", "watch", "check", "env", "context":
+	case "env":
+		if len(rest) > 0 && rest[0] == "resolve" {
+			return envui.Run(rest[1:], getenv, stdout, stderr)
+		}
+		return promote.RunRoot(args[0], rest, getenv, stdin, stdout, stderr)
+	case "auth", "init", "run", "stop", "dev", "watch", "check", "context":
 		return promote.RunRoot(args[0], rest, getenv, stdin, stdout, stderr)
 	case "sign":
 		return sign.Main(rest, getenv, stdout, stderr)

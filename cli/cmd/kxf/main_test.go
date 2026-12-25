@@ -46,6 +46,15 @@ func TestRootProjectCommandsAreRouted(t *testing.T) {
 	}
 }
 
+func TestEnvResolveIsRouted(t *testing.T) {
+	if code, out, _ := call("env", "resolve", "--help"); code != 0 || !strings.Contains(out, "kxf env resolve [<stage>]") {
+		t.Fatalf("%d: %s", code, out)
+	}
+	if code, _, errOut := call("env", "resolve", "template"); code != 2 || !strings.Contains(errOut, "stage inválido") {
+		t.Fatalf("%d: %s", code, errOut)
+	}
+}
+
 func TestCommandCompletionFooter(t *testing.T) {
 	for _, args := range [][]string{{"version"}, {"completion", "bash"}, {"nope"}, nil} {
 		_, out, errOut := call(args...)

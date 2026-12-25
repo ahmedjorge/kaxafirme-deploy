@@ -63,6 +63,8 @@ func TestRootCompletion(t *testing.T) {
 		{"kaxf auth co", "copy", 2},
 		{"kaxf auth setup --f", "--force", 3},
 		{"kxf env g", "generate", 2},
+		{"kxf env r", "resolve", 2},
+		{"kxf env resolve --b", "--browser", 3},
 		{"kxf context s", "serve", 2},
 		{"kxf dev --w", "--watch", 2},
 		{"kxf watch --p", "--path", 2},

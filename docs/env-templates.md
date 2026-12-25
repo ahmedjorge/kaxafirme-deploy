@@ -37,6 +37,10 @@ catálogos i18n. O caminho da página não é `/docs`, que é a pasta estática 
 O contrato de API das variáveis de ambiente continua a aceitar strings; os seletores guiam a
 configuração no browser e não substituem validação de runtime, permissões de stacks ou tenants.
 
+7. O `kxf env resolve` (v1.15.0) usa o mesmo motor e formulário, embutidos no binário: depois de os alterar, correr
+   `make env-resolver` e incluir `cli/internal/envui/ui` na entrega. Uma diretiva resolvida no servidor (como
+   `@network:subnet`) precisa do equivalente local em `cli/internal/envui/tools.go`. Ver [env-resolve.md](env-resolve.md).
+
 ## Inventário do próprio Kaxafirme e metadados
 
 [`.env.template`](../.env.template) é o inventário público canónico do próprio Kaxafirme,

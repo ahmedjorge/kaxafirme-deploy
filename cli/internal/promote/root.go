@@ -91,7 +91,7 @@ func printRootHelp(command string, getenv func(string) string, out io.Writer) {
 		"dev":     "kxf dev [--watch]",
 		"watch":   "kxf watch [<name>] [--service <name>] [--path <host>:<container>:<action>] [--exec <command>] [--interval <seconds>] [--compose-files <files>]",
 		"check":   "kxf check [docker|env|all]",
-		"env":     "kxf env generate [--force] <env-name>",
+		"env":     "kxf env resolve [<stage>] [--dir <folder>] [--browser|--no-open]\nkxf env generate [--force] <env-name>",
 		"context": "kxf context export [--bin] [--include-sensitive] [--online] [--verbose]\nkxf context serve [--host <host>] [--port <port>] [--tunnel]",
 	}
 	label := "Usage:"

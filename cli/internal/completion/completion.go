@@ -10,6 +10,16 @@ _kxf() {
     COMPREPLY=( $(compgen -W "auth init run stop dev watch check env context bin service reinstall promote sign desk home version completion help" -- "$cur") )
     return
   fi
+  if [ "$first" = env ]; then
+    if [ "$COMP_CWORD" -eq 2 ]; then
+      COMPREPLY=( $(compgen -W "resolve generate -h --help" -- "$cur") ); return
+    elif [ "${COMP_WORDS[2]}" = resolve ]; then
+      if [ "${COMP_WORDS[COMP_CWORD-1]}" = --dir ]; then COMPREPLY=( $(compgen -d -- "$cur") )
+      elif [[ "$cur" == -* ]]; then COMPREPLY=( $(compgen -W "--dir --browser --no-open -h --help" -- "$cur") )
+      else COMPREPLY=( $(compgen -W "$(kxf env resolve __stages 2>/dev/null)" -- "$cur") ); fi
+      return
+    fi
+  fi
   case "$first" in
     auth|init|run|stop|dev|watch|check|env|context)
       local -a COMP_WORDS=("${COMP_WORDS[0]}" promote "${COMP_WORDS[@]:1}")

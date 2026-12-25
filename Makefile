@@ -1,4 +1,4 @@
-.PHONY: release build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-all stop stop-infra stop-deploy stop-service stop-local stop-all clean publish republish help bin-build bin-build-cli bin-build-desk bin-release bin-release-cli bin-release-desk bin-publish bin-publish-cli bin-publish-desk bin-install bin-install-cli bin-install-desk bin-reinstall bin-reinstall-cli bin-reinstall-desk bin-uninstall bin-uninstall-cli bin-uninstall-desk bin-clean bin-clean-cli bin-clean-desk
+.PHONY: env-resolver release build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-all stop stop-infra stop-deploy stop-service stop-local stop-all clean publish republish help bin-build bin-build-cli bin-build-desk bin-release bin-release-cli bin-release-desk bin-publish bin-publish-cli bin-publish-desk bin-install bin-install-cli bin-install-desk bin-reinstall bin-reinstall-cli bin-reinstall-desk bin-uninstall bin-uninstall-cli bin-uninstall-desk bin-clean bin-clean-cli bin-clean-desk
 
 .DEFAULT_GOAL := run
 
@@ -17,6 +17,10 @@ check-minio-installer:
 
 check-i18n:
 	@cd services/app && npm run i18n:check
+
+# Window of `kxf env resolve`: the template form of services/app, embedded in cli/internal/envui/ui.
+env-resolver:
+	@cd services/app && npm run build:env-resolver
 
 # Host AI runner for "Resolve with AI" (Codex / Claude Code CLIs of this machine): a
 # systemd --user service of the user signed in to the CLIs, bound to docker0 and
@@ -143,6 +147,7 @@ help:
 	@echo "  build-dev    - Build images using dev.dockerfile"
 	@echo "  check-minio-installer - Validate MinIO installer and UI"
 	@echo "  check-i18n   - Require bilingual text for changed frontend and API source"
+	@echo "  env-resolver - Rebuild the kxf env resolve window from the frontend form"
 	@echo "  ai-runner    - Install/start the host AI runner (codex/claude) used by Resolve with AI"
 	@echo "  run-infra    - Run PostgreSQL, Redis and Silo"
 	@echo "  run-service  - Run frontend and backend services"
