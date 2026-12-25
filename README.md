@@ -179,6 +179,15 @@ sub-redes da rede Compose `REDE` da própria stack: o servidor resolve-a em cada
 Compose se ainda não existir, e o formulário mostra-a só de leitura. Serve para valores que só existem depois de a rede, como
 `AUTH_TRUSTED_PROXY_CIDRS` do FlowCore; ver `docs/env-templates.md` e os guias.
 
+`# @shared CHAVE serviço:campo` (v1.16.0) indica que credencial de um serviço de infraestrutura a variável leva.
+
+### Serviços partilhados
+
+Várias stacks do mesmo servidor podem usar um só PostgreSQL, MySQL/MariaDB, MongoDB, S3, Redis, Meilisearch ou Centrifugo,
+gerido pelo KXF, com utilizadores e dados separados. Escolhe-se no formulário da nova stack, no separador
+**Infraestrutura** de uma stack existente (a migração leva os dados, nos dois sentidos) e gere-se em **Serviços
+partilhados**. Ver [docs/shared-services.md](docs/shared-services.md).
+
 ### Resolver um template na pasta do projeto
 
 `kxf env resolve [<stage>]`, na raiz de um projeto, abre uma janela nativa com este mesmo formulário e grava o resultado
