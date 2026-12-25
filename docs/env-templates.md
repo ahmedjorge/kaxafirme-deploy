@@ -83,6 +83,10 @@ formulário mostra-a fechada quando tem valor e só a deixa alterar, ou gerar de
 operador a abrir, com um aviso. Não altera a resolução e é recusada em variáveis com `!`. O código
 vive em `rules/parse.ts` e `services/app/src/components/EnvTemplateImmutable.tsx`. Usar apenas no
 que parte dados ou acessos ao mudar (credenciais de inicialização, chaves de cifragem, nomes).
+`# @shared CHAVE serviço:campo` (v1.16.0) diz que credencial de um serviço de infraestrutura uma variável leva, para o
+deploy a trocar quando a stack usa um serviço partilhado. Lida em dois sítios que têm de aceitar o mesmo: o servidor
+(`services/server/src/modules/shared-services/infra-services.ts`) e o formulário (`rules/parse.ts`). Não altera a
+resolução. Ver [shared-services.md](shared-services.md).
 Antes de marcar uma variável com `@ask`, aplicar a ordem de escolha «Valores padrão» dos guias.
 Ao alterar este contrato, atualizar os dois guias públicos e os testes de exemplos, parser,
 resolução e formulário. O suporte de metadados corresponde a v1.2.0, o de `@interpolate` a v1.3.0, o de `@immutable` a v1.4.0 a interpolação forçada editável a v1.5.0 e o histórico de valores anteriores a v1.6.0.

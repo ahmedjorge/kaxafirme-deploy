@@ -5,6 +5,13 @@
 
 - feat(domains): `publish.template` aceita `subdomain` por publicação: `admin` fica em `admin.<domínio base>` na publicação automática e é sugerido como `admin.<stack>.<zona local>` no servidor Local. Sem ele, nada muda. / `publish.template` accepts a `subdomain` per publication, used by automatic publishing and by the suggested local domain.
 
+### Chat fb8b155e-61ee-49b1-8487-513ce4ad3b83, serviços partilhados (2026-12-25)
+
+- feat(shared-services): serviços de infraestrutura partilhados entre stacks do mesmo servidor. No deploy, o KXF deteta PostgreSQL, MySQL/MariaDB, MongoDB, S3, Redis, Meilisearch e Centrifugo 5 no Compose e deixa escolher, por serviço, entre isolado e partilhado. Cada stack tem utilizador, password, bases de dados e buckets próprios. Redis, Meilisearch e Centrifugo ficam atrás de um gateway do KXF, com uma porta por stack e um só processo principal. / Infrastructure services shared between the stacks of a server, chosen per service on deploy; each stack has its own user, password and data. Redis, Meilisearch and Centrifugo sit behind a KXF gateway, one port per stack.
+- feat(stacks): separador «Infraestrutura»: migra os serviços de uma stack já existente para partilhados, e de volta, com os dados; se falhar, a stack volta a como estava. / Existing stacks move their services to shared ones and back, with their data.
+- feat(shared-services): página «Serviços partilhados» para criar, listar, editar, parar e eliminar, com as stacks e a utilização de cada uma. Migração `20261225190000_shared_services`. / Management page for shared services.
+- feat(env-template): diretiva `# @shared CHAVE serviço:campo` e etiquetas Compose `kxf.shared`, `kxf.shared.skip` e `kxf.shared.roles`. / `# @shared` directive and Compose labels.
+
 ### Chat ac18d50f-7d15-48f3-9310-949a085027d2 (2026-12-25)
 
 - fix(domains): o `publish.template` de uma stack levantada com `docker compose up` (ou convertida a partir dela) passa a ser encontrado: é lido da pasta do projeto no servidor, com as variáveis do `--env-file` ou do `.env`. Antes só se procurava em stacks Git e as outras apareciam como não tendo template. Essas stacks entram também em «Novo site › Template» e na publicação automática; uma pasta que já não existe dá um erro próprio. / The `publish.template` of a stack started with `docker compose up` is now read from its project folder, with its env file; before, only Git stacks were checked.
