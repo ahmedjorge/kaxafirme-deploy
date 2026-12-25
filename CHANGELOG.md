@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat fb8b155e-61ee-49b1-8487-513ce4ad3b83 (2026-12-25)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 607ed170-831b-452d-a1d2-449872f24deb (2026-12-22)
 
 - feat(domains): no servidor Local, com um Bindnet que suporta a API de integração v2 (`sites`), as publicações passam pela API: `PUT`/`DELETE /api/integrations/v1/sites/<id>`. O Bindnet gera o site, emite e renova o certificado, regista o site e adota o ficheiro escrito antes por `docker exec`. Com um Bindnet antigo mantém-se o `docker exec`, que agora apaga as pastas `ssl/kxf-*` órfãs. / Local publications go through Bindnet's integration API v2: Bindnet renders, records and renews them. Older Bindnets keep the docker exec path, which now sweeps orphan `ssl/kxf-*` folders.
