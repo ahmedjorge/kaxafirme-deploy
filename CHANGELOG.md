@@ -3,7 +3,8 @@
 ## Unreleased
 ### Chat 1590eb35-b56e-46f8-9fb6-5d75733a3622 (2026-12-26)
 
-_(reserved — no entries yet)_
+- feat(backups): teste de restauro. Logo após cada backup, o KXF restaura a cópia guardada num container ou volume temporário, isolado e sem rede, e regista se funcionou. A opção existe por target no plano e começa ligada. Se falhar, o job termina com erro e alerta, o backup é mantido e a retenção não corre. Abrange dumps, backups físicos, pgBackRest, volumes, containers e snapshots, na instalação local e nos agentes 2.20.0. Ver [docs/backup-restore-test.md](docs/backup-restore-test.md). / Restore test: right after each backup, KXF restores the stored copy into a temporary, isolated container or volume without network and records whether it worked. The option is per target in the plan and starts on. On failure the job ends with an error and an alert, the backup is kept and the retention does not run. It covers dumps, physical backups, pgBackRest, volumes, containers and snapshots, on the local installation and on agents 2.20.0.
+- chore(migration): o teste de restauro é ligado em todas as regras dos planos ativos (e nas regras ativas sem plano), na base central e nos agentes. / The restore test is turned on for every rule of the active plans (and active rules without a plan), in the central database and in the agents.
 
 
 ### Correções de segurança (2026-12-25)
