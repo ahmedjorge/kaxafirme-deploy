@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 1590eb35-b56e-46f8-9fb6-5d75733a3622 (2026-12-26)
+
+_(reserved — no entries yet)_
+
+
 ### Correções de segurança (2026-12-25)
 
 - feat(cli): o `kaxf` recusa um `git push` com credenciais Docker ou com um histórico já substituído por ter uma senha. O hook é instalado por qualquer comando `kaxf` no repositório. / `kaxf` refuses a `git push` with Docker credentials, or with a history that was replaced because it had a password. Any `kaxf` command in the repository installs the hook.
@@ -9,6 +14,14 @@
 - fix(security): reforço da autorização, do login e da gestão de contas, e menos dados sensíveis nas respostas da API. / Stronger authorization, sign-in and account management, and less sensitive data in API answers.
 - fix(security): os canais de tempo real exigem um token próprio. **A infraestrutura (Centrifugo), o backend e o frontend têm de ser atualizados juntos.** / Realtime channels need their own token. **Update Centrifugo, backend and frontend together.**
 - fix(security): o instalador do MinIO escuta em `127.0.0.1` por omissão; para aceitar ligações externas, indique `MINIO_BIND_ADDRESS`. / The MinIO installer listens on `127.0.0.1` by default; set `MINIO_BIND_ADDRESS` to accept external connections.
+
+### Chat fb8b155e-61ee-49b1-8487-513ce4ad3b83, stacks locais (2026-12-25)
+
+- feat(cli): `kxf domains` publica os domínios de uma stack local pelo KaxaFirme: pelo `publish.template`, automaticamente sob um domínio base (`--auto`) ou um serviço diretamente; também lista, retoma e remove. / `kxf domains` publishes the domains of a local stack through KaxaFirme: from its `publish.template`, automatically under a base domain, or one service directly.
+- fix(domains): a publicação automática volta a publicar o que falta quando várias publicações do template usam o mesmo container e porta. / Automatic publishing no longer skips a missing publication when another one of the template uses the same container and port.
+- docs(security): norma obrigatória de segurança e dados sensíveis no `AGENTS.md`, para agentes de IA e pessoas. / Mandatory security and sensitive-data rules in `AGENTS.md`.
+- feat(stacks): uma stack levantada à mão numa pasta do servidor é operada sem conversão: aplicar os ficheiros da pasta, recriar containers, «Iniciar» depois de um «Down», ver o Compose e usar serviços partilhados. A pasta nunca é alterada. / A stack started by hand in a folder of the server is operated without converting it; the folder is never changed.
+- fix(stacks): cada serviço é aplicado com os ficheiros Compose que o levantaram. Antes, bastava um serviço ter sido levantado com outros ficheiros para a pasta deixar de ser reconhecida, e a conversão reconstruía o Compose a partir dos containers. / Services started with different Compose files no longer hide the project folder.
 
 ### Chat 50a19829-940f-4acc-b6d4-690efdbafec3 (2026-12-25)
 
