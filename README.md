@@ -195,4 +195,9 @@ em `.env.<stage>`, sem importar o projeto para o KXF e sem precisar do servidor.
 ficheiro existente mantém valores, comentários e variáveis próprias, e nada é gravado antes da revisão. Ver
 [`docs/env-resolve.md`](docs/env-resolve.md).
 
+### Publicar os domínios de uma stack local
+
+`kxf domains publish`, na pasta do projeto, publica no Bindnet os domínios do `publish.template`; `--auto` publica tudo sob um
+domínio base e `kxf domains publish <serviço> <domínio>` publica um serviço. Ver [`docs/kxf-domains.md`](docs/kxf-domains.md).
+
 Configuração unificada: [`kaxf.yml`](kaxf.yml); binários e compatibilidade de promoção: [guia KXF](docs/kxf-binaries.md).

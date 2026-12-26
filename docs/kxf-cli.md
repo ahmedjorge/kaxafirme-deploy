@@ -9,6 +9,7 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 | `kxf init` | Inicializa o projeto na pasta atual, mesmo sem manifesto existente. |
 | `kxf run\|stop\|dev\|watch` | Opera os serviços e o ambiente de desenvolvimento do projeto. |
 | `kxf check\|env\|context` | Verifica requisitos, gera ficheiros de ambiente e exporta ou serve o contexto do projeto. |
+| `kxf domains list\|publish\|retry\|remove` | Publica os domínios da stack local da pasta atual, pelo `publish.template`, automaticamente ou serviço a serviço; ver [guia](kxf-domains.md). |
 | `kxf promote <args>` | Port nativo em Go de todo o `bin/promote` (plan, stage, publish, republish, build, pull, downgrade, status, stages, normalize, auth, install, env, declare, run, stop, dev, watch, check, init, context, `--dockerhub` multi-conta). Corre em Linux, macOS e Windows sem Bash. O projeto é a pasta atual (ou uma acima), `KXF_HOME`, ou o guardado com `kxf home set <dir>`; os assets (`bin/src/repo/*.yml`, `dockerize`, `context_export_*.py`) continuam a ser lidos de `bin/`. `tsc`, `node`, `python3` e `docker` continuam a ser necessários onde o Bash já os usava. |
 | `kxf bin <action> [targets...]` | Builds nativos concorrentes, assinatura KXF, releases GitHub, limpeza, instalação e instaladores. Configuração em `kaxf.yml`; ver [guia](kxf-binaries.md). |
 | `kxf sign <args>` | Assinatura Authenticode remota (antigo `kxf-sign`; ver [binary-signing.md](binary-signing.md)). |

@@ -15,6 +15,7 @@ import (
 	"kaxafirme/kxf/internal/binary/updaterkit"
 	"kaxafirme/kxf/internal/completion"
 	"kaxafirme/kxf/internal/desk"
+	"kaxafirme/kxf/internal/domains"
 	"kaxafirme/kxf/internal/envui"
 	"kaxafirme/kxf/internal/guard"
 	"kaxafirme/kxf/internal/home"
@@ -33,6 +34,7 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
   kxf auth create|copy|setup|list
   kxf init|run|stop|dev|watch|check|env|context [args...]
   kxf env resolve [<stage>]  resolve the project's .env.template into .env.<stage> in a window with KaxaFirme's form
+  kxf domains <command>      list|publish|retry|remove the domains of a local stack, through the local KaxaFirme
   kxf sign <args...>         sign Windows executables with the KaxaFirme certificate (formerly kxf-sign)
   kxf desk <action>          start|stop|restart|status|logs of the installed native desk service
   kxf reinstall '*'|cli|desk  rebuild and reinstall from the KaxaFirme checkout (make bin-build[-X] bin-reinstall[-X])
@@ -97,6 +99,8 @@ func dispatch(args []string, getenv func(string) string, stdin io.Reader, stdout
 		return promote.RunRoot(args[0], rest, getenv, stdin, stdout, stderr)
 	case "auth", "init", "run", "stop", "dev", "watch", "check", "context":
 		return promote.RunRoot(args[0], rest, getenv, stdin, stdout, stderr)
+	case "domains":
+		return domains.Run(rest, getenv, stdin, stdout, stderr)
 	case "sign":
 		return sign.Main(rest, getenv, stdout, stderr)
 	case "desk":

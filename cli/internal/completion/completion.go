@@ -7,7 +7,7 @@ _kxf() {
   local cur="${COMP_WORDS[COMP_CWORD]}" first="${COMP_WORDS[1]}"
   COMPREPLY=()
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "auth init run stop dev watch check env context bin service reinstall promote sign desk home version completion help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "auth init run stop dev watch check env context domains bin service reinstall promote sign desk home version completion help" -- "$cur") )
     return
   fi
   if [ "$first" = env ]; then
@@ -19,6 +19,16 @@ _kxf() {
       else COMPREPLY=( $(compgen -W "$(kxf env resolve __stages 2>/dev/null)" -- "$cur") ); fi
       return
     fi
+  fi
+  if [ "$first" = domains ]; then
+    if [ "${COMP_WORDS[COMP_CWORD-1]}" = --dir ]; then COMPREPLY=( $(compgen -d -- "$cur") )
+    elif [ "$COMP_CWORD" -eq 2 ]; then COMPREPLY=( $(compgen -W "list publish retry remove -h --help" -- "$cur") )
+    elif [[ "$cur" == -* ]]; then
+      local dopts="--dir --stack --kxf --dry-run --yes -h --help"
+      [ "${COMP_WORDS[2]}" = publish ] && dopts="$dopts --auto --domain --only --name --health --no-ssl --own-certificates"
+      COMPREPLY=( $(compgen -W "$dopts" -- "$cur") )
+    fi
+    return
   fi
   case "$first" in
     auth|init|run|stop|dev|watch|check|env|context)

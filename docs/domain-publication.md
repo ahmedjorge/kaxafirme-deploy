@@ -172,6 +172,8 @@ containers usam a configuração migrada partilhada. O arquivo integral está em
 `/data/nginx-migrations` dentro do agente remoto. Se o preflight bloquear uma migração,
 resolva o motivo apresentado e atualize a página para gerar um plano novo.
 
+Na linha de comandos, `kxf domains` publica as stacks deste computador: ver [kxf-domains.md](kxf-domains.md).
+
 ## API KaxaFirme
 
 - GET `/domains/:serverId/setup` (preflight); POST the same path `{ planId, confirmation }` (só `servers.manage`)

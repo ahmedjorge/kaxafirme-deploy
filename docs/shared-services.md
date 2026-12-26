@@ -31,6 +31,8 @@ no Compose (`postgres`, `postgres.dom`) continuam a funcionar.
 As variáveis são reconhecidas pelo nome que as imagens oficiais usam, ou pela diretiva `# @shared` (ver os guias de
 `.env.template`). Um serviço com IP fixo, `network_mode` ou replica set não pode ser partilhado, e o KXF diz porquê.
 
+Uma stack local (levantada à mão numa pasta) também pode usar serviços partilhados, sem conversão: ver [local-stacks.md](local-stacks.md).
+
 ## Migrar uma stack existente
 
 No separador **Infraestrutura** da stack. A stack para enquanto os dados são copiados e a cópia é verificada antes de arrancar.
