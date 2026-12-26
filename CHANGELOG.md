@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+### Consumo de recursos (2026-12-26)
+
+- fix(servers): medir o espaço usado pelo Docker deixa de ocupar o disco sem parar. As listas de volumes e de espaço partilham uma só medição, nunca há duas ao mesmo tempo no mesmo servidor, e o resultado vale mais tempo quanto mais demorar a obter (5 a 30 min). Alterar volumes ou imagens continua a medir de novo. / Measuring Docker disk usage no longer keeps the disk busy: volume and usage lists share one measurement, a server never runs two at once, and a result lasts longer the longer it took (5 to 30 min). Changing volumes or images still measures again.
+- fix(servers): a lista de volumes passa a mostrar o tamanho de todos os volumes medidos. / The volume list now shows the size of every measured volume.
+- chore(infra): os healthchecks correm a cada 30 s depois do arranque. / Health checks run every 30 s after start-up.
+
 ### Chat 338eb2c6-8bec-4f11-99f7-522e4b3111a0 (2026-12-26)
 
 _(reserved — no entries yet)_

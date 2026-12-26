@@ -14,9 +14,11 @@ services:
       - pgdata_kaxafirme:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kaxafirme}"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
-      retries: 20
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
     networks:
       domains:
         aliases:
@@ -40,9 +42,11 @@ services:
       - redisdata_kaxafirme:/data
     healthcheck:
       test: ["CMD-SHELL", "if [ -n \"$$REDIS_PASSWORD\" ]; then redis-cli -a \"$$REDIS_PASSWORD\" PING; else redis-cli PING; fi"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
-      retries: 20
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
     networks:
       domains:
         aliases:
@@ -60,9 +64,11 @@ services:
       - miniodata_kaxafirme:/data
     healthcheck:
       test: ["CMD", "silo", "healthcheck", "ready"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
-      retries: 20
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
     networks:
       domains:
         aliases:
