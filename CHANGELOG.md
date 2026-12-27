@@ -9,7 +9,10 @@
 
 ### Chat 338eb2c6-8bec-4f11-99f7-522e4b3111a0 (2026-12-26)
 
-_(reserved — no entries yet)_
+- feat(domains): ao escrever um domínio, o KXF diz logo se está livre no Bindnet ou no nginx do servidor, quem o usa e se pode ser substituído. Aplica-se às publicações manual, por serviço, pelo `publish.template` e automática. / While a domain is typed, KXF tells whether it is free in Bindnet or in the server's nginx, who uses it and whether it can be replaced, in every way of publishing.
+- feat(domains): substituir, com confirmação, o site ou a publicação que já usa o domínio. O site anterior é desativado, o ficheiro fica guardado e é reposto se a publicação falhar. Uma publicação substituída fica «Substituída» e pode ser retomada. Sites do Bindnet, aplicações integradas por ele e `conf.d` são protegidos. No Local exige um Bindnet com a capacidade `site-replace`. / Replace, after confirmation, the site or publication that already uses the domain: it is disabled, its file is kept, and it is restored on failure. On the Local server it needs a Bindnet with `site-replace`.
+- feat(domains): «Verificar e retomar» numa publicação falhada mostra o que ocupa o domínio e oferece a substituição. / "Check and resume" on a failed publication shows what holds the domain and offers to replace it.
+- fix(domains): um site desativado, ou um curinga que apenas cobre o nome, deixa de contar como domínio em uso; ao editar, o site da própria publicação no Bindnet também não conta. / Disabled sites, wildcards that merely cover the name and the publication's own Bindnet site no longer count as "in use".
 
 
 ### Chat 1590eb35-b56e-46f8-9fb6-5d75733a3622 (2026-12-26)

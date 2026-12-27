@@ -94,10 +94,11 @@ TCP exposta e ligação à `wnet`. No servidor remoto, requer o agente v2 e o ng
 gerido instalado. O backend confirma novamente o alias e a porta no Docker.
 
 1. **Domínios permitidos**: um ou mais nomes públicos (validados). Só esses nomes
-   chegam ao serviço (`server_name`). **Verificar DNS** mostra, por domínio, se aponta
+   chegam ao serviço (`server_name`). **Verificar domínios** (também automático ao escrever) mostra, por domínio, se aponta
    para este servidor, para outro, ou se não tem registo (comparado com os endereços
    do servidor e os endereços públicos das definições de certificados). Um domínio
-   já servido por outro site do nginx, ou por outra publicação, é recusado.
+   já servido por outro site do nginx, ou por outra publicação, só é aceite com a
+   substituição confirmada (ver [Domínios já em uso](#domínios-já-em-uso)).
 2. **Segurança**: Sem SSL, Let's Encrypt (ACME HTTP-01, renovação automática pelo
    agente) ou Autoassinado; HTTPS pode redirecionar HTTP com 308.
 3. **Zonas de acesso**: por omissão o site novo recebe as zonas por omissão do
@@ -123,6 +124,26 @@ mesmo nome nunca são sobrescritos.
 Editar uma publicação reescreve o site com os novos domínios e emite o certificado
 para os novos nomes; as zonas existentes do site mantêm-se. Remover desativa e apaga
 o site; os certificados ficam na página Domínios.
+
+### Domínios já em uso
+
+A verificação diz, por domínio, se está livre e quem o usa. No servidor Local pergunta ao
+Bindnet (`POST /api/integrations/v1/sites/availability`, capacidade `site-replace`); num
+servidor remoto lê o nginx gerido. Só contam sites ativos com o nome exato: um curinga que
+o cubra é informação, porque o nginx prefere o nome exato.
+
+Para substituir, o utilizador confirma os sites ou publicações mostrados e o pedido leva
+`replace: { sites: [nomes], publications: [ids] }`. O servidor volta a verificar e responde
+409 se houver um conflito que não foi confirmado. Depois:
+
+- o site anterior é desativado, com todos os seus domínios, e o ficheiro fica guardado;
+- se a publicação falhar, é reativado;
+- uma publicação do KXF substituída fica no estado `replaced` e pode ser retomada;
+- remover a nova publicação não reativa o site anterior: ative-o na página Domínios.
+
+Não podem ser substituídos: sites gerados pelo Bindnet, aplicações integradas por ele,
+ficheiros de `conf.d`, nomes do painel do Bindnet, sites de outra integração e publicações
+em curso. Com um Bindnet sem `site-replace`, é preciso atualizá-lo primeiro.
 
 ### Publicações anteriores (Nginx UI)
 
@@ -184,8 +205,9 @@ Na linha de comandos, `kxf domains` publica as stacks deste computador: ver [kxf
 - GET `/resources/containers/:serverId/:container/publication-target`
 - GET `/domain-publications/:serverId?container=...`
 - POST `/domain-publications/:serverId/:container` (`zones` opcional: lista de países; `[]` abre a todos)
+- POST e PATCH de publicações, `/retry` e `/auto-publish` aceitam `replace: { sites, publications }`
 - PATCH `/domain-publications/:id`; POST `/domain-publications/:id/retry`; DELETE `/domain-publications/:id`
-- POST `/domain-publications/:serverId/dns` `{ domains }`
+- POST `/domain-publications/:serverId/dns` `{ domains, publicationId? }`: DNS, `available`, `verified` e `usage` (com `conflict` `replace`|`blocked` e `reason`)
 - GET `/domain-publications/:serverId/detected`; POST `/domain-publications/:serverId/adopt` `{ name, container }`
 
 Leitura exige `servers.view`, publicação exige `servers.manage` e configuração
