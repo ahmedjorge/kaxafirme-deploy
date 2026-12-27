@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+### Cópias de segurança do Bindnet (2026-12-27)
+
+- feat(backups): o KXF guarda as cópias de segurança do Bindnet integrado. A regra é criada sozinha, uma só vez, quando o Bindnet dá essa permissão: diária, 14 cópias, num só armazenamento. As cópias chegam já cifradas; o KXF não as consegue ler nem restaurar. Ver [docs/bindnet-backup.md](docs/bindnet-backup.md). / KXF keeps the backups of the integrated Bindnet. The rule is created once, on its own, when Bindnet allows it: daily, 14 copies, in a single storage. Copies arrive encrypted; KXF can neither read nor restore them.
+- feat(integrations): o Bindnet lista e descarrega as suas próprias cópias, só a partir da rede privada e com uma chave de que o KXF guarda apenas o hash. / Bindnet lists and downloads its own copies, only from the private network and with a key of which KXF stores just the hash.
+- chore(migration): tipo de target `BINDNET`. **Uma versão anterior do KXF não lê esse tipo**: para voltar atrás, elimine antes a regra do Bindnet. / New `BINDNET` target type. **An older KXF cannot read it**: delete the Bindnet rule before going back.
+
 ### Consumo de recursos (2026-12-26)
 
 - fix(servers): medir o espaço usado pelo Docker deixa de ocupar o disco sem parar. As listas de volumes e de espaço partilham uma só medição, nunca há duas ao mesmo tempo no mesmo servidor, e o resultado vale mais tempo quanto mais demorar a obter (5 a 30 min). Alterar volumes ou imagens continua a medir de novo. / Measuring Docker disk usage no longer keeps the disk busy: volume and usage lists share one measurement, a server never runs two at once, and a result lasts longer the longer it took (5 to 30 min). Changing volumes or images still measures again.
