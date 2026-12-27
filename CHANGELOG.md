@@ -5,6 +5,11 @@
 
 _(reserved — no entries yet)_
 
+### Cópias de segurança do Bindnet (2026-12-27)
+
+- feat(backups): o KXF guarda as cópias de segurança do Bindnet integrado. A regra é criada sozinha, uma só vez, quando o Bindnet dá essa permissão: diária, 14 cópias, num só armazenamento. As cópias chegam já cifradas; o KXF não as consegue ler nem restaurar. Ver [docs/bindnet-backup.md](docs/bindnet-backup.md). / KXF keeps the backups of the integrated Bindnet. The rule is created once, on its own, when Bindnet allows it: daily, 14 copies, in a single storage. Copies arrive encrypted; KXF can neither read nor restore them.
+- feat(integrations): o Bindnet lista e descarrega as suas próprias cópias, só a partir da rede privada e com uma chave de que o KXF guarda apenas o hash. / Bindnet lists and downloads its own copies, only from the private network and with a key of which KXF stores just the hash.
+- chore(migration): tipo de target `BINDNET`. **Uma versão anterior do KXF não lê esse tipo**: para voltar atrás, elimine antes a regra do Bindnet. / New `BINDNET` target type. **An older KXF cannot read it**: delete the Bindnet rule before going back.
 
 ### Consumo de recursos (2026-12-26)
 
