@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat 03e472ff-ea67-471f-852b-7a7e0f5c29d3 (2026-12-27)
+
+_(reserved — no entries yet)_
+
+
 ### Consumo de recursos (2026-12-26)
 
 - fix(servers): medir o espaço usado pelo Docker deixa de ocupar o disco sem parar. As listas de volumes e de espaço partilham uma só medição, nunca há duas ao mesmo tempo no mesmo servidor, e o resultado vale mais tempo quanto mais demorar a obter (5 a 30 min). Alterar volumes ou imagens continua a medir de novo. / Measuring Docker disk usage no longer keeps the disk busy: volume and usage lists share one measurement, a server never runs two at once, and a result lasts longer the longer it took (5 to 30 min). Changing volumes or images still measures again.
