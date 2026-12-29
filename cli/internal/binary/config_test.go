@@ -66,25 +66,25 @@ func TestManifestAliasesAndVersionSafety(t *testing.T) {
 			}
 		})
 	}
-	dir := t.TempDir()
-	unlock, e := lock(dir, false)
+	c := Config{Project: "locked"}
+	unlock, e := lock(c, false)
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = lock(dir, false); e == nil {
+	if _, e = lock(c, false); e == nil {
 		t.Fatal("concurrent lock succeeded")
 	}
 	unlock()
-	if _, e = os.Stat(filepath.Join(dir, "dist", ".kxf-lock")); !os.IsNotExist(e) {
+	if _, e = os.Stat(filepath.Join(releases(c), ".kxf-lock")); !os.IsNotExist(e) {
 		t.Fatal(e)
 	}
 	// A lock left by a process that no longer runs (killed, Ctrl+C) is taken over.
-	stale := filepath.Join(dir, "dist", ".kxf-lock")
+	stale := filepath.Join(releases(c), ".kxf-lock")
 	if e = os.MkdirAll(stale, 0o700); e != nil {
 		t.Fatal(e)
 	}
 	_ = os.WriteFile(filepath.Join(stale, "pid"), []byte("999999999"), 0o600)
-	unlock, e = lock(dir, false)
+	unlock, e = lock(c, false)
 	if e != nil {
 		t.Fatal("stale lock not taken over:", e)
 	}
@@ -92,7 +92,7 @@ func TestManifestAliasesAndVersionSafety(t *testing.T) {
 	_ = os.MkdirAll(stale, 0o700)
 	_ = os.WriteFile(filepath.Join(stale, "pid"), []byte("999999999"), 0o600)
 	var out strings.Builder
-	if e = unlockCommand(dir, &out); e != nil {
+	if e = unlockCommand(c, &out); e != nil {
 		t.Fatal(e)
 	}
 	if _, e = os.Stat(stale); !os.IsNotExist(e) {
@@ -104,12 +104,12 @@ func TestRefusesSymlinkedOutput(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("symlinks require extra permissions")
 	}
-	dir, outside := t.TempDir(), t.TempDir()
-	if e := os.Symlink(outside, filepath.Join(dir, "dist")); e != nil {
+	c, outside := Config{Project: "linked"}, t.TempDir()
+	if e := os.Symlink(outside, releases(c)); e != nil {
 		t.Fatal(e)
 	}
-	if _, e := lock(dir, false); e == nil {
-		t.Fatal("wrote through dist symlink")
+	if _, e := lock(c, false); e == nil {
+		t.Fatal("wrote through a symlinked releases folder")
 	}
 	entries, e := os.ReadDir(outside)
 	if e != nil || len(entries) != 0 {

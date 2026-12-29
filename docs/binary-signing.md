@@ -23,7 +23,7 @@ de uma CA pública (`SIGN_PFX`).
 2. **Criar autoridade**, uma única vez. A raiz não pode ser substituída sem reinstalar a confiança.
 3. Adicione um produto por aplicação (`kaxafirme`, `flowcore`, `flowdocs`, `wharnex-desk`).
 4. **Emitir token** no produto. O token tem só a permissão `signing.sign` e só assina esse produto.
-5. Instale o cliente na máquina de compilação: `make bin-install-cli` (requer Go) instala o `kxf` (alias `kaxf`), que traz `kxf sign`.
+5. Instale o cliente na máquina de compilação: `./scripts/bin-tool.sh install cli` (requer Go; já com o `kxf` instalado, `kaxf bin install cli`) instala o `kxf` (alias `kaxf`), que traz `kxf sign`.
 
 ## Na compilação
 

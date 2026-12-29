@@ -15,6 +15,7 @@ var signingMessages = map[string]string{
 	"Automatic signing requires a local Docker socket; set KXF_URL and KXF_SIGN_TOKEN for a remote instance": "A assinatura automática exige um socket Docker local; defina KXF_URL e KXF_SIGN_TOKEN para uma instância remota",
 	"No running local KaxaFirme backend found; start it or set KXF_URL and KXF_SIGN_TOKEN":                   "Não foi encontrado um backend KaxaFirme local em execução; inicie-o ou defina KXF_URL e KXF_SIGN_TOKEN",
 	"Multiple local KaxaFirme installations found; select one with KXF_URL and KXF_SIGN_TOKEN":               "Foram encontradas várias instalações KaxaFirme locais; escolha uma com KXF_URL e KXF_SIGN_TOKEN",
+	"Cannot save the signing token in the project's environment file":                                        "Não foi possível guardar o token de assinatura no ficheiro de ambiente do projeto",
 	"Local KaxaFirme signing failed; check the signing configuration and an active administrator account":    "A assinatura pelo KaxaFirme local falhou; verifique a configuração de assinatura e a existência de uma conta de administrador ativa",
 	"Invalid response from the local KaxaFirme signing service":                                              "Resposta inválida do serviço de assinatura KaxaFirme local",
 }

@@ -9,19 +9,20 @@ source scripts/lib.sh
 need go; need node; need npm; need rsync
 check_services
 VER=$(version)
-OUT=dist/linux; rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/config"
+DIST="${KXF_DIST:-${KXF_RELEASES:-$HOME/kaxf-apps/releases}/kaxafirme}/desk"
+OUT=$DIST/linux; rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/config"
 
-go_bin linux "$ROOT_DIR/supervisor" "$ROOT_DIR/$OUT/bin/kaxafirme-supervisor" .
-go_bin linux "$ROOT_DIR/launcher"   "$ROOT_DIR/$OUT/kaxafirme-desk" . "-X main.version=$VER"
-go_bin linux "$ROOT_DIR/uninstaller" "$ROOT_DIR/$OUT/kaxafirme-uninstall" .
-build_backup_agent linux "$ROOT_DIR/$OUT/bin"
-build_web "$ROOT_DIR/$OUT/web"
-build_backend linux "$ROOT_DIR/$OUT/backend"
+go_bin linux "$ROOT_DIR/supervisor" "$OUT/bin/kaxafirme-supervisor" .
+go_bin linux "$ROOT_DIR/launcher"   "$OUT/kaxafirme-desk" . "-X main.version=$VER"
+go_bin linux "$ROOT_DIR/uninstaller" "$OUT/kaxafirme-uninstall" .
+build_backup_agent linux "$OUT/bin"
+build_web "$OUT/web"
+build_backend linux "$OUT/backend"
 cp config/supervisor.template.json "$OUT/config/"
 
 if [ -z "${SKIP_DESKTOP:-}" ]; then
-  (cd desktop && (npm ci || npm install) && npm run pack:linux) || { echo "Falha ao empacotar o desktop (SKIP_DESKTOP=1 para saltar)." >&2; exit 1; }
-  rm -rf "$OUT/desktop" && cp -r desktop/dist/linux-unpacked "$OUT/desktop"
+  (cd desktop && (npm ci || npm install) && npm run pack:linux -- "-c.directories.output=$DIST/desktop") || { echo "Falha ao empacotar o desktop (SKIP_DESKTOP=1 para saltar)." >&2; exit 1; }
+  rm -rf "$OUT/desktop" && cp -r "$DIST/desktop/linux-unpacked" "$OUT/desktop"
 fi
 # instalador e desinstalador acompanham o pacote
 mkdir -p "$OUT/installer"; cp installer/install.sh installer/uninstall.sh installer/fetch-deps.sh installer/deps.json "$OUT/installer/"

@@ -17,9 +17,9 @@ import (
 // execute runs the binary as a child that ends with the launcher (a job object closed with
 // the launcher kills it), passes the console and exit code through, and waits: the service
 // host stops the service by ending the launcher.
-func execute(binary string, args []string) int {
+func execute(binary, dir string, args []string) int {
 	cmd := exec.Command(binary, args...)
-	cmd.Dir = filepath.Dir(binary)
+	cmd.Dir = dir
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	job, _ := windows.CreateJobObject(nil, nil)
 	if job != 0 {

@@ -3,6 +3,11 @@
 #ifndef Version
   #define Version "0.0.0.0"
 #endif
+; Os artefactos ficam fora do projeto, na pasta de releases do kaxf.
+#define Dist GetEnv("KXF_DIST")
+#if Dist == ""
+  #define Dist GetEnv("USERPROFILE") + "\kaxf-apps\releases\kaxafirme"
+#endif
 [Setup]
 AppName=KaxaFirme Desk
 AppVersion={#Version}
@@ -10,9 +15,9 @@ AppPublisher=Manoxum
 DefaultDirName={commonpf}\KaxaFirme Desk
 PrivilegesRequired=admin
 OutputBaseFilename=KaxaFirmeDesk-Setup-{#Version}
-OutputDir=..\dist\release
+OutputDir={#Dist}\desk\release
 [Files]
-Source: "..\dist\win32\*"; DestDir: "{app}"; Flags: recursesubdirs
+Source: "{#Dist}\desk\win32\*"; DestDir: "{app}"; Flags: recursesubdirs
 Source: "install.ps1"; DestDir: "{app}\installer"
 Source: "deps.json"; DestDir: "{app}\installer"
 [Icons]

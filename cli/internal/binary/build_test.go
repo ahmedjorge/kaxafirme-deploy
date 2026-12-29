@@ -118,7 +118,7 @@ bin:
 		t.Fatalf("signed %d", count.Load())
 	}
 	for _, j := range jobs {
-		if !ready(filepath.Join(dir, "dist", "1.2.3", artifact(c, j.Name, "1.2.3", p)), c, "1.2.3", j) {
+		if !ready(filepath.Join(releases(c), "1.2.3", artifact(c, j.Name, "1.2.3", p)), c, "1.2.3", j) {
 			t.Fatal("signed artifact not reusable")
 		}
 	}
@@ -133,7 +133,7 @@ bin:
 	if e = execute(dir, o, env, strings.NewReader(""), io.Discard, io.Discard); e == nil {
 		t.Fatal("accepted failed build")
 	}
-	if !ready(filepath.Join(dir, "dist", "1.2.3", artifact(c, "one", "1.2.3", p)), c, "1.2.3", jobs[0]) {
+	if !ready(filepath.Join(releases(c), "1.2.3", artifact(c, "one", "1.2.3", p)), c, "1.2.3", jobs[0]) {
 		t.Fatal("failed build removed previous version")
 	}
 	put(t, dir, "main.go", "package main\nfunc main() {}\n")
@@ -146,24 +146,24 @@ bin:
 	if e = execute(dir, o, denied, strings.NewReader(""), io.Discard, io.Discard); e == nil {
 		t.Fatal("accepted unsigned build")
 	}
-	if !ready(filepath.Join(dir, "dist", "1.2.3", artifact(c, "one", "1.2.3", p)), c, "1.2.3", jobs[0]) {
+	if !ready(filepath.Join(releases(c), "1.2.3", artifact(c, "one", "1.2.3", p)), c, "1.2.3", jobs[0]) {
 		t.Fatal("signing failure removed previous version")
 	}
 	o.names = []string{"one"}
 	if e = execute(dir, o, env, strings.NewReader(""), io.Discard, io.Discard); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = os.Stat(filepath.Join(dir, "dist", "1.2.3", artifact(c, "one", "1.2.3", p))); !os.IsNotExist(e) {
+	if _, e = os.Stat(filepath.Join(releases(c), "1.2.3", artifact(c, "one", "1.2.3", p))); !os.IsNotExist(e) {
 		t.Fatal("old target not removed")
 	}
-	put(t, dir, "dist/1.2.4/unrelated.txt", "keep")
+	put(t, releases(c), "1.2.4/unrelated.txt", "keep")
 	if e = clean(dir, c, []string{"one"}, nil); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = os.Stat(filepath.Join(dir, "dist/1.2.4/unrelated.txt")); e != nil {
+	if _, e = os.Stat(filepath.Join(releases(c), "1.2.4/unrelated.txt")); e != nil {
 		t.Fatal("removed unrelated file")
 	}
-	if !ready(filepath.Join(dir, "dist", "1.2.3", artifact(c, "two", "1.2.3", p)), c, "1.2.3", jobs[1]) {
+	if !ready(filepath.Join(releases(c), "1.2.3", artifact(c, "two", "1.2.3", p)), c, "1.2.3", jobs[1]) {
 		t.Fatal("removed unselected target")
 	}
 }
@@ -182,13 +182,13 @@ func TestInstallerCrossCompilation(t *testing.T) {
 	c.Bin.Targets = map[string]Target{"app": target}
 	for _, p := range []Platform{{"linux", "amd64"}, {"darwin", "arm64"}, {"windows", "amd64"}} {
 		j := job{"app", p}
-		put(t, dir, filepath.Join("dist", "1", artifact(c, "app", "1", p)), "payload")
+		put(t, releases(c), filepath.Join("1", artifact(c, "app", "1", p)), "payload")
 
 		if e := installer(dir, c, "1", j, installerKinds, env, io.Discard, io.Discard); e != nil {
 			t.Fatal(e)
 		}
 		for _, kind := range installerKinds {
-			if _, e := os.Stat(filepath.Join(dir, "dist", "1", installerName(c, "app", "1", p, kind))); e != nil {
+			if _, e := os.Stat(filepath.Join(releases(c), "1", installerName(c, "app", "1", p, kind))); e != nil {
 				t.Fatalf("%s installer missing: %v", kind, e)
 			}
 		}

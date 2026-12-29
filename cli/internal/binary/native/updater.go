@@ -1,13 +1,10 @@
 package native
 
 import (
-	"bytes"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 )
 
 // The KXF updater is shared by every KXF application of the computer (Windows) or of the
@@ -32,14 +29,13 @@ func updaterPath() (string, error) {
 	}
 }
 
-// UpdaterCurrent reports whether the installed updater is this exact program.
+// UpdaterCurrent reports whether the installed updater stays: it is this program, or a newer one.
 func UpdaterCurrent(program []byte) bool {
 	p, e := updaterPath()
 	if e != nil || len(program) == 0 {
 		return true
 	}
-	b, e := os.ReadFile(p)
-	return e == nil && bytes.Equal(b, program)
+	return !replaces(program, p)
 }
 
 // InstallUpdater installs (or replaces) the updater and runs it as a service. On Windows it
@@ -54,7 +50,6 @@ func InstallUpdater(program, icon []byte) error {
 	if runtime.GOOS == "darwin" {
 		defer updaterUninstallEntry()
 	}
-	defer installCLI(program) // kxf (service …) in the PATH
 	if runtime.GOOS == "windows" {
 		// Elevated here: the machine's Apps & features entry, also for an updater already current
 		// (installed by an older setup that only wrote the user's entry, or none).
@@ -67,6 +62,9 @@ func InstallUpdater(program, icon []byte) error {
 		}()
 	}
 	if UpdaterCurrent(program) {
+		if p, e := updaterPath(); e == nil {
+			keep(p, program)
+		}
 		return nil
 	}
 	p, e := updaterPath()
@@ -248,61 +246,4 @@ func updaterUninstallKey(root, p string) error {
 		}
 	}
 	return nil
-}
-
-// installCLI puts the KXF runtime CLI (`kxf service …`, a copy of the updater program) in
-// the user's PATH as kxf and kaxf. A kxf that is not a runtime copy (the developer CLI) is
-// never replaced nor shadowed: then nothing is installed.
-func installCLI(program []byte) {
-	if len(program) == 0 {
-		return
-	}
-	dir, e := cliDir()
-	if e != nil {
-		return
-	}
-	ext := ""
-	if runtime.GOOS == "windows" {
-		ext = ".exe"
-	}
-	for _, name := range []string{"kxf", "kaxf"} {
-		target := filepath.Join(dir, name+ext)
-		if found, err := exec.LookPath(name); err == nil && !samePath(found, target) && !runtimeCopy(found) {
-			continue // the developer kxf answers this name
-		}
-		if b, err := os.ReadFile(target); err == nil && !bytes.Equal(b, program) && !runtimeCopy(target) {
-			continue
-		}
-		_ = placeProgram(target, program)
-	}
-	if runtime.GOOS == "windows" {
-		// The folder joins the user's PATH (new terminals see it).
-		_ = powershell("$p=[Environment]::GetEnvironmentVariable('Path','User');$d=" + ps(dir) + ";if(-not (($p -split ';') -contains $d)){[Environment]::SetEnvironmentVariable('Path',($(if($p){$p+';'}else{''})+$d),'User')}")
-	}
-}
-
-// cliDir is where the runtime CLI goes: ~/.local/bin (Linux, macOS) or
-// %LOCALAPPDATA%\Programs\KXF\bin (Windows, added to the user's PATH).
-func cliDir() (string, error) {
-	if runtime.GOOS == "windows" {
-		local := os.Getenv("LOCALAPPDATA")
-		if local == "" {
-			return "", os.ErrNotExist
-		}
-		return filepath.Join(local, "Programs", "KXF", "bin"), nil
-	}
-	h, e := os.UserHomeDir()
-	if e != nil {
-		return "", e
-	}
-	return filepath.Join(h, ".local", "bin"), nil
-}
-
-// runtimeCopy reports whether the program at path is the KXF runtime (and not the developer
-// kxf): it answers `version` with "kxf runtime".
-func runtimeCopy(path string) bool {
-	cmd := exec.Command(path, "version")
-	hide(cmd)
-	out, err := cmd.Output()
-	return err == nil && strings.HasPrefix(strings.TrimSpace(string(out)), "kxf runtime")
 }

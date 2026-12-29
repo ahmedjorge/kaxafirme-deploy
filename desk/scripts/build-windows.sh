@@ -8,24 +8,25 @@ source scripts/lib.sh
 need go; need node; need npm; need rsync
 check_services
 VER=$(version)
-OUT=dist/win32; rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/config"
+DIST="${KXF_DIST:-${KXF_RELEASES:-$HOME/kaxf-apps/releases}/kaxafirme}/desk"
+OUT=$DIST/win32; rm -rf "$OUT"; mkdir -p "$OUT/bin" "$OUT/config"
 
 # Metadados Windows (versão/manifest) nos executáveis próprios; sem -s -w (símbolos retirados aumentam os falsos positivos)
 ./scripts/winres.sh supervisor "KaxaFirme Desk Supervisor" kaxafirme-supervisor.exe "$VER"
 ./scripts/winres.sh launcher   "KaxaFirme Desk"            main.exe "$VER"
-go_bin windows "$ROOT_DIR/supervisor" "$ROOT_DIR/$OUT/bin/kaxafirme-supervisor.exe" .
+go_bin windows "$ROOT_DIR/supervisor" "$OUT/bin/kaxafirme-supervisor.exe" .
 # main.exe: launcher de entrada (subsistema GUI: sem janela de consola)
-go_bin windows "$ROOT_DIR/launcher" "$ROOT_DIR/$OUT/main.exe" . "-H=windowsgui -X main.version=$VER"
+go_bin windows "$ROOT_DIR/launcher" "$OUT/main.exe" . "-H=windowsgui -X main.version=$VER"
 # O backup-agent usa syscall.Statfs (só Unix) e opera sobre /var/lib/docker/volumes: não existe para Windows
 # (o backend usa o seu próprio caminho de reserva: BACKUP_AGENT_FALLBACK_ENABLED=true). Ver README.
-build_web "$ROOT_DIR/$OUT/web"
-build_backend windows "$ROOT_DIR/$OUT/backend"
+build_web "$OUT/web"
+build_backend windows "$OUT/backend"
 cp config/supervisor.template.json "$OUT/config/"
 
 if [ -z "${SKIP_DESKTOP:-}" ]; then
   # signAndEditExecutable=false evita exigir wine em Linux (sem ícone/versão embutidos no .exe)
-  (cd desktop && (npm ci || npm install) && npm run pack:win) || { echo "Falha ao empacotar o desktop (SKIP_DESKTOP=1 para saltar)." >&2; exit 1; }
-  rm -rf "$OUT/desktop" && cp -r desktop/dist/win-unpacked "$OUT/desktop"
+  (cd desktop && (npm ci || npm install) && npm run pack:win -- "-c.directories.output=$DIST/desktop") || { echo "Falha ao empacotar o desktop (SKIP_DESKTOP=1 para saltar)." >&2; exit 1; }
+  rm -rf "$OUT/desktop" && cp -r "$DIST/desktop/win-unpacked" "$OUT/desktop"
 fi
 # Assinatura Authenticode (por omissão sempre; ver scripts/sign-windows.sh)
 ./scripts/sign-windows.sh "$OUT"

@@ -39,6 +39,7 @@ top level, not under a new `promote:` wrapper.
 | `bin.targets.<nome>.ldflags` | string | Flags de ligação do go build padrão; `{version}` é substituído pelo VERSION. No linker flags by default; custom commands must specify their own flags. |
 | `bin.targets.<nome>.command` | string[] | Receita alternativa argv; substitui go build. Deve criar um único executável em `{output}`. Overrides default Go build; no implicit shell. |
 | `bin.targets.<nome>.prepare` | string[][] | Comandos argv em dir, uma vez por target que precise de build, antes das plataformas em paralelo. Sequential preparation before platform jobs; omitted means none. |
+| `bin.targets.<nome>.scripts` | mapping | Target de scripts: para cada ação (`build`, `release`, `publish`, `clean`, `install`, `reinstall`, `uninstall`, `installer`), a lista de comandos argv a correr em dir. Não é compatível com command/prepare. Script target: per bin action, the commands that do it. |
 | `bin.targets.<nome>.platforms` | string[] | Lista padrão do target e limite de plataformas permitidas quando preenchida. CLI pode selecionar um subconjunto; plataforma fora da lista é recusada. Default target matrix and supported-platform restriction. |
 | `bin.targets.<nome>.cgo` | boolean | Padrão false/CGO_ENABLED=0. true exige compilador C e bibliotecas para o destino. Does not install cross-compilers or native libraries. |
 | `bin.icon` | string | Logo PNG (idealmente 512×512, relativo à raiz) usado por todos os targets: ícone do executável Windows, atalhos Linux/macOS e assistente de instalação. Default PNG logo for every target; SVG is not accepted. |
@@ -143,9 +144,34 @@ Substituições em cada argumento de command / command argument substitutions:
 Command recebe KXF_OUTPUT, KXF_VERSION, KXF_PLATFORM, KXF_TARGET, KXF_PROJECT,
 GOOS, GOARCH e CGO_ENABLED. Prepare recebe KXF_VERSION e o ambiente do processo;
 não recebe uma plataforma específica, pois é anterior à matriz. Não existem
-substituições de placeholders em prepare. The executable must include its needed
+substituições de placeholders em prepare. `KXF_PLATFORMS` lista, separadas por vírgulas, as plataformas que
+vão ser compiladas, para um script de preparação preparar só o necessário. The executable must include its needed
 assets or supply them through a deliberate custom packaging recipe; the installer
 embeds one executable, not arbitrary asset directories.
+
+## Targets de scripts / Script targets
+
+Para o que não é um único executável (bibliotecas, pacotes incluídos noutro programa, instaladores com
+empacotamento próprio), um target declara `scripts` em vez da receita Go:
+
+```yaml
+bin:
+  targets:
+    desk:
+      scripts:
+        build: [[./desk/scripts/desk-build.sh, ensure]]
+        publish: [[./desk/scripts/desk-build.sh, publish]]
+```
+
+`kxf bin build desk` corre os comandos de `build` por ordem, em `dir`, com o terminal ligado, e para no primeiro
+erro. `--reinstall` usa `reinstall` se existir. Uma ação sem comandos é recusada antes de correr qualquer target.
+Os comandos recebem `KXF_ACTION`, `KXF_TARGET`, `KXF_PROJECT`, `KXF_VERSION` (vazio sem VERSION),
+`KXF_PLATFORMS` (as de `-p`, separadas por vírgulas) e `KXF_REINSTALL=1`. O kxf não assina, não regista nem
+envia nada: o que o script produz é da responsabilidade dele. Como podem publicar ou instalar fora do kxf, estes
+targets **só correm quando indicados pelo nome**; `'*'` e a omissão de targets não os incluem.
+
+Script targets run the project's own commands for each action (no kxf artifact, signing, receipt or upload) and are
+only selected by name. A missing action is refused before anything runs.
 
 ## Assinatura obrigatória / Mandatory signing
 
@@ -219,7 +245,8 @@ Flexible true permite --mode application|service|both; o instalador autónomo
 pergunta no terminal se não foi indicado. O CLI direto usa o padrão do manifesto.
 --reinstall é obrigatório para substituir uma instalação identificada. --build
 obriga a reconstruir antes de instalar; sem ele reutiliza o build atual válido
-ou compila o que faltar. Uninstall só remove instalações geridas pelo KXF.
+ou compila o que faltar. --start abre a aplicação no fim, sem prender o terminal
+(um serviço já fica a correr). Uninstall só remove instalações geridas pelo KXF.
 
 | Sistema | Aplicação / Application | Serviço / Service |
 | --- | --- | --- |

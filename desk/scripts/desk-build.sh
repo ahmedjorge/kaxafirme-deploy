@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Orquestra os builds do desk para TODAS as plataformas (Linux e Windows).
-#   desk-build.sh ensure    como build, mas só recompila se as fontes mudaram (make build)
+#   desk-build.sh ensure    como build, mas só recompila se as fontes mudaram (kaxf bin build desk)
 #   desk-build.sh clean     apaga os artefactos de build do desk (feito automaticamente após publicar; KEEP_DIST=1 mantém)
 #   desk-build.sh build     compila todas as plataformas e gera os pacotes; NÃO publica        (sem alvo make; uso interno)
-#   desk-build.sh publish   compila todas as plataformas e PUBLICA: imagens Docker Hub + release GitHub + compose.yml   (make publish)
+#   desk-build.sh publish   compila todas as plataformas e PUBLICA: imagens Docker Hub + release GitHub + compose.yml   (kaxf bin publish desk)
 #   desk-build.sh release   usa o build disponível (a mesma VERSION) e publica; se faltar, compila só o que falta
-#                           e publica (idem)   (make release)
+#                           e publica (idem)   (kaxf bin release desk)
 # Variáveis: DRY_RUN=1 mostra o que faria sem executar nem publicar; as dos scripts de build/release
 # (SIGN=off, SKIP_DESKTOP=1, SKIP_WEB=1, GPG_KEY, RELEASE_REPO…) passam inalteradas.
 # Publicar é uma ação do operador: só os modos publish e release publicam.
@@ -21,7 +21,7 @@ run() { echo "+ $*"; [ -n "${DRY_RUN:-}" ] || "$@"; }
 usage() { sed -n "2,9p" "$0" >&2; exit 2; }
 cd "$(dirname "$0")/.."   # desk/
 VER=$(tr -d ' \r\n' < ../VERSION); VER=${VER#v}
-# Incremento da versão antes de publicar: INCREMENT=1 (make publish INCREMENT=1) ou o argumento --increment/--incremente.
+# Incremento da versão antes de publicar: INCREMENT=1 (INCREMENT=1 kaxf bin publish desk) ou o argumento --increment/--incremente.
 # Soma 1 ao último número da VERSION (v1.3.44.12 → v1.3.44.13), mantendo o prefixo e o número de partes.
 VFILE=../VERSION
 INC=${INCREMENT:-}
@@ -38,17 +38,18 @@ built() { [ -f "$1/$2" ] && grep -q "\"version\":\"$VER\"" "$1/version.json" 2>/
 REPO="$(cd .. && pwd)"
 # Impressão digital das fontes e carimbo do último build completo (evita recompilar sem necessidade).
 fingerprint() { { git -C "$REPO" rev-parse HEAD 2>/dev/null; git -C "$REPO" diff HEAD --submodule=diff 2>/dev/null; git -C "$REPO" submodule status --recursive 2>/dev/null; } | sha256sum | cut -d' ' -f1; }
-STAMP=dist/.desk-fingerprint
-all_built() { built dist/linux kaxafirme-desk && built dist/win32 main.exe; }
+DIST="${KXF_DIST:-${KXF_RELEASES:-$HOME/kaxf-apps/releases}/kaxafirme}/desk"
+STAMP=$DIST/.desk-fingerprint
+all_built() { built "$DIST/linux" kaxafirme-desk && built "$DIST/win32" main.exe; }
 do_build() {
     run env -u PUBLISH ./scripts/build-linux.sh
     run env -u PUBLISH ./scripts/build-windows.sh
 }
 # Artefactos de build do desk (todos ignorados pelo git): pacotes, builds por plataforma e cópias de trabalho. Apaga-se
-# automaticamente depois de publicar com sucesso (KEEP_DIST=1 mantém); `make clean` faz o mesmo à mão.
+# automaticamente depois de publicar com sucesso (KEEP_DIST=1 mantém); `kaxf bin clean desk` faz o mesmo à mão.
 clean_artifacts() {
   local d freed=0
-  for d in dist desktop/dist build; do
+  for d in "$DIST" desktop/dist build; do
     [ -e "$d" ] || continue
     freed=$((freed + $(du -sk "$d" 2>/dev/null | cut -f1)))
     run rm -rf "$d"
@@ -73,8 +74,8 @@ case "$MODE" in
     run ./scripts/release-docker.sh attach
     [ -n "${KEEP_DIST:-}" ] || clean_artifacts ;;
   release)
-    built dist/linux kaxafirme-desk && echo "Build Linux $VER disponível." || run env -u PUBLISH ./scripts/build-linux.sh
-    built dist/win32 main.exe       && echo "Build Windows $VER disponível." || run env -u PUBLISH ./scripts/build-windows.sh
+    built "$DIST/linux" kaxafirme-desk && echo "Build Linux $VER disponível." || run env -u PUBLISH ./scripts/build-linux.sh
+    built "$DIST/win32" main.exe     && echo "Build Windows $VER disponível." || run env -u PUBLISH ./scripts/build-windows.sh
     run ./scripts/release-docker.sh images reuse
     run env PUBLISH=1 ./scripts/release.sh linux
     run env PUBLISH=1 ./scripts/release.sh windows

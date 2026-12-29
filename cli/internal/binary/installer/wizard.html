@@ -61,6 +61,8 @@ const T = {
     installing: "A instalar…", uninstalling: "A desinstalar…",
     done: "Instalação concluída.", removed: "{t} foi removido deste computador.",
     failed: "A operação falhou:", closed: "Pode fechar esta janela.",
+    dataQuestion: "O que fazer aos dados e configurações?", keepData: "Manter os dados e configurações", keepHint: "Uma nova instalação volta a usá-los.",
+    purgeData: "Remover tudo", purgeHint: "Apaga também os dados e configurações. Não pode ser desfeito.",
     language: "English"
   },
   "en": {
@@ -77,11 +79,13 @@ const T = {
     installing: "Installing…", uninstalling: "Uninstalling…",
     done: "Installation complete.", removed: "{t} was removed from this computer.",
     failed: "The operation failed:", closed: "You can close this window.",
+    dataQuestion: "What should happen to the data and settings?", keepData: "Keep data and settings", keepHint: "A new installation uses them again.",
+    purgeData: "Remove everything", purgeHint: "Also deletes data and settings. This cannot be undone.",
     language: "Português"
   }
 };
 let lang = (navigator.language || "pt").toLowerCase().startsWith("pt") ? "pt" : "en";
-let st = null, step = 0, mode = "", outcome = null, view = "welcome";
+let st = null, step = 0, mode = "", outcome = null, view = "welcome", purge = false;
 const $ = id => document.getElementById(id);
 const t = (k, p = {}) => T[lang][k].replace(/\{(\w)\}/g, (_, x) => ({t: st.Title, v: st.Version, m: T[lang][mode] || mode, ...p})[x] ?? "");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c]);
@@ -93,14 +97,21 @@ function render() {
   $("subtitle").textContent = t("version");
   $("lang").textContent = T[lang].language;
   document.documentElement.lang = lang === "pt" ? "pt-PT" : "en-US";
-  step = {welcome: 0, options: 1, progress: 2, result: 3}[view];
+  step = {welcome: 0, remove: 1, options: 1, progress: 2, result: 3}[view];
   document.querySelectorAll(".steps span").forEach((s, i) => s.classList.toggle("on", i <= step));
   const main = $("main"), actions = $("actions");
   actions.replaceChildren();
   if (view === "welcome") {
     main.innerHTML = `<p>${esc(t("welcome"))}</p>` + (st.Installed ? `<div class="notice">${esc(t("installedAlready", {v: st.InstalledVersion}))}</div>` : "");
-    if (st.Installed) actions.append(button(t("uninstall"), "danger", () => run("uninstall")));
+    if (st.Installed) actions.append(button(t("uninstall"), "danger", () => { purge = false; view = "remove"; render(); }));
     actions.append(button(t("next"), "primary", () => { view = "options"; render(); }));
+  } else if (view === "remove") {
+    main.innerHTML = `<p><b>${esc(t("dataQuestion"))}</b></p>` + [["keep", "keepData", "keepHint"], ["purge", "purgeData", "purgeHint"]].map(([v, label, hint]) =>
+      `<label class="opt"><input type="radio" name="data" value="${v}" ${(v === "purge") === purge ? "checked" : ""}><span><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></span></label>`).join("");
+    if (st.Elevation.uninstall) main.innerHTML += `<div class="notice">${esc(t("admin"))}</div>`;
+    main.querySelectorAll("input").forEach(i => i.onchange = () => { purge = i.value === "purge"; });
+    actions.append(button(t("back"), "", () => { view = "welcome"; render(); }));
+    actions.append(button(t("uninstall"), "danger", () => run("uninstall")));
   } else if (view === "options") {
     const needAdmin = st.Elevation[mode];
     if (st.Flexible) {
@@ -118,6 +129,7 @@ function render() {
   } else if (view === "result") {
     if (outcome.ok) {
       main.innerHTML = `<p class="success"><b>${esc(outcome.op === "install" ? t("done") : t("removed"))}</b></p>`;
+      if (outcome.warning) main.innerHTML += `<div class="notice">${esc(outcome.warning).replace(/\n/g, "<br>")}</div>`;
       if (outcome.op === "install" && mode !== "service") actions.append(button(t("open"), "", () => api("launch").then(r => { if (!r.ok) alert(r.error); })));
     } else {
       main.innerHTML = `<p><b>${esc(t("failed"))}</b></p><p class="error">${esc(outcome.error)}</p>`;
@@ -128,7 +140,7 @@ function render() {
 }
 async function run(op) {
   outcome = op === "install" ? "installing" : "uninstalling"; view = "progress"; render();
-  const r = await api(op, op === "install" ? {mode, reinstall: st.Installed} : {});
+  const r = await api(op, op === "install" ? {mode, reinstall: st.Installed} : {purge});
   outcome = {...r, op}; view = "result"; await refresh(); render();
 }
 async function refresh() { st = await fetch("api/state").then(r => r.json()); }

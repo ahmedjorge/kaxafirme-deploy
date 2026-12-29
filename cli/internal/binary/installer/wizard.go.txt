@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 )
@@ -56,7 +57,7 @@ func wizard(s Spec) error {
 			reply(w, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		reply(w, map[string]any{"ok": true})
+		reply(w, map[string]any{"ok": true, "warning": strings.Join(cliWarnings, "\n")})
 	}
 	state := func() wizardState {
 		st := wizardState{Title: title(s), Project: s.Project, Target: s.Target, Version: s.Version, Mode: s.Mode, OS: runtime.GOOS, Flexible: s.Flexible, HasIcon: len(s.Icon) > 0, Elevation: map[string]bool{}}
@@ -112,7 +113,15 @@ func wizard(s Spec) error {
 		}
 		return wizardInstall(s, body.Mode, body.Reinstall)
 	})
-	post("uninstall", func(*http.Request) error { return wizardUninstall(s) })
+	post("uninstall", func(r *http.Request) error {
+		var body struct {
+			Purge bool `json:"purge"`
+		}
+		if e := json.NewDecoder(r.Body).Decode(&body); e != nil {
+			return e
+		}
+		return wizardUninstall(s, body.Purge)
+	})
 	post("launch", func(*http.Request) error {
 		r, e := Installed(s)
 		if e != nil {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 )
 
-// Generated artifacts must remain inside the project's dist tree, including when it
+// Generated artifacts must remain inside the project's releases tree, including when it
 // already exists. Refuse symlinked output directories before creating or deleting files.
 func outputDir(path string) error {
 	info, err := os.Lstat(path)
@@ -21,9 +21,10 @@ func outputDir(path string) error {
 	}
 	return nil
 }
-func installOutput(dir, version string) error {
-	if e := outputDir(filepath.Join(dir, "dist")); e != nil {
+func installOutput(c Config, version string) error {
+	dist, e := releasesDir(c)
+	if e != nil {
 		return e
 	}
-	return outputDir(filepath.Join(dir, "dist", version))
+	return outputDir(filepath.Join(dist, version))
 }

@@ -55,7 +55,10 @@ func installLauncher(r *Record) error {
 	if e != nil {
 		return e
 	}
-	if e = placeProgram(p, r.Spec.LauncherProgram); e != nil {
+	// Shared by the installations: a newer one is never replaced by an older installer.
+	if !replaces(r.Spec.LauncherProgram, p) {
+		keep(p, r.Spec.LauncherProgram)
+	} else if e = placeProgram(p, r.Spec.LauncherProgram); e != nil {
 		return e
 	}
 	r.Entry = p

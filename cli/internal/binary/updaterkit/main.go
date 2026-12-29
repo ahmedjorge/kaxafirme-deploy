@@ -110,6 +110,8 @@ func runtimeCLI(args []string) int {
 		return 2
 	}
 	switch args[0] {
+	case "uninstall-updater": // the elevated step of `kxf updater uninstall` started as kxf
+		return uninstallUpdaterMain(args[1:])
 	case "service", "services":
 		return ServiceCLI(args[1:], os.Stdout, os.Stderr)
 	case "updater":
@@ -118,7 +120,7 @@ func runtimeCLI(args []string) int {
 		}
 		return ui(len(args) > 1 && args[1] == "--pending")
 	case "version", "--version", "-v":
-		fmt.Println("kxf runtime " + Version)
+		fmt.Println("kxf runtime " + kxfVersion())
 		return 0
 	case "help", "--help", "-h":
 		fmt.Print(usage)
@@ -130,3 +132,17 @@ func runtimeCLI(args []string) int {
 
 // Version is the KXF Updater program version (set by kxf bin when it builds it).
 var Version = "dev"
+
+// Stamp identifies the build of the kxf that generated the installer (set by kxf bin); installers
+// read it from the file to never replace a newer KXF program.
+var Stamp = ""
+
+// kxfVersion is the version the reduced kxf answers with: the one of the kxf that built it.
+func kxfVersion() string {
+	if _, rest, ok := strings.Cut(Stamp, "["); ok {
+		if v, _, ok := strings.Cut(rest, "|"); ok {
+			return v
+		}
+	}
+	return Version
+}

@@ -15,7 +15,7 @@ func specification(c Config, v, n string) native.Spec {
 }
 func install(dir string, c Config, v string, j job, o options, env func(string) string, out, stderr io.Writer) error {
 	s := specification(c, v, j.Name)
-	path := filepath.Join(dir, "dist", v, artifact(c, j.Name, v, j.Platform))
+	path := filepath.Join(releases(c), v, artifact(c, j.Name, v, j.Platform))
 	var e error
 	mode := s.Mode
 	if o.mode != "" {
@@ -46,13 +46,37 @@ func install(dir string, c Config, v string, j job, o options, env func(string) 
 	if e = native.Install(s, payload, o.reinstall, o.mode); e != nil {
 		return e
 	}
+	if e = native.RunSetup(s, payload); e != nil {
+		return e
+	}
 	fmt.Fprintf(out, tr("installed: %s/%s %s\n"), c.Project, j.Name, v)
 	return nil
 }
-func uninstall(c Config, n string, out io.Writer) error {
-	if e := native.Uninstall(specification(c, "", n)); e != nil {
+
+// startInstalled opens the application just installed and does not wait for it. A service was
+// already started by its installation.
+func startInstalled(s native.Spec, args []string, out io.Writer) error {
+	r, e := native.Installed(s)
+	if e != nil {
+		return e
+	}
+	if r.Spec.Mode == "service" {
+		fmt.Fprintf(out, tr("%s runs as a service, already started")+"\n", s.Target)
+		return nil
+	}
+	fmt.Fprintf(out, tr("starting %s")+"\n", r.Binary)
+	return native.Launch(r, args...)
+}
+func uninstall(c Config, n string, purge bool, out io.Writer) error {
+	s := specification(c, "", n)
+	if e := native.Remove(s, purge); e != nil {
 		return e
 	}
 	fmt.Fprintf(out, tr("uninstalled: %s/%s\n"), c.Project, n)
+	if purge {
+		fmt.Fprintln(out, tr("data and configuration removed"))
+	} else {
+		fmt.Fprintln(out, tr("data and configuration kept (--purge removes them)"))
+	}
 	return nil
 }

@@ -16,13 +16,13 @@ import (
 // Builds within the invocation still run concurrently, up to --jobs. The lock records the
 // PID of its owner: a lock whose process no longer exists (killed, Ctrl+C) is removed
 // automatically, and `kxf bin unlock` (or --force) stops a live owner and removes it.
-func lock(dir string, force bool) (func(), error) {
-	dist := filepath.Join(dir, "dist")
-	if e := outputDir(dist); e != nil {
+func lock(c Config, force bool) (func(), error) {
+	dist, e := releasesDir(c)
+	if e != nil {
 		return nil, e
 	}
 	path := filepath.Join(dist, ".kxf-lock")
-	e := os.Mkdir(path, 0700)
+	e = os.Mkdir(path, 0700)
 	if e != nil && os.IsExist(e) {
 		pid, alive := owner(path)
 		if alive && force {
@@ -104,8 +104,8 @@ func stopOwner(pid int) error {
 
 // unlockCommand is `kxf bin unlock`: stops a running bin command of this project, if any,
 // and removes its lock.
-func unlockCommand(dir string, out interface{ Write([]byte) (int, error) }) error {
-	path := filepath.Join(dir, "dist", ".kxf-lock")
+func unlockCommand(c Config, out interface{ Write([]byte) (int, error) }) error {
+	path := filepath.Join(releases(c), ".kxf-lock")
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		fmt.Fprintln(out, tr("no lock to remove"))
 		return nil

@@ -17,8 +17,10 @@ import (
 )
 
 type Config struct {
-	Project string `yaml:"project"`
-	Bin     struct {
+	// checkout identifies the source folder the manifest was read from (see checkout).
+	checkout string
+	Project  string `yaml:"project"`
+	Bin      struct {
 		Product string `yaml:"product"`
 		// Icon is the default PNG logo (path relative to the project) for every target.
 		Icon    string `yaml:"icon"`
@@ -79,10 +81,15 @@ func (u Update) validate(where string) error {
 
 type Target struct {
 	Prepare [][]string `yaml:"prepare"`
-	CGO     bool       `yaml:"cgo"`
-	Dir     string     `yaml:"dir"`
-	Main    string     `yaml:"main"`
-	Command []string   `yaml:"command"`
+	// Scripts maps a bin action to the commands that do it, for targets that are not one
+	// executable (see scripts.go). Such targets are only selected by name.
+	Scripts map[string][][]string `yaml:"scripts"`
+	// Android makes the target an APK built with Gradle in dir (see android.go).
+	Android *Android `yaml:"android"`
+	CGO     bool     `yaml:"cgo"`
+	Dir     string   `yaml:"dir"`
+	Main    string   `yaml:"main"`
+	Command []string `yaml:"command"`
 	// Control adds the KXF control runtime (kxf-control/1) to Go main packages; false
 	// leaves the binary without it.
 	Control   *bool    `yaml:"control"`
@@ -185,11 +192,26 @@ func load(dir string) (Config, error) {
 		if t.Installer.Mode != "application" && t.Installer.Mode != "service" && t.Installer.Mode != "both" {
 			return c, fmt.Errorf(tr("invalid installer mode: %s"), name)
 		}
+		if t.Android != nil {
+			if t.Android.Module == "" {
+				t.Android.Module = "app"
+			}
+			if t.Android.Variant == "" {
+				t.Android.Variant = "release"
+			}
+		}
+		if e := validateAndroid(name, t); e != nil {
+			return c, e
+		}
+		if e := validateScripts(name, t); e != nil {
+			return c, e
+		}
 		c.Bin.Targets[name] = t
 	}
 	if c.Bin.Product == "" {
 		c.Bin.Product = c.Project
 	}
+	c.checkout = checkout(dir)
 	return c, nil
 }
 func inside(dir, rel string) error {
@@ -235,8 +257,11 @@ func targets(c Config, requested []string) ([]string, error) {
 	set := map[string]bool{}
 	for _, n := range requested {
 		if n == "*" {
-			for k := range c.Bin.Targets {
-				set[k] = true
+			// Script targets may package, publish or install outside kxf: only by name.
+			for k, t := range c.Bin.Targets {
+				if len(t.Scripts) == 0 {
+					set[k] = true
+				}
 			}
 		} else {
 			if _, ok := c.Bin.Targets[n]; !ok {

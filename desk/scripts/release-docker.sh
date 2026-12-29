@@ -9,7 +9,7 @@
 # publicação longa não corrompe a execução em curso
 {
 REPO_REL=../..
-OUT_REL=desk/dist/release/docker
+OUT_DIR="${KXF_DIST:-${KXF_RELEASES:-$HOME/kaxf-apps/releases}/kaxafirme}/desk/release/docker"
 configure() {
   RELEASE_REPO_DEFAULT=BrainsoftGIt/kaxafirme-deploy
   TAGS=("kaxafirme-desk-linux-v$VER" "kaxafirme-desk-win32-v$VER")
@@ -41,7 +41,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_DIR=$(cd "$HERE/$REPO_REL" && pwd)
 VERRAW=$(tr -d ' \r\n' < "$REPO_DIR/VERSION"); VER=${VERRAW#v}
 [ -n "$VER" ] || { echo "VERSION vazio" >&2; exit 1; }
-OUT=$REPO_DIR/$OUT_REL
+OUT=$OUT_DIR
 say() { echo "== $*"; }
 act() { echo "+ $*"; [ -n "${DRY_RUN:-}" ] || "$@"; }
 gen() { python3 "$HERE/release-compose.py" "$@" --repo "$REPO_DIR"; }

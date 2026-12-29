@@ -120,15 +120,43 @@ bin:
   # Logo PNG embutido nos binários e nos instaladores (kxf bin).
   icon: services/app/public/brand/kaxafirme-kf-icon-512.png
   product: kaxafirme
+  # Atualizações automáticas (publicadas em cada release e aplicadas pelo KXF Updater).
+  update:
+    policy: user-decide
+    urgency: normal
+    interval: 6h
+  # Artefactos para clientes públicos: repositório partilhado entre projetos da organização. O projeto vai na
+  # tag porque outros projetos têm targets com o mesmo nome.
   release:
-    repository: project
+    repository: BrainsoftGIt/releases
+    tag: "{project}-{target}-v{version}"
   platforms:
   - linux-amd64
   - windows-amd64
   - darwin-amd64
   - darwin-arm64
   targets:
+    # Empacotamentos próprios (scripts): só correm quando escolhidos pelo nome, p. ex. `kaxf bin build cli desk`.
+    cli:
+      scripts:
+        build: [[./scripts/bin-tool.sh, build, cli]]
+        release: [[./scripts/bin-tool.sh, release, cli]]
+        publish: [[./scripts/bin-tool.sh, publish, cli]]
+        clean: [[./scripts/bin-tool.sh, clean, cli]]
+        install: [[./scripts/bin-tool.sh, install, cli]]
+        reinstall: [[./scripts/bin-tool.sh, reinstall, cli]]
+        uninstall: [[./scripts/bin-tool.sh, uninstall, cli]]
+    desk:
+      scripts:
+        build: [[./desk/scripts/desk-build.sh, ensure]]
+        release: [[./desk/scripts/desk-build.sh, release]]
+        publish: [[./desk/scripts/desk-build.sh, publish]]
+        clean: [[./desk/scripts/desk-build.sh, clean]]
+        install: [[./scripts/bin-tool.sh, install, desk]]
+        reinstall: [[./scripts/bin-tool.sh, reinstall, desk]]
+        uninstall: [[./scripts/bin-tool.sh, uninstall, desk]]
     kxf:
+      title: KaxaFirme CLI
       dir: cli
       main: ./cmd/kxf
       platforms:
@@ -142,6 +170,7 @@ bin:
         mode: application
         flexible: true
     kxf-sign:
+      title: KaxaFirme Sign
       dir: cli
       main: ./cmd/kxf-sign
       platforms:
@@ -155,6 +184,7 @@ bin:
         mode: application
         flexible: true
     backup-agent:
+      title: KaxaFirme Backup Agent
       dir: services/backup-agent
       main: ./cmd/backup-agent
       platforms:
@@ -165,6 +195,7 @@ bin:
         mode: service
         flexible: true
     agent:
+      title: KaxaFirme Agent
       dir: services/server/agent
       main: .
       platforms:
@@ -175,6 +206,7 @@ bin:
         mode: service
         flexible: true
     vaultd:
+      title: KaxaFirme Vault
       dir: services/server/agent
       main: ./vault/vaultd
       platforms:
@@ -185,6 +217,7 @@ bin:
         mode: service
         flexible: true
     desk-launcher:
+      title: KaxaFirme Desk
       gui: true
       dir: desk/launcher
       main: .
@@ -196,6 +229,7 @@ bin:
         mode: application
         flexible: true
     desk-supervisor:
+      title: KaxaFirme Supervisor
       dir: desk/supervisor
       main: .
       platforms:
@@ -206,6 +240,7 @@ bin:
         mode: application
         flexible: true
     desk-uninstaller:
+      title: KaxaFirme Uninstaller
       dir: desk/uninstaller
       main: .
       platforms:

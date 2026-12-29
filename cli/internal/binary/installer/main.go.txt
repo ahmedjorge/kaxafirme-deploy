@@ -30,9 +30,11 @@ var updaterPayload []byte
 //go:embed updater-icon.png
 var updaterIcon []byte
 
-const usageText = `--mode application|service|both  --reinstall  --uninstall  --cli  --gui
+const usageText = `--mode application|service|both  --reinstall  --uninstall [--purge]  --cli  --gui
 PT: Sem opções abre o assistente de instalação; --cli instala no terminal.
 EN: Without options the setup wizard opens; --cli installs in the terminal.
+PT: --uninstall mantém os dados; --purge remove também os dados e configurações.
+EN: --uninstall keeps the data; --purge also removes data and configuration.
 `
 
 func main() {
@@ -51,6 +53,7 @@ func main() {
 	}
 	mode, result := "", ""
 	reinstall, uninstall, cli, gui, register := false, false, false, false, true
+	purge := false
 	args := os.Args[1:]
 	value := func(i int) string {
 		if i >= len(args) {
@@ -75,10 +78,16 @@ func main() {
 			_ = os.Setenv(name, value(i))
 		case "--no-register":
 			register = false
+		case "--kxf-found": // the unelevated setup saw a kxf of the user's own
+			kxfFound = true
+		case "--kxf-only": // elevated step that only updates a kxf of the machine
+			kxfOnly, cli = true, true
 		case "--reinstall":
 			reinstall, cli = true, true
 		case "--uninstall":
 			uninstall, cli = true, true
+		case "--purge":
+			purge = true
 		case "--cli", "--silent":
 			cli = true
 		case "--gui":
@@ -92,6 +101,18 @@ func main() {
 			fmt.Fprintln(os.Stderr, Text("unknown option:"), args[i])
 			os.Exit(2)
 		}
+	}
+	if purge && !uninstall {
+		attachConsole()
+		fmt.Fprint(os.Stderr, usageText)
+		os.Exit(2)
+	}
+	if kxfOnly {
+		updateCLI(false)
+		if result != "" {
+			_ = os.WriteFile(result, nil, 0600)
+		}
+		return
 	}
 	self, _ := os.Executable()
 	if relaunched(s, self) {
@@ -127,11 +148,13 @@ func main() {
 	if uninstall {
 		// As in the wizard: removing a Windows service needs administrator rights (UAC prompt),
 		// also from Apps & features or the command line (sc.exe OpenService: access denied).
-		e = wizardUninstall(s)
+		e = wizardUninstall(s, purge)
 	} else {
 		e = Install(s, payload, reinstall, mode)
 		if e == nil {
 			afterInstall(s, self, register)
+			updateCLI(false)
+			e = RunSetup(s, payload)
 		}
 	}
 	if result != "" {

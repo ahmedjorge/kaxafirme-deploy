@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"runtime"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"unsafe"
@@ -40,6 +41,8 @@ const (
 	btnOpen            = 102
 	btnDone            = 103
 	btnRemoveUpdater   = 104
+	btnKeepData        = 105
+	btnPurgeData       = 106
 )
 
 type taskButton struct {
@@ -158,6 +161,13 @@ func progress(title, text string, work func() error) error {
 	return result
 }
 
+func keptText(l map[string]string, purge bool) string {
+	if purge {
+		return l["dataRemoved"]
+	}
+	return l["dataKept"]
+}
+
 func nativeWizard(s Spec) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -212,7 +222,7 @@ func nativeWizard(s Spec) error {
 			if mode != "service" {
 				buttons = append(buttons, taskButton{btnOpen, l["open"]})
 			}
-			b, _, _ := show(taskPage{title: title(s), instruction: l["done"], buttons: buttons, common: tdcbfClose, flags: tdfUseCommandLinks})
+			b, _, _ := show(taskPage{title: title(s), instruction: l["done"], content: strings.Join(cliWarnings, "\n"), buttons: buttons, common: tdcbfClose, flags: tdfUseCommandLinks})
 			if b == btnOpen {
 				if rec, e := Installed(s); e == nil {
 					_ = Launch(rec)
@@ -220,17 +230,26 @@ func nativeWizard(s Spec) error {
 			}
 			return nil
 		case btnUninstall:
-			err = progress(title(s), l["uninstalling"], func() error { return wizardUninstall(s) })
+			choice, _, e := show(taskPage{title: title(s), instruction: l["dataQuestion"], common: tdcbfCancel, flags: tdfUseCommandLinks,
+				buttons: []taskButton{{btnKeepData, l["keepData"]}, {btnPurgeData, l["purgeData"]}}, defaultButton: btnKeepData})
+			if e != nil {
+				return e
+			}
+			if choice != btnKeepData && choice != btnPurgeData {
+				continue
+			}
+			purge := choice == btnPurgeData
+			err = progress(title(s), l["uninstalling"], func() error { return wizardUninstall(s, purge) })
 			if err != nil {
 				show(taskPage{title: title(s), instruction: l["failed"], content: err.Error(), common: tdcbfClose})
 				continue
 			}
 			if !UpdaterInstalled() {
-				show(taskPage{title: title(s), instruction: fmt.Sprintf(l["removed"], title(s)), common: tdcbfClose})
+				show(taskPage{title: title(s), instruction: fmt.Sprintf(l["removed"], title(s)), content: keptText(l, purge), common: tdcbfClose})
 				return nil
 			}
 			// The KXF Updater is shared by the KXF applications: the user may remove it too.
-			b, _, _ := show(taskPage{title: title(s), instruction: fmt.Sprintf(l["removed"], title(s)), content: l["updaterQuestion"],
+			b, _, _ := show(taskPage{title: title(s), instruction: fmt.Sprintf(l["removed"], title(s)), content: keptText(l, purge) + "\n\n" + l["updaterQuestion"],
 				buttons: []taskButton{{btnRemoveUpdater, l["removeUpdater"]}}, common: tdcbfClose, flags: tdfUseCommandLinks})
 			if b == btnRemoveUpdater {
 				if e := RemoveUpdater(); e != nil {

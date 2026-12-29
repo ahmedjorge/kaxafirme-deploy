@@ -242,23 +242,33 @@ func nativeWizard(s Spec) error {
 		d.message(title(s), l["failed"]+": "+err.Error(), true)
 		return nil
 	}
+	done := strings.Join(append([]string{l["done"]}, cliWarnings...), "\n\n")
 	if mode != "service" {
-		if d.confirm(title(s), l["done"], l["open"]) {
+		if d.confirm(title(s), done, l["open"]) {
 			if rec, e := Installed(s); e == nil {
 				_ = Launch(rec)
 			}
 		}
 		return nil
 	}
-	d.message(title(s), l["done"], false)
+	d.message(title(s), done, false)
 	return nil
 }
 
 func nativeUninstall(d dialogs, s Spec, l map[string]string) error {
-	if err := d.progress(title(s), l["uninstalling"], func() error { return wizardUninstall(s) }); err != nil {
+	choice, _, ok := d.choose(title(s), l["dataQuestion"], []string{l["keepData"], l["purgeData"]}, 0, "")
+	if !ok {
+		return nil
+	}
+	purge := choice == 1
+	if err := d.progress(title(s), l["uninstalling"], func() error { return wizardUninstall(s, purge) }); err != nil {
 		d.message(title(s), l["failed"]+": "+err.Error(), true)
 		return nil
 	}
-	d.message(title(s), fmt.Sprintf(l["removed"], title(s)), false)
+	kept := l["dataKept"]
+	if purge {
+		kept = l["dataRemoved"]
+	}
+	d.message(title(s), fmt.Sprintf(l["removed"], title(s))+" "+kept, false)
 	return nil
 }

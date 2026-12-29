@@ -1,6 +1,44 @@
 # Changelog
 
 ## Unreleased
+### kxf e KXF Updater nos instaladores, sem rebaixar (2026-12-28)
+
+- feat(installer): cada instalador gerado por `kxf bin` atualiza (ou instala, se não houver) o `kxf` reduzido do computador para o build de quem o gerou: só `service`, `updater` e `version`, sem comandos de desenvolvimento, assinatura nem tokens. Um `kxf` completo nunca é substituído; se for mais antigo, fica com aviso. Cresce cerca de 0,4 MB por instalador. / Every installer brings the computer's reduced `kxf` (no developer, signing or token code) up to its build; a full `kxf` is kept, with a warning when older.
+- fix(installer): um instalador mais antigo deixa de rebaixar o KXF Updater e o KXF Launcher: mais antigo é substituído, igual ou mais recente fica. Instaladores gerados antes desta alteração continuam a rebaixá-los. / An older installer no longer downgrades the KXF Updater or Launcher.
+- chore(cli): `scripts/bin-tool.sh` grava no binário a data do commit e da compilação, para ordenar builds da mesma versão. / Builds of one version are ordered by commit and compilation time.
+- fix(uninstall): `kxf updater uninstall` passa o passo elevado do Windows; remove também o `kxf` reduzido da máquina. / The elevated step of `kxf updater uninstall` works and the machine's reduced `kxf` is removed.
+- fix(security): o instalador deixa de executar, mesmo elevado, um `kxf` de uma pasta do utilizador para saber o que é (o desinstalador do Updater também não), e não executa como administrador um programa KXF mantido numa pasta do utilizador. / Installers no longer execute programs from user folders to identify them, nor run a kept one as administrator.
+
+### kxf sign: um token local por projeto e produto (2026-12-28)
+
+- A assinatura local deixa de emitir e revogar um token em cada pedido. Guarda em `.env.<stage>` um token `KXF_LOCAL_SIGN_TOKEN_<PRODUTO>`, de 90 dias, só para assinar esse produto, e emite outro apenas quando é recusado.
+- Só grava se o git ignorar o ficheiro (junta-o a `.git/info/exclude` se faltar); o ficheiro fica só legível pelo dono.
+- O token de registo de produto continua temporário e é apagado; os revogados ou expirados são limpos quando se emite outro.
+- Segurança: passa a existir em disco uma credencial de assinatura, também visível aos contentores que carreguem o `.env.<stage>` por `env_file`.
+
+### APK Android (2026-12-28)
+
+- `kxf bin` compila APK: um target com `android:` usa o Gradle wrapper do projeto e guarda o APK com os outros artefactos; `--debug` para depuração, `install`/`uninstall` por adb.
+
+### Instaladores (2026-12-28)
+
+- A desinstalação pergunta se mantém ou remove os dados e configurações (assistentes nativo e web, `--purge` no instalador e em `kxf bin uninstall`); por omissão ficam.
+- Binários e dados em pastas separadas: o KXF Launcher indica `KXF_DATA_DIR`/`KXF_CONFIG_DIR` e arranca o programa na pasta de dados; o que estiver junto do binário é preservado em `data/recovered`.
+
+- chore(bin): os artefactos passam de `dist/` dentro de cada projeto para `~/kaxf-apps/releases/<projeto>/`; os scripts recebem `KXF_DIST`. / Artifacts move out of the project to `~/kaxf-apps/releases/<project>/`.
+
+- feat(installer): um programa que instala o próprio serviço (marca `kxf-self-service/v1`) fica instalado e é retirado pelo assistente KaxaFirme, sem configuração no `kaxf.yml`. / A self-service program is set up and removed by the installer with no manifest entry.
+- chore(bin): os targets ganham nome próprio e as releases passam para `BrainsoftGIt/releases`, com tag `{project}-{target}-v{version}`. Instalações anteriores continuam a ler o repositório antigo até serem reinstaladas. / Targets get titles and releases move to the shared repository; older installations keep reading the old one until reinstalled.
+
+### Desinstalação no Windows (2026-12-28)
+
+- fix(uninstall): desinstalar o KXF Updater deixa de falhar com «Access is denied» em `kxf-updater.exe.old`. O serviço é parado até ao fim, terminam os agentes de todas as sessões (também os que correm de um executável já substituído) e um ficheiro ainda preso é apagado no reinício. As aplicações e serviços KXF usam a mesma salvaguarda. / Uninstalling the KXF Updater no longer fails on a locked `kxf-updater.exe.old`: processes are ended and awaited, and a still-locked file is deleted at the next restart; applications and services share the safeguard.
+
+### Binários: targets de scripts (2026-12-28)
+
+- feat(cli): `bin.targets.<nome>.scripts` corre os comandos do projeto por ação (`kxf bin build|release|publish|install|uninstall|clean`), para bibliotecas e pacotes próprios; só por nome. `prepare` passa a receber `KXF_PLATFORMS`. / Script targets run project commands per bin action, only by name; `prepare` now receives `KXF_PLATFORMS`.
+- chore(make): os alvos `bin-*`, `publish`, `release`, `*-increment` e `clean` passam para `kaxf bin … cli|desk`; `make build` deixa de gerar o desk. `kxf reinstall` chama `scripts/bin-tool.sh`. / Binary and Desk targets moved from make to `kxf bin`; `make build` no longer builds the Desk.
+
 ### Chat 03e472ff-ea67-471f-852b-7a7e0f5c29d3 (2026-12-27)
 
 _(reserved — no entries yet)_

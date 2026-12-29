@@ -1,0 +1,40 @@
+package main
+
+import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"os"
+	"runtime"
+)
+
+// The reduced kxf is the KXF Updater program this installer carries; cli.json has the build of the
+// kxf that generated the installer and the hash of the program. The installation leaves the computer
+// with it unless it already has that or a newer one (native_cli.go).
+
+//go:embed cli.json
+var cliSpecification []byte
+
+var (
+	cliWarnings       []string // shown when the installation ends
+	kxfFound, kxfOnly bool
+)
+
+// updateCLI never fails the installation. With ask, an older kxf in a folder of the machine asks
+// for administrator rights once more (Windows).
+func updateCLI(ask bool) {
+	c := CarriedCLI{Program: updaterPayload}
+	if e := json.Unmarshal(cliSpecification, &c); e != nil || len(updaterPayload) == 0 {
+		return
+	}
+	r := ApplyCLI(c, kxfFound)
+	if ask && r.NeedsAdmin && runtime.GOOS == "windows" {
+		if elevated([]string{"--cli", "--kxf-only"}) == nil {
+			r = ApplyCLI(c, kxfFound)
+		}
+	}
+	cliWarnings = r.Warnings
+	for _, w := range r.Warnings {
+		fmt.Fprintln(os.Stderr, w)
+	}
+}

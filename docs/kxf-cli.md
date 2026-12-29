@@ -15,7 +15,7 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 | `kxf sign <args>` | Assinatura Authenticode remota (antigo `kxf-sign`; ver [binary-signing.md](binary-signing.md)). |
 | `kxf desk start\|stop\|restart\|status\|logs` | Gere o serviço systemd do KaxaFirme Desk instalado (utilizador, depois sistema). |
 | `kxf home [set <dir>]` | Mostra ou memoriza o checkout. |
-| `kxf reinstall '*'\|cli\|desk` | Recompila e reinstala a partir do checkout KaxaFirme: `cli` corre `make bin-build-cli` e `make bin-reinstall-cli`, `desk` o equivalente `-desk`, `'*'` (ou `all`) `make bin-build` e `make bin-reinstall`. Funciona dentro de qualquer projeto (`KXF_HOME`, pasta atual ou `kxf home set`). `kxf cli reinstall` continua a funcionar como sinónimo de `kxf reinstall cli`. Rebuilds and reinstalls kxf and/or Desk from the KaxaFirme checkout. |
+| `kxf reinstall '*'\|cli\|desk` | Recompila e reinstala a partir do checkout KaxaFirme: corre `scripts/bin-tool.sh build` e `reinstall` para `cli`, `desk` ou, com `'*'` (ou `all`), os dois. Funciona dentro de qualquer projeto (`KXF_HOME`, pasta atual ou `kxf home set`). `kxf cli reinstall` continua a funcionar como sinónimo de `kxf reinstall cli`. Rebuilds and reinstalls kxf and/or Desk from the KaxaFirme checkout. |
 | `kxf completion bash` | Completion do `kxf`/`kaxf`; `kxf promote <TAB>` usa o completion do `bin/promote`. |
 
 Autenticação, inicialização, operação local, ambiente e contexto são comandos de raiz.
@@ -93,15 +93,17 @@ set `KXF_LANG=en-US` for English.
 
 ## Alvos make
 
-| Alvo | Efeito |
+| Comando | Efeito |
 | --- | --- |
-| `make bin-build[-cli\|-desk]` | Apaga os binários de versões anteriores e compila o CLI (`dist/bin/kxf-<versão>-<os>-<arch>` para linux/darwin amd64+arm64 e windows amd64, com `SHA256SUMS`) e o desk. |
-| `make bin-release[-cli\|-desk]` | Publica em GitHub releases (`kxf-v<versão>`; o desk usa a sua convenção). Se não houver binários da versão atual, compila antes com `bin-build`. |
-| `make bin-publish[-cli\|-desk]` | Compila sempre (`bin-build`) e publica (`bin-release`). `DRY_RUN=1` mostra os passos de publicação. |
-| `make bin-install[-cli\|-desk]` | Instala o CLI em `~/.local/bin` (`KXF_BIN_PREFIX`) com o alias `kaxf`, `PATH` e bash completion via bloco em `~/.bashrc`; o desk com `desk/installer/install.sh --user`. Ignora se a versão atual já está instalada. |
-| `make bin-reinstall[-cli\|-desk]` | Reinstala sempre. |
-| `make bin-uninstall[-cli\|-desk]` | Para o serviço e os processos do desk e remove os binários, o bloco do `~/.bashrc` e o completion. Os dados do desk ficam (use `desk/installer/uninstall.sh --user --purge` para os apagar). |
-| `make bin-clean[-cli\|-desk]` | Remove os binários compilados. |
+| `kaxf bin build cli desk` | `cli`: apaga os binários de versões anteriores e compila o CLI (`dist/bin/kxf-<versão>-<os>-<arch>` para linux/darwin amd64+arm64 e windows amd64, com `SHA256SUMS`). `desk`: gera os pacotes, só se as fontes mudaram (`DESK_FORCE=1` força). |
+| `kaxf bin release cli desk` | Publica em GitHub releases (`kxf-v<versão>`; o desk usa a sua convenção), compilando antes o que faltar. |
+| `kaxf bin publish cli desk` | Compila sempre e publica. `DRY_RUN=1` mostra os passos; `INCREMENT=1` sobe antes a versão (desk). |
+| `kaxf bin install cli desk` | Instala o CLI em `~/.local/bin` (`KXF_BIN_PREFIX`) com o alias `kaxf`, `PATH` e bash completion via bloco em `~/.bashrc`; o desk com `desk/installer/install.sh --user`. Ignora se a versão atual já está instalada. Sem `kxf` ainda: `./scripts/bin-tool.sh install cli`. |
+| `kaxf bin install cli desk --reinstall` | Reinstala sempre. |
+| `kaxf bin uninstall cli desk` | Para o serviço e os processos do desk e remove os binários, o bloco do `~/.bashrc` e o completion. Os dados do desk ficam (use `desk/installer/uninstall.sh --user --purge` para os apagar). |
+| `kaxf bin clean cli desk` | Remove os binários compilados. |
+
+`cli` e `desk` são targets de scripts de `kaxf.yml`: indicam-se sempre pelo nome (`'*'` não os inclui).
 
 A versão é a do ficheiro `VERSION`. O instalador do desk só corre em Linux; no Windows use `desk/installer/install.ps1`.
 
@@ -131,4 +133,4 @@ Comportamentos do Bash reproduzidos de propósito (para o Go e o Bash darem o me
 - `install` exige `docker-compose.base.yml`, mas o `init` só cria `docker-compose.services.yml`: sem esse ficheiro `install` falha com "docker-compose.base.yml not found" (a corrigir em `bin/`).
 
 Os comandos `kxf bin` usam o manifesto da pasta atual e `dist/<VERSION>`. Os
-alvos make legados acima conservam as suas convenções de saída e release.
+targets de scripts `cli` e `desk` conservam as suas convenções de saída e release.

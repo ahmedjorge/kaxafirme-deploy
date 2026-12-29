@@ -4,6 +4,7 @@ package updaterkit
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -18,7 +19,27 @@ func touch(t *testing.T, path, body string) {
 	}
 }
 
+// runtimeProgram is a Go program of the module kxf-updater, as the kxf runtime is.
+func runtimeProgram(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	touch(t, filepath.Join(dir, "go.mod"), "module kxf-updater\n\ngo 1.22\n")
+	touch(t, filepath.Join(dir, "main.go"), "package main\n\nfunc main() {}\n")
+	cmd := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w", "-o", "out", ".")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOWORK=off", "GOFLAGS=")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Skipf("go toolchain: %v %s", err, out)
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "out"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 func TestRemoveUpdaterKeepsLauncherForInstalledApps(t *testing.T) {
+	runtimeKXF := runtimeProgram(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))
@@ -31,7 +52,7 @@ func TestRemoveUpdaterKeepsLauncherForInstalledApps(t *testing.T) {
 		filepath.Join(home, ".local", "share", "applications", "kxf-updater.desktop"):           "x",
 		filepath.Join(home, ".local", "share", "applications", "kxf-updater-uninstall.desktop"): "x",
 		filepath.Join(home, ".config", "systemd", "user", "kxf-updater.service"):                "x",
-		filepath.Join(home, ".local", "bin", "kxf"):                                             "#!/bin/sh\necho 'kxf runtime 1.2.0'\n",
+		filepath.Join(home, ".local", "bin", "kxf"):                                             runtimeKXF,
 		filepath.Join(home, ".local", "bin", "kaxf"):                                            "#!/bin/sh\necho 'kxf 9.9 developer'\n",
 	}
 	for p, b := range files {

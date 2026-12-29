@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -182,15 +183,16 @@ func removeUpdater(keepLauncher, purge bool) error {
 // removeMachinePart (administrator): stops and deletes the service, ends the other KXF Updater
 // processes (login agents, windows) and deletes the program folder.
 func removeMachinePart(purge bool) error {
-	_ = hidden("sc.exe", "stop", "kxf-updater").Run()
+	_ = WindowsSystem{}.StopService("kxf-updater") // waits until it has stopped
 	if err := removeService(); err != nil {
 		return err
 	}
-	_ = hidden("taskkill.exe", "/F", "/IM", "kxf-updater.exe").Run()
 	dir := filepath.Dir(updaterBinary())
-	if err := os.RemoveAll(dir); err != nil && !os.IsNotExist(err) {
+	stopUpdaterProcesses(dir)
+	if err := removeProgramDir(dir); err != nil {
 		return err
 	}
+	removeMachineCLI(filepath.Join(filepath.Dir(dir), "bin"))
 	_ = os.Remove(filepath.Dir(dir)) // %ProgramFiles%\KXF when empty
 	// The machine's Apps & features entry (native.updaterUninstallKey).
 	_ = hidden("reg.exe", "delete", `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\kxf-updater`, "/f").Run()
@@ -201,9 +203,56 @@ func removeMachinePart(purge bool) error {
 	return nil
 }
 
+// removeMachineCLI removes the reduced kxf that an elevated installer put for the whole machine,
+// and its folder and PATH entry once empty. A full kxf stays.
+func removeMachineCLI(bin string) {
+	for _, name := range []string{"kxf.exe", "kaxf.exe"} {
+		p := filepath.Join(bin, name)
+		if !isRuntimeCopy(p) || os.Remove(p) == nil {
+			continue
+		}
+		// This very program (`kxf updater uninstall`): out of the way now, deleted at restart.
+		aside := filepath.Join(filepath.Dir(filepath.Dir(bin)), fmt.Sprintf("~removed-%d-%s", time.Now().UnixNano(), name))
+		if os.Rename(p, aside) == nil {
+			deleteAtRestart(aside)
+		}
+	}
+	if os.Remove(bin) != nil { // not there, or not empty
+		return
+	}
+	_, _ = powershell("$k=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment',$true);$p=[string]$k.GetValue('Path','',[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames);$d=" + quote(bin) +
+		";if(($p -split ';') -contains $d){$k.SetValue('Path',((($p -split ';') | Where-Object { $_ -and $_ -ne $d }) -join ';'),[Microsoft.Win32.RegistryValueKind]::ExpandString)}")
+}
+
+// stopUpdaterProcesses ends the login agents and windows of every user and waits for them:
+// those running from the program folder and, by name, those left on a «.old» image replaced
+// by an update. The process doing the removal is never one of them.
+func stopUpdaterProcesses(dir string) {
+	_, _ = powershell(fmt.Sprintf("$p=Get-Process | Where-Object { $_.Id -ne %d -and ($_.Path -like %s -or @('kxf-updater','kxf-updater.exe') -contains $_.Name) }; if($p){$p | Stop-Process -Force -ErrorAction SilentlyContinue; $p | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue}", os.Getpid(), quote(dir+`\*`)))
+}
+
+// removeProgramDir retries while Windows releases the images of the processes that just
+// ended; a file still locked is deleted at the next restart instead of failing the removal.
+func removeProgramDir(dir string) error {
+	var err error
+	for i := 0; i < 10; i++ {
+		if err = os.RemoveAll(dir); err == nil {
+			return nil
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if e := discardLeftovers(dir, deleteAtRestart); e != nil {
+		return fmt.Errorf("%v; %w", err, e)
+	}
+	return nil
+}
+
 func removeService() error {
 	out, err := hidden("sc.exe", "delete", "kxf-updater").CombinedOutput()
 	if err != nil && !strings.Contains(string(out), "1060") { // 1060: the service does not exist
+		if strings.Contains(string(out), "1072") { // already marked for deletion
+			return nil
+		}
 		return fmt.Errorf("sc delete kxf-updater: %s", strings.TrimSpace(string(out)))
 	}
 	return nil

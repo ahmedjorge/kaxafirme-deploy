@@ -24,9 +24,10 @@ if [ "${1:-all}" = all ]; then
   exit 0
 fi
 PLAT=$1
+DIST="${KXF_DIST:-${KXF_RELEASES:-$HOME/kaxf-apps/releases}/kaxafirme}/desk"
 case $PLAT in
-  linux)   OUT=dist/linux; LAUNCHER=kaxafirme-desk; DEFAULT_PROJECT=kaxafirme-desk-linux ;;
-  windows) OUT=dist/win32; LAUNCHER=main.exe;       DEFAULT_PROJECT=kaxafirme-desk-win32 ;;
+  linux)   OUT=$DIST/linux; LAUNCHER=kaxafirme-desk; DEFAULT_PROJECT=kaxafirme-desk-linux ;;
+  windows) OUT=$DIST/win32; LAUNCHER=main.exe;       DEFAULT_PROJECT=kaxafirme-desk-win32 ;;
   *) echo "plataforma inválida" >&2; exit 1 ;;
 esac
 # Um projeto (= prefixo de tag) por plataforma: o atualizador só considera releases do seu próprio projeto.
@@ -36,7 +37,7 @@ VER=$(tr -d ' \r\n' < ../VERSION); VER=${VER#v}
 [ -n "$VER" ] || { echo "VERSION vazio" >&2; exit 1; }
 TAG="$PROJECT-v$VER"
 ASSET="$PROJECT-$VER-$PLAT-amd64.zip"
-REL=dist/release/$PLAT; rm -rf "$REL"; mkdir -p "$REL"
+REL=$DIST/release/$PLAT; rm -rf "$REL"; mkdir -p "$REL"
 
 # version.json: lido pelo launcher para saber projeto/versão/repositório de atualizações
 printf '{"project":"%s","version":"%s","repo":"%s"}\n' "$PROJECT" "$VER" "$REPO" > "$OUT/version.json"
@@ -47,7 +48,7 @@ INCLUDE=(bin "$LAUNCHER" version.json config/supervisor.template.json)
 [ -f "$OUT/kaxafirme-uninstall" ] && INCLUDE+=(kaxafirme-uninstall)
 for d in web backend desktop installer; do [ -e "$OUT/$d" ] && INCLUDE+=("$d"); done
 if command -v zip >/dev/null; then
-  (cd "$OUT" && zip -qr "../../$REL/$ASSET" "${INCLUDE[@]}")
+  (cd "$OUT" && zip -qr "$REL/$ASSET" "${INCLUDE[@]}")
 else
   python3 - "$OUT" "$REL/$ASSET" "${INCLUDE[@]}" <<'PY'
 import os, sys, zipfile

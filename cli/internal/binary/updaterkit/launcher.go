@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -68,7 +69,8 @@ func launcherMain(args []string) int {
 			newUpdater(logFile(stateDir()), true).Prelaunch(r)
 		}
 		_ = os.Setenv("KXF_CONTROL", sock)
-		return execute(binary, args[3:])
+		dataDir := prepareData(binary)
+		return execute(binary, dataDir, args[3:])
 	case "uninstall":
 		r, ok := receiptAt(args[1])
 		if !ok || r.Uninstaller == "" {
@@ -175,4 +177,54 @@ func focusRunning(sock string) bool {
 	}
 	_, err := Control(sock, "focus", 5*time.Second)
 	return err == nil
+}
+
+// dataRoot is where the installation of binary keeps data and configuration, never its
+// binaries' folder. It is computed from the binary alone: a Windows service account cannot
+// read the receipt. It must match native.DataRoots.
+func dataRoot(binary string) string {
+	id := strings.TrimSuffix(filepath.Base(binary), filepath.Ext(binary))
+	h, err := os.UserHomeDir()
+	switch runtime.GOOS {
+	case "windows":
+		if pf := os.Getenv("ProgramFiles"); pf != "" && strings.HasPrefix(strings.ToLower(binary), strings.ToLower(pf)+string(filepath.Separator)) {
+			if b := os.Getenv("ProgramData"); b != "" {
+				return filepath.Join(b, "KXF", id)
+			}
+			return ""
+		}
+		if b := os.Getenv("LOCALAPPDATA"); b != "" {
+			return filepath.Join(b, "KXF", "data", id)
+		}
+		return ""
+	case "darwin":
+		if err != nil {
+			return ""
+		}
+		return filepath.Join(h, "Library", "Application Support", "KXF", id)
+	}
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(h, ".local", "share", "kxf-data", id)
+}
+
+// prepareData creates the data and configuration folders, tells the program where they are
+// and returns the folder it starts in: the data folder, so that relative files never land
+// beside the binary. Without them the program starts beside the binary, as before.
+func prepareData(binary string) string {
+	root := dataRoot(binary)
+	if root == "" {
+		return filepath.Dir(binary)
+	}
+	data, config := filepath.Join(root, "data"), filepath.Join(root, "config")
+	for _, dir := range []string{data, config} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			fmt.Fprintln(os.Stderr, "kxf-launcher:", err)
+			return filepath.Dir(binary)
+		}
+	}
+	_ = os.Setenv("KXF_DATA_DIR", data)
+	_ = os.Setenv("KXF_CONFIG_DIR", config)
+	return data
 }

@@ -10,6 +10,7 @@ Verifica, em cada executável nosso (bin/*.exe, o launcher e o Electron):
   - tem entropia global razoável (>7.2 sugere conteúdo cifrado/empacotado).
 Sai com 1 se houver falhas (e, com --strict, também avisos). Só usa a biblioteca padrão.
 """
+import os
 import math, struct, sys
 from pathlib import Path
 
@@ -59,7 +60,7 @@ def check(path, is_electron):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     strict = "--strict" in sys.argv
-    root = Path(args[0] if args else "dist/win32")
+    root = Path(args[0] if args else os.environ.get("KXF_DIST") or Path.home() / "kaxf-apps/releases/kaxafirme") / ("" if args else "desk/win32")
     files = sorted(set(root.glob("bin/*.exe")) | set(root.glob("*.exe")) | set(root.glob("desktop/*.exe")))
     files = [f for f in files if "uninst" not in f.name.lower() and not f.name.lower().startswith("elevate")]
     if not files:

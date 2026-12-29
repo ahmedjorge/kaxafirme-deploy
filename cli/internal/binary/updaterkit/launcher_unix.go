@@ -12,8 +12,8 @@ import (
 
 // execute replaces the launcher with the binary: the service manager (systemd, launchd)
 // and the desktop keep following the same process.
-func execute(binary string, args []string) int {
-	_ = os.Chdir(filepath.Dir(binary))
+func execute(binary, dir string, args []string) int {
+	_ = os.Chdir(dir)
 	err := syscall.Exec(binary, append([]string{binary}, args...), os.Environ())
 	fmt.Fprintln(os.Stderr, "kxf-launcher:", err)
 	return 127

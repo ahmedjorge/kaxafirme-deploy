@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build, release, install and remove the KaxaFirme (KXF) binaries: the `kxf` command line (alias `kaxf`,
-# sources in cli/) and the native KaxaFirme Desk (desk/). Called by the `bin-*` targets of the Makefile.
+# sources in cli/) and the native KaxaFirme Desk (desk/). Called by `kxf bin <action> cli|desk` (script targets in kaxf.yml) and
+# `kxf reinstall`. On a machine without kxf yet, run `./scripts/bin-tool.sh install cli` directly.
 #
 #   bin-tool.sh build [cli|desk|all]        clean old binaries, then compile
 #   bin-tool.sh release [cli|desk|all]      publish the built binaries as GitHub releases (builds them first if missing)
@@ -22,10 +23,13 @@ case $WHAT in cli|desk|all) ;; *) echo "alvo inválido: $WHAT (cli|desk|all)" >&
 
 VER=$(tr -d ' \r\n' < VERSION); VER=${VER#v}
 [ -n "$VER" ] || { echo "VERSION vazio" >&2; exit 1; }
-OUT=$ROOT/dist/bin
+OUT="${KXF_DIST:-${KXF_RELEASES:-$HOME/kaxf-apps/releases}/kaxafirme}/cli"
 REPO=${RELEASE_REPO:-BrainsoftGIt/kaxafirme-deploy}
 TAG="kxf-v$VER"
+# Identifies each build: installers never replace a kxf with an older one of the same version.
+STAMP="kxfbuild/v1[$VER|$(git log -1 --format=%ct 2>/dev/null || echo 0)|$(date +%s)]"
 TARGETS=${KXF_BIN_TARGETS:-"linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64"}
+DESK_DIST="${KXF_DIST:-${KXF_RELEASES:-$HOME/kaxf-apps/releases}/kaxafirme}/desk"
 PREFIX=${KXF_BIN_PREFIX:-$HOME/.local/bin}
 MARK_BEGIN="# >>> kxf (KaxaFirme) >>>"
 MARK_END="# <<< kxf (KaxaFirme) <<<"
@@ -56,7 +60,7 @@ build_cli() {
   for t in $TARGETS; do
     os=${t%/*}; arch=${t#*/}
     echo "kxf $VER → $os/$arch"
-    (cd cli && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VER" -o "$OUT/$(asset_name "$os" "$arch")" ./cmd/kxf)
+    (cd cli && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VER -X main.stamp=$STAMP" -o "$OUT/$(asset_name "$os" "$arch")" ./cmd/kxf)
   done
   (cd "$OUT" && sha256sum kxf-* > SHA256SUMS)
   printf '%s\n' "$VER" > "$OUT/VERSION"
@@ -109,7 +113,7 @@ strip_bashrc_block() {
 install_cli() {
   local force=$1
   if [ "$force" != force ] && [ "$(installed_cli_version)" = "$VER" ]; then
-    echo "kxf $VER já está instalado em $PREFIX: nada a fazer (make bin-reinstall-cli força)."
+    echo "kxf $VER já está instalado em $PREFIX: nada a fazer (kaxf bin install cli --reinstall força)."
     return 0
   fi
   local os arch bin
@@ -120,7 +124,7 @@ install_cli() {
      || [ -n "$(find cli -type f \( -name '*.go' -o -name go.mod -o -name go.sum -o -path '*/envui/*' \) -newer "$bin" -print -quit)" ]; then
     echo "A compilar o kxf $VER para $os/$arch…"
     mkdir -p "$OUT"
-    (cd cli && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VER" -o "$bin" ./cmd/kxf)
+    (cd cli && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VER -X main.stamp=$STAMP" -o "$bin" ./cmd/kxf)
   fi
   mkdir -p "$PREFIX"
   install -m 0755 "$bin" "$PREFIX/kxf.new" && mv -f "$PREFIX/kxf.new" "$PREFIX/kxf"   # substituição atómica, mesmo com o kxf em uso
@@ -147,13 +151,13 @@ install_desk() {
   local force=$1
   [ "$(host_os)" = linux ] || { echo "O desk só se instala por aqui em Linux; use desk/installer/install.ps1 no Windows." >&2; exit 1; }
   if [ "$force" != force ] && [ "$(installed_desk_version)" = "$VER" ]; then
-    echo "KaxaFirme Desk $VER já está instalado: nada a fazer (make bin-reinstall-desk força)."
+    echo "KaxaFirme Desk $VER já está instalado: nada a fazer (kaxf bin install desk --reinstall força)."
     return 0
   fi
-  if ! { [ -f desk/dist/linux/kaxafirme-desk ] && grep -q "\"version\":\"$VER\"" desk/dist/linux/version.json 2>/dev/null; }; then
+  if ! { [ -f "$DESK_DIST/linux/kaxafirme-desk" ] && grep -q "\"version\":\"$VER\"" "$DESK_DIST/linux/version.json" 2>/dev/null; }; then
     ./desk/scripts/build-linux.sh
   fi
-  desk/dist/linux/installer/install.sh --user
+  "$DESK_DIST/linux/installer/install.sh" --user
 }
 
 uninstall_desk() {

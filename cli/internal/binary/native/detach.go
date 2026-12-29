@@ -149,7 +149,8 @@ func processesIn(dirs []string) []int {
 	return out
 }
 
-// removeAll retries while Windows still holds files of processes that just ended.
+// removeAll retries while Windows still holds files of processes that just ended; what is
+// still locked after that goes at the next restart (discardLeftovers).
 func removeAll(dir string) error {
 	var e error
 	for i := 0; i < 10; i++ {
@@ -157,6 +158,9 @@ func removeAll(dir string) error {
 			return nil
 		}
 		time.Sleep(500 * time.Millisecond)
+	}
+	if runtime.GOOS == "windows" && discardLeftovers(dir, deleteAtRestart) == nil {
+		return nil
 	}
 	return e
 }

@@ -55,7 +55,7 @@ func installerSource() (map[string][]byte, error) {
 }
 
 func installer(dir string, c Config, v string, j job, kinds []string, env func(string) string, out, stderr io.Writer) error {
-	dist := filepath.Join(dir, "dist", v)
+	dist := filepath.Join(releases(c), v)
 	tmp, e := os.MkdirTemp("", "kxf-installer-")
 	if e != nil {
 		return e
@@ -110,6 +110,10 @@ func installer(dir string, c Config, v string, j job, kinds []string, env func(s
 	if e != nil {
 		return e
 	}
+	cliSpec, e := cliSpecification(updater)
+	if e != nil {
+		return e
+	}
 	files, e := installerSource()
 	if e != nil {
 		return e
@@ -117,7 +121,7 @@ func installer(dir string, c Config, v string, j job, kinds []string, env func(s
 	if host == nil {
 		host = []byte{}
 	}
-	for n, b := range map[string][]byte{"payload": payload, "service-host": host, "spec.json": spec, "icon.png": iconPNG, "icon.icns": iconICNS, "updater": updater, "updater-icon.png": kxfIcon} {
+	for n, b := range map[string][]byte{"payload": payload, "service-host": host, "spec.json": spec, "icon.png": iconPNG, "icon.icns": iconICNS, "updater": updater, "updater-icon.png": kxfIcon, "cli.json": cliSpec} {
 		files[n] = b
 	}
 	for n, b := range files {
@@ -172,7 +176,7 @@ func buildInstaller(dir, tmp, dist string, c Config, v string, j job, kind strin
 	if e != nil {
 		return e
 	}
-	data, e := json.MarshalIndent(receipt{c.Project, j.Name, v, j.Platform.String(), sum}, "", "  ")
+	data, e := json.MarshalIndent(receipt{c.Project, j.Name, v, j.Platform.String(), sum, c.checkout}, "", "  ")
 	if e != nil {
 		return e
 	}

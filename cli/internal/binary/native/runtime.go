@@ -438,6 +438,9 @@ func Uninstall(s Spec) error {
 			return e
 		}
 	}
+	if e = rescue(s, dir); e != nil {
+		return e
+	}
 	if e = removeAll(dir); e != nil {
 		return e
 	}
@@ -520,6 +523,9 @@ func Launch(r Record, args ...string) error {
 	} else {
 		cmd = exec.Command(r.Binary)
 		cmd.Dir = filepath.Dir(r.Binary)
+	}
+	if !mayExecute(cmd.Path) {
+		return errors.New(Text("open the application from its shortcut: an installer with administrator rights does not run a KXF program that was already in the user's folder"))
 	}
 	detach(cmd)
 	if e := cmd.Start(); e != nil {

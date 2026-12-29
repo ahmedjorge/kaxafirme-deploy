@@ -40,7 +40,7 @@ func TestInstallerSourceBuildsForEveryOS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for n, b := range map[string][]byte{"payload": []byte("x"), "service-host": {}, "spec.json": spec, "icon.png": icon, "icon.icns": ic, "updater": {}, "updater-icon.png": kxfIcon} {
+	for n, b := range map[string][]byte{"payload": []byte("x"), "service-host": {}, "spec.json": spec, "icon.png": icon, "icon.icns": ic, "updater": {}, "updater-icon.png": kxfIcon, "cli.json": []byte("{}")} {
 		files[n] = b
 	}
 	for _, c := range []struct {

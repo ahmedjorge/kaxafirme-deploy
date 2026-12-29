@@ -12,7 +12,7 @@ kaxf bin build '*' -p linux-amd64 -p windows-amd64
 kaxf bin release '*'
 kaxf bin publish '*' --platform linux-amd64,mac-arm64
 kaxf bin installer '*' -p linux-amd64
-kaxf bin install TARGET --build --reinstall
+kaxf bin install TARGET --build --reinstall --start
 kaxf bin uninstall TARGET
 kaxf bin clean '*'
 ```
@@ -30,7 +30,9 @@ Os serviços web/Node/contentores estão inventariados em `bin.services`; não s
 executáveis nativos e exigem uma receita de empacotamento antes de entrar em
 `bin.targets`. `command` é uma lista de argumentos sem shell, com `{output}`,
 `{version}`, `{platform}`, `{os}` e `{arch}`. `prepare` contém listas de comandos
-executados uma vez por target antes dos builds. `cgo: true` requer compilador C
+executados uma vez por target antes dos builds, com `KXF_PLATFORMS` (as plataformas
+a compilar). Um target com `scripts` (comandos por ação: `build`, `release`, `install`, …) serve para
+bibliotecas e pacotes próprios e só corre quando indicado pelo nome; ver [manifesto](kxf-manifest.md). `cgo: true` requer compilador C
 para o destino. Dependências externas, assets e configurações de runtime têm
 de estar disponíveis; gerar um binário não provisiona bases de dados ou serviços.
 
@@ -262,6 +264,27 @@ No Windows e no Linux o KXF Updater mostra um ícone na bandeja desde o login (e
 atualizações, abrir a janela, procurar agora); fechar o ícone não para as atualizações. No macOS
 ainda não há ícone. / A tray icon (Windows, Linux) shows the update state and opens the window.
 
+### Onde ficam os artefactos
+
+Nada é gerado dentro do projeto: os artefactos, o lock e o estado do `--start` ficam em
+`~/kaxf-apps/releases/<projeto>/` (`KXF_RELEASES` muda a base). Os scripts e o `prepare` recebem a
+pasta do projeto em `KXF_DIST`. Cópias do mesmo projeto (clones, worktrees) partilham a pasta: um
+build de outra cópia é sempre recompilado, nunca reutilizado.
+
+Artifacts are built in `~/kaxf-apps/releases/<project>/`, never inside the project; scripts get it as
+`KXF_DIST`.
+
+### Programas com serviço próprio
+
+Um programa que instala o próprio serviço não precisa de nada no `kaxf.yml`: basta trazer no binário o
+texto `kxf-self-service/v1` e responder aos comandos `kxf-setup` (corre depois de instalar) e
+`kxf-remove` (corre antes de desinstalar). Ambos correm como o utilizador; o programa pede ele próprio a
+autorização de administrador e só termina quando acabar. Se `kxf-remove` falhar, nada é apagado. Só em
+instalações em modo aplicação.
+
+A program that installs its own service carries `kxf-self-service/v1` and answers `kxf-setup` and
+`kxf-remove`; no manifest entry is needed. It elevates itself and returns when done.
+
 ### Desinstalação
 
 O desinstalador guardado na pasta da instalação corre sempre como cópia temporária separada,
@@ -272,6 +295,14 @@ a cópia temporária é apagada quando termina.
 The uninstaller runs as a separate temporary copy; it stops and removes the service and ends
 every process of the installation before deleting its files.
 
+No Windows, um ficheiro que continue preso (a imagem de um programa em execução, como um `.old`
+deixado por uma atualização) não faz falhar a remoção: sai da pasta da instalação com outro nome
+(`~removed-…`, ao lado dela) e é apagado no reinício seguinte. Vale também para o KXF Updater.
+Sem permissão de administrador não há apagamento no reinício e esse ficheiro fica no disco.
+
+On Windows a file still locked (a running image) does not fail the removal: it is moved beside
+the folder and deleted at the next restart (administrator rights; otherwise it stays on disk).
+
 ### Desinstalar o KXF Updater
 
 O KXF Updater tem desinstalador próprio: a entrada «Desinstalar KXF Updater» do menu de
@@ -279,7 +310,7 @@ aplicações (e, no Windows, «KXF Updater» em Aplicações e funcionalidades) 
 nome no rodapé da janela KXF Updater. Pergunta o que remover:
 
 - **Apenas o KXF Updater** — remove o serviço de atualizações, o agente de login (ícone na
-  bandeja), as entradas do menu e o `kxf` de runtime no PATH (nunca o `kxf` de programador). As
+  bandeja), as entradas do menu e o `kxf` reduzido no PATH (o do utilizador e, no Windows ou como root, o da máquina; nunca o `kxf` completo). As
   aplicações continuam instaladas e a funcionar (o KXF Launcher fica), mas sem atualizações
   automáticas; voltar a instalar qualquer aplicação KXF reinstala o updater.
 - **O KXF Updater e todas as aplicações** — corre primeiro o desinstalador de cada aplicação
@@ -294,7 +325,7 @@ No Windows o serviço e a pasta em `Program Files` são removidos com permissão
 kxf-updater uninstall-updater                      # pergunta (janela/diálogo ou terminal)
 kxf-updater uninstall-updater --updater-only --yes
 kxf-updater uninstall-updater --apps --yes
-kxf updater uninstall [--updater-only|--apps]      # o mesmo pelo kxf de runtime
+kxf updater uninstall [--updater-only|--apps]      # o mesmo pelo kxf reduzido
 ```
 
 KXF Updater has its own uninstaller («Uninstall KXF Updater» in the applications menu, Apps &
@@ -392,10 +423,83 @@ kxf service uninstall ID              # iniciar o desinstalador
 `ID` é `kxf-<projeto>-<target>`, o target ou o título (sem distinguir maiúsculas). `stop`
 pede primeiro uma paragem graciosa pelo contrato de controlo.
 
-Os instaladores põem também o **KXF runtime CLI** no PATH, como `kxf` e `kaxf` (uma cópia do
-programa KXF Updater, só com `service`, `updater` e `version`): `~/.local/bin` (Linux,
-macOS) ou `%LOCALAPPDATA%\Programs\KXF\bin` (Windows, acrescentado ao PATH do
-utilizador; abrir um terminal novo). Um `kxf` de desenvolvimento já no PATH nunca é
-substituído nem tapado: nesse caso o runtime CLI não é instalado e `kxf service` vem do
-próprio kxf de desenvolvimento. / Installers add the runtime `kxf` (service, updater,
-version) to the PATH, never shadowing a developer kxf.
+### O `kxf` reduzido e o KXF Updater em cada instalador / The reduced `kxf` and the KXF Updater
+
+Todos os instaladores levam o programa KXF Updater, que é também o KXF Launcher e o **`kxf` reduzido** do
+computador de cliente: só `kxf service …` (ver, arrancar, parar, atualizar, registos e desinstalar as
+aplicações instaladas), `kxf updater [uninstall]` e `kxf version`. Os comandos de desenvolvimento (`bin`,
+`promote`, `sign`, `env`, `auth`, …) e o código de assinatura e de tokens **não são compilados** nele. Fica
+marcado com o build do `kxf` que gerou o instalador (`kxf version` → `kxf runtime <VERSION>`), com o SHA-256
+fixado no instalador. / Every installer carries the KXF Updater program, which is also the KXF Launcher and
+the reduced `kxf` of a client computer: `service`, `updater` and `version` only. Developer commands, signing
+and token code are not compiled into it. It is stamped with the build of the generating `kxf`.
+
+**Uma regra para os três.** O que for mais antigo é substituído no mesmo sítio, de forma atómica; o que for
+igual ou mais recente fica. Um instalador mais antigo nunca rebaixa o KXF Updater, o KXF Launcher nem o
+`kxf`. Uma falha nunca estraga a instalação da aplicação. / Older is replaced, equal or newer stays; an older
+installer never downgrades any of them.
+
+**O `kxf` no computador.** O instalador procura `kxf`/`kaxf` na pasta do utilizador, na da máquina e no `PATH`:
+
+- `kxf` reduzido mais antigo: substituído;
+- `kxf` **completo** (de desenvolvimento): nunca é substituído; se for mais antigo, fica e aparece um aviso;
+- outro programa chamado `kxf` (um script, por exemplo): não é tocado;
+- nenhum: é instalado, com o alias `kaxf`, em `~/.local/bin` (Linux, macOS; `/usr/local/bin` como root) ou em
+  `%ProgramFiles%\KXF\bin` (Windows com administrador, junto ao `PATH` da máquina; sem administrador,
+  `%LOCALAPPDATA%\Programs\KXF\bin`).
+
+No Windows o `PATH` da máquina vem antes do do utilizador: quem instalar depois um `kxf` completo num
+computador com o reduzido em `Program Files` tem de remover primeiro o reduzido (desinstalar o KXF Updater).
+
+**Comparação.** Primeiro a versão (ficheiro `VERSION` da raiz, subido à mão). Como a versão não muda a cada
+alteração, builds da mesma versão são ordenados pela data do commit e depois pela data de compilação,
+gravadas no `kxf` por `scripts/bin-tool.sh` (`-X main.stamp=…`) e passadas ao programa do instalador. Um
+`kxf` sem essa marca usa a data do commit que o Go regista. Programas instalados antes desta marca contam
+como mais antigos. Um instalador gerado por um `kxf` com versão `dev` não substitui nada. / The version
+(root `VERSION` file, bumped by hand) comes first; builds of one version are ordered by commit time, then
+compilation time. Programs from before the stamp count as older.
+
+**Segurança.** A versão é lida do ficheiro, sem o executar. Um instalador a correr como administrador (ou
+root) só altera o `kxf` de pastas que só o administrador pode mudar e não executa um programa KXF que já
+estivesse numa pasta do utilizador (o botão «Abrir» pede então o atalho). Num Windows elevado, o `kxf` das
+pastas do utilizador é atualizado pela parte não elevada do assistente. / Versions are read without executing
+anything; an elevated installer only changes admin-only copies of `kxf`.
+
+**Instaladores antigos.** Os gerados antes desta regra continuam a substituir o KXF Updater, o Launcher e o
+`kxf` reduzido pelos seus, mesmo mais antigos: convém voltar a gerá-los. / Installers generated before this
+rule still downgrade them: generate them again.
+
+## Dados, configurações e desinstalação
+
+Os binários e os dados nunca partilham pasta. Os binários ficam na pasta de instalação, apagada em qualquer desinstalação ou reinstalação. Cada instalação tem uma pasta própria de dados, com `data/` e `config/`:
+
+| Sistema | Pasta |
+| --- | --- |
+| Linux | `~/.local/share/kxf-data/kxf-<projeto>-<target>` |
+| Windows (aplicação) | `%LOCALAPPDATA%\KXF\data\kxf-<projeto>-<target>` |
+| Windows (serviço) | `%ProgramData%\KXF\kxf-<projeto>-<target>` |
+| macOS | `~/Library/Application Support/KXF/kxf-<projeto>-<target>` |
+
+O KXF Launcher indica-as em `KXF_DATA_DIR` e `KXF_CONFIG_DIR` e arranca o programa na pasta de dados. O que uma instalação antiga tenha escrito junto do binário passa para `data/recovered` em vez de ser apagado.
+
+A desinstalação **mantém** os dados. Os assistentes perguntam «manter» ou «remover tudo»; na linha de comandos usa-se `--uninstall --purge` no instalador ou `kxf bin uninstall --purge`. A remoção silenciosa (Aplicações e funcionalidades, «remover todas» do KXF Updater) mantém os dados.
+
+Um programa que guarde dados noutro sítio traz no binário o texto `kxf-data/v1` e responde a `<programa> kxf-purge`, que corre depois de desinstalar quando a pessoa escolhe remover tudo. Sem isso, «remover tudo» só apaga as pastas do KXF.
+
+## APK Android
+
+```yaml
+bin:
+  targets:
+    mobile:
+      dir: services/app-android     # pasta com o gradlew
+      android:
+        module: app                 # por omissão
+        variant: release            # por omissão; --debug força debug
+        tasks: [":core:test"]       # opcional, antes de gerar o APK
+        args: []                    # opcional, argumentos do Gradle
+```
+
+`kxf bin build mobile` gera `~/kaxf-apps/releases/<projeto>/<versão>/<projeto>-mobile-<versão>-android.apk`. A assinatura é a do Gradle do projeto; o `kxf` não lê chaves. Usa o SDK e o JDK partilhados de `~/.android-toolchain` quando `ANDROID_HOME`/`JAVA_HOME` não estão definidos.
+
+`install` envia o APK ao dispositivo ligado (`adb install -r`); `uninstall` mantém os dados da aplicação, salvo com `--purge`. `release` e `publish` ainda não publicam APK: com `'*'` o target é ignorado.

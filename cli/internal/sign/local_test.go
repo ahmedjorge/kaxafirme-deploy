@@ -129,7 +129,7 @@ func TestLocalRequestTemporaryAuthorization(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("Node.js is required for the backend bridge test")
 	}
-	for _, scenario := range []string{"success", "sign digest", "wrong product", "refused", "network failure", "explicit token", "invalid route", "no administrator"} {
+	for _, scenario := range []string{"success", "sign digest", "wrong product", "refused", "network failure", "explicit token", "invalid route", "no administrator", "keep"} {
 		t.Run(scenario, func(t *testing.T) {
 			dir := t.TempDir()
 			module := filepath.Join(dir, "node_modules", "@prisma", "client")
@@ -140,7 +140,7 @@ func TestLocalRequestTemporaryAuthorization(t *testing.T) {
 const record=(event,data)=>fs.appendFileSync('events.jsonl',JSON.stringify({event,data})+'\n');
 exports.PrismaClient=class {
  user={findFirst:async()=>process.env.KXF_TEST_NO_ADMIN?'':{id:'local-admin'}};
- apiToken={create:async({data})=>{record('create',data);return {id:'temporary'}},update:async(q)=>{record('revoke',q)}};
+ apiToken={create:async({data})=>{record('create',data);return {id:'temporary'}},deleteMany:async(q)=>{record(q.where.id?'delete':'sweep',q)}};
  async $disconnect(){record('disconnect',{})}
 };`
 			if err := os.WriteFile(filepath.Join(module, "index.js"), []byte(stub), 0600); err != nil {
@@ -176,7 +176,7 @@ exports.PrismaClient=class {
 			if scenario == "explicit token" {
 				token = "configured-secret"
 			}
-			input, _ := json.Marshal(map[string]any{"method": method, "path": path, "body": body, "product": "product", "token": token, "timeout": 10000})
+			input, _ := json.Marshal(map[string]any{"method": method, "path": path, "body": body, "product": "product", "token": token, "keep": scenario == "keep", "timeout": 10000})
 			cmd := exec.Command("node", "-e", localRequest)
 			cmd.Dir = dir
 			cmd.Env = append(os.Environ(), "PORT="+u.Port(), "KXF_TEST_NO_ADMIN=")
@@ -194,7 +194,7 @@ exports.PrismaClient=class {
 			}
 			events, _ := os.ReadFile(filepath.Join(dir, "events.jsonl"))
 			created := scenario != "explicit token" && scenario != "invalid route" && scenario != "wrong product" && scenario != "no administrator"
-			if strings.Contains(string(events), `"event":"create"`) != created || strings.Contains(string(events), `"event":"revoke"`) != created {
+			if strings.Contains(string(events), `"event":"create"`) != created || strings.Contains(string(events), `"event":"delete"`) != (created && scenario != "keep") {
 				t.Fatalf("temporary token not revoked: %s", events)
 			}
 			if created {
@@ -206,11 +206,19 @@ exports.PrismaClient=class {
 						TokenHash                    string
 					}
 				}
+				if scenario == "keep" {
+					line = strings.Split(string(events), "\n")[1] // the sweep comes first
+				}
 				if err := json.Unmarshal([]byte(line), &event); err != nil {
 					t.Fatal(err)
 				}
-				if strings.Join(event.Data.Permissions, ",") != "signing.sign" || strings.Join(event.Data.SigningProducts, ",") != "product" || time.Until(event.Data.ExpiresAt) > 2*time.Minute || time.Until(event.Data.ExpiresAt) < time.Minute || len(event.Data.TokenHash) != 64 {
+				if strings.Join(event.Data.Permissions, ",") != "signing.sign" || strings.Join(event.Data.SigningProducts, ",") != "product" ||  len(event.Data.TokenHash) != 64 {
 					t.Fatal("temporary credential has excessive scope or lifetime")
+				}
+				lifetime := time.Until(event.Data.ExpiresAt)
+				if scenario == "keep" && (lifetime < 89*24*time.Hour || lifetime > 90*24*time.Hour) ||
+					scenario != "keep" && (lifetime < time.Minute || lifetime > 2*time.Minute) {
+					t.Fatalf("unexpected lifetime: %s", lifetime)
 				}
 			}
 			if !failure {
@@ -218,7 +226,7 @@ exports.PrismaClient=class {
 				if (token != "" && got != token) || (token == "" && (!strings.HasPrefix(got, "kxf_") || len(got) != 47)) {
 					t.Fatal("invalid API authorization")
 				}
-				if strings.Contains(string(output), got) || strings.Contains(string(events), got) {
+				if strings.Contains(string(output), got) != (scenario == "keep") || strings.Contains(string(events), got) {
 					t.Fatal("raw token was persisted or returned")
 				}
 				var response struct{ Status int }

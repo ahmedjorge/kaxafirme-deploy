@@ -28,7 +28,7 @@ func repository(dir string, c Config) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// updateManifest writes dist/<VERSION>/kxf-update.json (and its KXF signature): the update
+// updateManifest writes <releases>/<VERSION>/kxf-update.json (and its KXF signature): the update
 // strategy of each target, taken from kaxf.yml at release time, and the SHA-256 of every
 // artifact. The KXF updater service on each computer reads it from the latest release.
 func updateManifest(dir string, c Config, v, tag, repo string, jobs []job, policies map[string]string, env func(string) string, out, stderr io.Writer) (string, error) {
@@ -48,7 +48,7 @@ func updateManifest(dir string, c Config, v, tag, repo string, jobs []job, polic
 			tr = updaterkit.TargetRelease{Policy: p, Urgency: t.Update.Urgency, Interval: t.Update.Interval, Platforms: map[string]updaterkit.Asset{}}
 		}
 		name := artifact(c, j.Name, v, j.Platform)
-		path := filepath.Join(dir, "dist", v, name)
+		path := filepath.Join(releases(c), v, name)
 		sum, err := digest(path)
 		if err != nil {
 			return "", err
@@ -64,7 +64,7 @@ func updateManifest(dir string, c Config, v, tag, repo string, jobs []job, polic
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(dir, "dist", v, updaterkit.ManifestName)
+	path := filepath.Join(releases(c), v, updaterkit.ManifestName)
 	if err = os.WriteFile(path, data, 0o644); err != nil {
 		return "", err
 	}

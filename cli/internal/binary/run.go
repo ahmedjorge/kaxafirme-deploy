@@ -27,9 +27,12 @@ const help = `kxf bin build|release|publish|clean|install|uninstall|installer|un
   --jobs N       maximum simultaneous builds (default: min(4, CPU count))
   --build        rebuild before installation
   --reinstall    replace an existing installation
-  --start [-- ARGS]  build: run the host platform's binary when the build ends
+  --debug        android targets: build the debug APK
+  --purge        uninstall: also remove the data and configuration (kept by default)
+  --start [-- ARGS]  build: run the host platform's binary when the build ends;
+                 install: open the installed application
   --force        stop a bin command of this project still holding the lock
-unlock stops a running bin command of this project and removes its lock (dist/.kxf-lock).
+unlock stops a running bin command of this project and removes its lock (~/kaxf-apps/releases/<project>/.kxf-lock).
 control TARGET hello|status|stop|reload|focus|logs talks to the --start instance (kxf-control/1).
   --mode application|service|both (when installer.flexible is true)
   --kind native|web|cli  installer flavours (repeatable; default: native)
@@ -42,6 +45,7 @@ control TARGET hello|status|stop|reload|focus|logs talks to the --start instance
 installer creates -installer (native windows), -installer-web (browser wizard) and -installer-cli.
 PT: Compilar, assinar, publicar, limpar, instalar e desinstalar binários.
 EN: Build, sign, release, clean, install and uninstall binaries.
+Targets with scripts (libraries, packages) run their own commands and are only selected by name.
 Configuration: kaxf.yml, kaxf.yaml, kxf.yml or kxf.yaml in the current directory.
 `
 
@@ -50,14 +54,16 @@ type options struct {
 	names, platforms []string
 	jobs             int
 	build, reinstall bool
+	purge            bool
+	debug            bool // android targets: the debug variant
 	mode             string
 	kinds            []string
 	// native is the native installer (on by default; --no-installer turns it off); extra
 	// are the variants asked with --installer-web and --installer-cli.
 	native bool
 	extra  []string
-	// start runs the built binary of the host platform after the build (build --start), with
-	// the arguments given after "--".
+	// start runs the built binary of the host platform after the build (build --start), or opens
+	// the installed application (install --start), with the arguments given after "--".
 	// force stops a bin command of the project still holding the lock.
 	force     bool
 	start     bool
@@ -118,6 +124,10 @@ func parse(args []string) (options, error) {
 			o.start = true
 		case "--force":
 			o.force = true
+		case "--debug":
+			o.debug = true
+		case "--purge":
+			o.purge = true
 		case "--reinstall":
 			o.reinstall = true
 		case "--installer", "--installers", "--installer-native":
@@ -167,14 +177,17 @@ func parse(args []string) (options, error) {
 	if o.mode != "" && o.mode != "application" && o.mode != "service" && o.mode != "both" {
 		return o, fmt.Errorf(tr("invalid installation mode: %s"), o.mode)
 	}
-	if (o.start || len(o.startArgs) > 0) && o.action != "build" {
-		return o, errors.New(tr("--start applies to build"))
+	if (o.start || len(o.startArgs) > 0) && o.action != "build" && o.action != "install" {
+		return o, errors.New(tr("--start applies to build and install"))
 	}
 	if len(o.startArgs) > 0 && !o.start {
 		return o, errors.New(tr("arguments after -- need --start"))
 	}
 	if len(o.policies) > 0 && o.action != "release" && o.action != "publish" {
 		return o, errors.New(tr("--update-* options apply to release and publish"))
+	}
+	if o.purge && o.action != "uninstall" {
+		return o, errors.New(tr("--purge is only used by uninstall"))
 	}
 	if (o.action == "install" || o.action == "uninstall") && len(o.platforms) > 0 {
 		return o, errors.New(tr("install/uninstall use the host platform"))
@@ -242,8 +255,11 @@ func Run(args []string, env func(string) string, in io.Reader, out, stderr io.Wr
 	o, err := parse(args)
 	if err == nil && o.action == "unlock" {
 		var dir string
+		var c Config
 		if dir, err = os.Getwd(); err == nil {
-			err = unlockCommand(dir, out)
+			if c, err = load(dir); err == nil {
+				err = unlockCommand(c, out)
+			}
 		}
 	} else if err == nil {
 		var dir string
@@ -270,15 +286,41 @@ func execute(dir string, o options, env func(string) string, in io.Reader, out, 
 	if err != nil {
 		return err
 	}
+	scripted, names := splitScripts(c, names)
+	if len(scripted) > 0 {
+		if err := runScripts(dir, c, scripted, o, in, out, stderr); err != nil || len(names) == 0 {
+			return err
+		}
+	}
+	android, names, err := splitAndroid(c, names, o, out)
+	if err != nil {
+		return err
+	}
+	if len(android) > 0 {
+		if o.start {
+			return errors.New(tr("--start does not apply to android targets"))
+		}
+		unlockAndroid, err := lock(c, o.force)
+		if err != nil {
+			return err
+		}
+		err = runAndroid(dir, c, android, o, env, in, out, stderr)
+		unlockAndroid()
+		if err != nil || len(names) == 0 {
+			return err
+		}
+	} else if len(names) == 0 {
+		return nil
+	}
 	if o.action == "uninstall" {
 		for _, n := range names {
-			if err := uninstall(c, n, out); err != nil {
+			if err := uninstall(c, n, o.purge, out); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
-	unlock, err := lock(dir, o.force)
+	unlock, err := lock(c, o.force)
 	if err != nil {
 		return err
 	}
@@ -290,7 +332,7 @@ func execute(dir string, o options, env func(string) string, in io.Reader, out, 
 	if err != nil {
 		return err
 	}
-	if err = installOutput(dir, v); err != nil {
+	if err = installOutput(c, v); err != nil {
 		return err
 	}
 	jobs, err := matrix(c, names, o.platforms, o.action == "install")
@@ -329,7 +371,7 @@ func execute(dir string, o options, env func(string) string, in io.Reader, out, 
 			}
 		}
 	}
-	if o.start {
+	if o.start && o.action == "build" {
 		// The binary may run for a long time: the next bin command must not wait for it.
 		return startBuilt(dir, c, v, jobs, o.startArgs, unlock, in, out, stderr)
 	}
@@ -356,6 +398,11 @@ func execute(dir string, o options, env func(string) string, in io.Reader, out, 
 			if err = install(dir, c, v, j, o, env, out, stderr); err != nil {
 				return err
 			}
+			if o.start {
+				if err = startInstalled(specification(c, v, j.Name), o.startArgs, out); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	return nil
@@ -379,13 +426,13 @@ func startBuilt(dir string, c Config, v string, jobs []job, args []string, unloc
 		return fmt.Errorf(tr("--start needs exactly one target built for this computer (%s); found %d"), host.String(), len(found))
 	}
 	name := found[0].Name
-	path := filepath.Join(dir, "dist", v, artifact(c, name, v, host))
-	pidFile := filepath.Join(dir, "dist", ".kxf-start", name+"-"+host.String()+".pid")
+	path := filepath.Join(releases(c), v, artifact(c, name, v, host))
+	pidFile := filepath.Join(releases(c), ".kxf-start", name+"-"+host.String()+".pid")
 	sock := startSocket(dir, name, host)
 	if askToStop(sock) {
 		fmt.Fprintln(out, tr("the instance started before was stopped"))
 	}
-	for _, pid := range previousInstances(dir, artifact(c, name, "*", host), pidFile) {
+	for _, pid := range previousInstances(releases(c), artifact(c, name, "*", host), pidFile) {
 		fmt.Fprintf(out, tr("stopping the instance started before (pid %d)")+"\n", pid)
 		if gracefulStop(controlSocket(dir, name, host), pid, 15*time.Second) {
 			continue
@@ -490,10 +537,10 @@ func askToStop(sock string) bool {
 	return strings.TrimSpace(line) == "stopped"
 }
 
-// previousInstances lists the running instances of a target started from dist: the PID
+// previousInstances lists the running instances of a target started from the releases folder: the PID
 // recorded by the last --start and, where the system tells (Linux), every process whose
-// program is a build of the target (pattern) in dist.
-func previousInstances(dir, pattern, pidFile string) []int {
+// program is a build of the target (pattern) in that folder.
+func previousInstances(dist, pattern, pidFile string) []int {
 	seen := map[int]bool{}
 	var out []int
 	add := func(pid int) {
@@ -507,7 +554,6 @@ func previousInstances(dir, pattern, pidFile string) []int {
 			add(pid)
 		}
 	}
-	dist := filepath.Join(dir, "dist")
 	for _, p := range programsRunning() {
 		if strings.HasPrefix(p.path, dist+string(filepath.Separator)) {
 			if ok, _ := filepath.Match(pattern, filepath.Base(p.path)); ok {

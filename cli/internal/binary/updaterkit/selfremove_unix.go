@@ -139,9 +139,16 @@ func removeUpdater(keepLauncher, purge bool) error {
 			_ = syscall.Kill(pid, syscall.SIGTERM)
 		}
 	}
-	for _, name := range []string{"kxf", "kaxf"} {
-		if p := filepath.Join(h, ".local", "bin", name); isRuntimeCopy(p) {
-			_ = os.Remove(p)
+	// The user's folder and, for an installation made as root, the machine's; never a full kxf.
+	for _, folder := range []string{filepath.Join(h, ".local", "bin"), "/usr/local/bin"} {
+		if folder == "/usr/local/bin" && os.Geteuid() != 0 {
+			continue
+		}
+		for _, name := range []string{"kaxf", "kxf"} {
+			p := filepath.Join(folder, name)
+			if isRuntimeCopy(p) {
+				_ = os.Remove(p)
+			}
 		}
 	}
 	if err := os.Remove(bin); err != nil && !os.IsNotExist(err) {

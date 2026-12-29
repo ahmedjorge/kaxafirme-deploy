@@ -13,7 +13,7 @@
 #   SIGN_TIMESTAMP_URL        omissão http://timestamp.digicert.com ("" desativa o carimbo)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OUT=${1:-dist/win32}
+OUT=${1:-${KXF_DIST:-${KXF_RELEASES:-$HOME/kaxf-apps/releases}/kaxafirme}/desk/win32}
 [ "${SIGN:-on}" != off ] || { echo "AVISO: SIGN=off — binários NÃO assinados." >&2; exit 0; }
 
 SIGN_HOME=${SIGN_HOME:-$HOME/.config/kaxafirme-signing}
@@ -33,7 +33,7 @@ if [ -n "${KXF_URL:-}" ] && [ -n "${KXF_SIGN_TOKEN:-}" ] && [ -z "${SIGN_PFX:-}"
   KXF_SIGN=${KXF_SIGN_BIN:-$(command -v kxf-sign || true)}
   KXF_SIGN_ARGS=()
   if [ -z "$KXF_SIGN" ] && command -v kxf >/dev/null 2>&1; then KXF_SIGN=$(command -v kxf); KXF_SIGN_ARGS=(sign); fi
-  [ -n "$KXF_SIGN" ] && [ -x "$KXF_SIGN" ] || { echo "kxf em falta: instale-o (make bin-install-cli) ou defina KXF_SIGN_BIN" >&2; exit 1; }
+  [ -n "$KXF_SIGN" ] && [ -x "$KXF_SIGN" ] || { echo "kxf em falta: instale-o (./scripts/bin-tool.sh install cli) ou defina KXF_SIGN_BIN" >&2; exit 1; }
   rc=0
   "$KXF_SIGN" "${KXF_SIGN_ARGS[@]}" --product "${KXF_SIGN_PRODUCT:-kaxafirme}" --name "KaxaFirme" --root-out "$CER_DEST" ${SIGN_TIMESTAMP_URL+--timestamp-url "$SIGN_TIMESTAMP_URL"} "${FILES[@]}" || rc=$?
   [ "$rc" -ne 0 ] || exit 0

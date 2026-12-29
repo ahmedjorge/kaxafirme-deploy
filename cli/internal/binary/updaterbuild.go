@@ -3,6 +3,8 @@ package binary
 import (
 	"bytes"
 	"embed"
+	"errors"
+	"fmt"
 	"image/png"
 	"io"
 	"io/fs"
@@ -11,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"kaxafirme/kxf/internal/binary/native"
 	"kaxafirme/kxf/internal/sign"
 )
 
@@ -77,7 +80,14 @@ func updaterBinary(p Platform, c Config, env func(string) string, out, stderr io
 		}
 	}
 	name := "kxf-updater"
-	flags := "-s -w -X main.Version=" + updaterVersion
+	// The build of the generating kxf: installers never replace a newer KXF program with it.
+	if !plainVersion(self.Version) {
+		return nil, errors.New(tr("invalid kxf version"))
+	}
+	if _, ok := native.CompareCLI(self, self); !ok {
+		fmt.Fprintf(stderr, tr("this kxf has no version (%s): the installer replaces nothing already on the computer\n"), self.Version)
+	}
+	flags := "-s -w -X main.Version=" + updaterVersion + " -X main.Stamp=" + self.Stamp()
 	if p.OS == "windows" {
 		name += ".exe"
 		flags += " -H=windowsgui" // service and login agent: never a console window

@@ -23,8 +23,12 @@ import (
 	"kaxafirme/kxf/internal/sign"
 )
 
-// version is set at build time with -ldflags "-X main.version=...".
-var version = "dev"
+// version is set at build time with -ldflags "-X main.version=..."; stamp with "-X main.stamp=..."
+// (scripts/bin-tool.sh) identifies the build, which installers compare before replacing KXF programs.
+var (
+	version = "dev"
+	stamp   = ""
+)
 
 const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
 
@@ -37,13 +41,14 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
   kxf domains <command>      list|publish|retry|remove the domains of a local stack, through the local KaxaFirme
   kxf sign <args...>         sign Windows executables with the KaxaFirme certificate (formerly kxf-sign)
   kxf desk <action>          start|stop|restart|status|logs of the installed native desk service
-  kxf reinstall '*'|cli|desk  rebuild and reinstall from the KaxaFirme checkout (make bin-build[-X] bin-reinstall[-X])
+  kxf reinstall '*'|cli|desk  rebuild and reinstall from the KaxaFirme checkout (scripts/bin-tool.sh build and reinstall)
   kxf home [set <dir>]       show or remember the KaxaFirme checkout used by promote
   kxf completion bash        print the bash completion
   kxf version                print the version
 `
 
 func main() {
+	binary.SetBuild(version, stamp)
 	// Here and not in run, so that tests never touch the real home folder.
 	// guard runs inside a git push: it only checks it.
 	if cwd, err := os.Getwd(); err == nil && !(len(os.Args) > 1 && os.Args[1] == "guard") {
@@ -157,7 +162,7 @@ func homeCommand(args []string, getenv func(string) string, stdout, stderr io.Wr
 	return 0
 }
 
-// reinstallTargets are the Makefile groups of the KaxaFirme checkout; "*" (or all) is every group.
+// reinstallTargets are the groups of scripts/bin-tool.sh in the KaxaFirme checkout; "*" (or all) is every group.
 var reinstallTargets = []string{"cli", "desk"}
 
 // reinstallCommand rebuilds and reinstalls kxf and/or KaxaFirme Desk from the checkout
@@ -168,16 +173,16 @@ func reinstallCommand(args []string, getenv func(string) string, stdout, stderr 
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
-	var suffixes []string
+	var groups []string
 	for _, a := range args {
 		switch a {
 		case "*", "all":
-			suffixes = []string{""}
+			groups = []string{"all"}
 		case "cli", "desk":
-			if len(suffixes) == 1 && suffixes[0] == "" {
+			if len(groups) == 1 && groups[0] == "all" {
 				continue
 			}
-			suffixes = append(suffixes, "-"+a)
+			groups = append(groups, a)
 		default:
 			fmt.Fprintf(stderr, "kxf reinstall: unknown target %q (%s); quote '*' to prevent shell expansion\n", a, strings.Join(reinstallTargets, ", "))
 			return 2
@@ -189,13 +194,14 @@ func reinstallCommand(args []string, getenv func(string) string, stdout, stderr 
 		fmt.Fprintln(stderr, "kxf reinstall:", err)
 		return 1
 	}
-	for _, suffix := range suffixes {
-		for _, target := range []string{"bin-build" + suffix, "bin-reinstall" + suffix} {
-			fmt.Fprintf(stdout, "==> make %s (%s)\n", target, dir)
-			cmd := exec.Command("make", "-C", dir, target)
+	for _, group := range groups {
+		for _, mode := range []string{"build", "reinstall"} {
+			fmt.Fprintf(stdout, "==> scripts/bin-tool.sh %s %s (%s)\n", mode, group, dir)
+			cmd := exec.Command("./scripts/bin-tool.sh", mode, group)
+			cmd.Dir = dir
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, stdout, stderr
 			if err := cmd.Run(); err != nil {
-				fmt.Fprintf(stderr, "kxf reinstall: make %s: %v\n", target, err)
+				fmt.Fprintf(stderr, "kxf reinstall: bin-tool.sh %s %s: %v\n", mode, group, err)
 				return 1
 			}
 		}

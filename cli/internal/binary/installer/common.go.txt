@@ -15,10 +15,14 @@ func wizardInstall(s Spec, mode string, reinstall bool) error {
 		mode = s.Mode
 	}
 	var e error
+	cliWarnings = nil
 	if needsElevation(s, mode, false) {
 		args := []string{"--cli", "--no-register", "--mode", mode}
 		if reinstall {
 			args = append(args, "--reinstall")
+		}
+		if HasOwnCLI() {
+			args = append(args, "--kxf-found")
 		}
 		e = elevated(args)
 	} else {
@@ -33,8 +37,11 @@ func wizardInstall(s Spec, mode string, reinstall bool) error {
 	}
 	if !needsElevation(s, mode, false) {
 		afterInstall(s, self, true)
-		return nil
+		updateCLI(true)
+		return RunSetup(s, payload)
 	}
+	// The elevated child did the machine's part; the user's kxf is updated here.
+	updateCLI(false)
 	// The elevated child installed the updater service; register the user parts here.
 	if e = RegisterUninstaller(s, self); e != nil {
 		return e
@@ -43,11 +50,17 @@ func wizardInstall(s Spec, mode string, reinstall bool) error {
 	return nil
 }
 
-func wizardUninstall(s Spec) error {
+// wizardUninstall keeps the data and configuration unless the user asked for purge.
+func wizardUninstall(s Spec, purge bool) error {
+	cliWarnings = nil
 	if needsElevation(s, "", true) {
-		return elevated([]string{"--cli", "--uninstall"})
+		args := []string{"--cli", "--uninstall"}
+		if purge {
+			args = append(args, "--purge")
+		}
+		return elevated(args)
 	}
-	return Uninstall(s)
+	return Remove(s, purge)
 }
 
 // lang returns the native wizard texts in Portuguese or English.
@@ -66,6 +79,8 @@ func lang() map[string]string {
 			"both": "Application and service", "bothHint": "background service and shortcut",
 			"fixedMode": "Installation type: %s.", "installing": "Installing…", "uninstalling": "Uninstalling…",
 			"done": "Installation complete.", "removed": "%s was removed from this computer.", "failed": "The operation failed",
+			"dataQuestion": "What should happen to the data and settings?", "keepData": "Keep data and settings", "purgeData": "Remove everything, including data and settings (cannot be undone)",
+			"dataKept": "Data and settings were kept.", "dataRemoved": "Data and settings were removed.",
 			"updaterQuestion": "The KXF Updater keeps the KaxaFirme applications of this computer up to date. Remove it too if no other KXF application needs it.",
 			"removeUpdater": "Also remove the KXF Updater",
 		}
@@ -79,6 +94,8 @@ func lang() map[string]string {
 		"both": "Aplicação e serviço", "bothHint": "serviço em segundo plano e atalho",
 		"fixedMode": "Tipo de instalação: %s.", "installing": "A instalar…", "uninstalling": "A desinstalar…",
 		"done": "Instalação concluída.", "removed": "%s foi removido deste computador.", "failed": "A operação falhou",
+		"dataQuestion": "O que fazer aos dados e configurações?", "keepData": "Manter os dados e configurações", "purgeData": "Remover tudo, incluindo dados e configurações (não pode ser desfeito)",
+		"dataKept": "Os dados e configurações foram mantidos.", "dataRemoved": "Os dados e configurações foram removidos.",
 		"updaterQuestion": "O KXF Updater mantém atualizadas as aplicações KaxaFirme deste computador. Remova-o também se nenhuma outra aplicação KXF precisar dele.",
 		"removeUpdater": "Remover também o KXF Updater",
 	}

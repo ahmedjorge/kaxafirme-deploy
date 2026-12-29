@@ -63,6 +63,9 @@ func TestStartFlag(t *testing.T) {
 	if err != nil || !o.start || !slices.Equal(o.startArgs, []string{"serve", "--port", "1"}) || !slices.Equal(o.names, []string{"x"}) {
 		t.Fatal(o, err)
 	}
+	if o, err := parse([]string{"install", "x", "--build", "--reinstall", "--start"}); err != nil || !o.start || !o.build || !o.reinstall {
+		t.Error("--start refused for install:", err)
+	}
 	if _, err := parse([]string{"release", "x", "--start"}); err == nil {
 		t.Error("--start accepted for release")
 	}

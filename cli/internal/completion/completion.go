@@ -125,7 +125,7 @@ _kxf() {
       esac
       local opts="--platform -p --help"
       case "${COMP_WORDS[2]}" in
-        install) opts="--build --reinstall --mode --jobs --force --help" ;;
+        install) opts="--build --reinstall --start --mode --jobs --force --help" ;;
         uninstall) opts="--help" ;;
         unlock|control) opts="--help" ;;
         clean) opts="--platform -p --force --help" ;;

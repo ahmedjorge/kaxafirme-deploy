@@ -1,6 +1,7 @@
 package updaterkit
 
 import (
+	"debug/buildinfo"
 	"errors"
 	"fmt"
 	"io"
@@ -114,10 +115,9 @@ func RemoveUpdater(apps bool, out io.Writer) error {
 }
 
 // isRuntimeCopy reports whether the program at path is the kxf runtime CLI (a copy of this
-// program), never the developer kxf.
+// program), never the developer kxf. It reads the file: the removal may run as administrator and
+// the file is in a folder of the user, so it is never executed.
 func isRuntimeCopy(path string) bool {
-	cmd := exec.Command(path, "version")
-	hideWindow(cmd)
-	b, err := cmd.Output()
-	return err == nil && strings.HasPrefix(strings.TrimSpace(string(b)), "kxf runtime")
+	info, err := buildinfo.ReadFile(path)
+	return err == nil && info.Path == "kxf-updater"
 }

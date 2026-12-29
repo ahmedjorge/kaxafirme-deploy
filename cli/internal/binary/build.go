@@ -22,7 +22,7 @@ type job struct {
 	Name     string
 	Platform Platform
 }
-type receipt struct{ Project, Target, Version, Platform, SHA256 string }
+type receipt struct{ Project, Target, Version, Platform, SHA256, Checkout string }
 
 func matrix(c Config, names, requested []string, host bool) ([]job, error) {
 	var jobs []job
@@ -104,7 +104,7 @@ func ready(path string, c Config, v string, j job) bool {
 		return false
 	}
 	sum, e := digest(path)
-	if e != nil || r != (receipt{c.Project, j.Name, v, j.Platform.String(), sum}) {
+	if e != nil || r != (receipt{c.Project, j.Name, v, j.Platform.String(), sum, c.checkout}) {
 		return false
 	}
 	if j.Platform.OS != "windows" {
@@ -114,9 +114,16 @@ func ready(path string, c Config, v string, j job) bool {
 	return true
 }
 func buildAll(dir string, c Config, v string, jobs []job, limit int, env func(string) string, out, stderr io.Writer, force bool) error {
+	// prepare runs once per target, told which platforms are about to be built.
+	pending := map[string][]string{}
+	for _, j := range jobs {
+		if force || !ready(filepath.Join(releases(c), v, artifact(c, j.Name, v, j.Platform)), c, v, j) {
+			pending[j.Name] = append(pending[j.Name], j.Platform.String())
+		}
+	}
 	prepared := map[string]bool{}
 	for _, j := range jobs {
-		path := filepath.Join(dir, "dist", v, artifact(c, j.Name, v, j.Platform))
+		path := filepath.Join(releases(c), v, artifact(c, j.Name, v, j.Platform))
 		if !force && ready(path, c, v, j) {
 			continue
 		}
@@ -133,7 +140,7 @@ func buildAll(dir string, c Config, v string, jobs []job, limit int, env func(st
 			if len(argv) == 0 {
 				return fmt.Errorf(tr("empty prepare command: %s"), j.Name)
 			}
-			if e := command(filepath.Join(dir, c.Bin.Targets[j.Name].Dir), []string{"KXF_VERSION=" + v}, out, stderr, argv[0], argv[1:]...); e != nil {
+			if e := command(filepath.Join(dir, c.Bin.Targets[j.Name].Dir), []string{"KXF_VERSION=" + v, "KXF_PLATFORMS=" + strings.Join(pending[j.Name], ","), "KXF_DIST=" + releases(c)}, out, stderr, argv[0], argv[1:]...); e != nil {
 				return e
 			}
 		}
@@ -143,7 +150,7 @@ func buildAll(dir string, c Config, v string, jobs []job, limit int, env func(st
 	var failures []error
 	sem := make(chan struct{}, limit)
 	for _, j := range jobs {
-		path := filepath.Join(dir, "dist", v, artifact(c, j.Name, v, j.Platform))
+		path := filepath.Join(releases(c), v, artifact(c, j.Name, v, j.Platform))
 		if !force && ready(path, c, v, j) {
 			continue
 		}
@@ -169,8 +176,8 @@ func buildAll(dir string, c Config, v string, jobs []job, limit int, env func(st
 	return nil
 }
 func buildOne(dir string, c Config, v string, j job, env func(string) string, out, stderr io.Writer) error {
-	dist := filepath.Join(dir, "dist")
-	if e := outputDir(dist); e != nil {
+	dist, e := releasesDir(c)
+	if e != nil {
 		return e
 	}
 	tmp, e := os.MkdirTemp(dist, ".kxf-build-")
@@ -247,7 +254,7 @@ func buildOne(dir string, c Config, v string, j job, env func(string) string, ou
 	if e != nil {
 		return e
 	}
-	data, e := json.MarshalIndent(receipt{c.Project, j.Name, v, j.Platform.String(), sum}, "", "  ")
+	data, e := json.MarshalIndent(receipt{c.Project, j.Name, v, j.Platform.String(), sum, c.checkout}, "", "  ")
 	if e != nil {
 		return e
 	}
@@ -309,7 +316,7 @@ var cleanupMu sync.Mutex
 func removeReceipts(dir string, c Config, names, platforms []string, keep string) error {
 	cleanupMu.Lock()
 	defer cleanupMu.Unlock()
-	files, e := filepath.Glob(filepath.Join(dir, "dist", "*", "*.kxf.json"))
+	files, e := filepath.Glob(filepath.Join(releases(c), "*", "*.kxf.json"))
 	if e != nil {
 		return e
 	}
@@ -408,13 +415,13 @@ func releaseOne(dir string, c Config, v, target, repo string, repoArgs []string,
 	args := append([]string{"release", "upload", tag, "--clobber"}, repoArgs...)
 	args = append(args, manifest, manifest+".sig")
 	for _, j := range jobs {
-		p := filepath.Join(dir, "dist", v, artifact(c, j.Name, v, j.Platform))
+		p := filepath.Join(releases(c), v, artifact(c, j.Name, v, j.Platform))
 		args = append(args, p, p+".kxf.json")
 		if j.Platform.OS != "windows" {
 			args = append(args, p+".sig")
 		}
 		for _, kind := range installerKinds {
-			inst := filepath.Join(dir, "dist", v, installerName(c, j.Name, v, j.Platform, kind))
+			inst := filepath.Join(releases(c), v, installerName(c, j.Name, v, j.Platform, kind))
 			if ready(inst, c, v, j) {
 				args = append(args, inst, inst+".kxf.json")
 				if j.Platform.OS != "windows" {
@@ -468,7 +475,7 @@ func removeInstaller(dir string, c Config, v string, j job) error {
 	cleanupMu.Lock()
 	defer cleanupMu.Unlock()
 	for _, kind := range installerKinds {
-		path := filepath.Join(dir, "dist", v, installerName(c, j.Name, v, j.Platform, kind))
+		path := filepath.Join(releases(c), v, installerName(c, j.Name, v, j.Platform, kind))
 		if _, e := os.Stat(path + ".kxf.json"); os.IsNotExist(e) {
 			continue
 		} else if e != nil {

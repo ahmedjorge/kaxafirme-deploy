@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -31,7 +32,16 @@ func runDocker(ctx context.Context, input []byte, args ...string) ([]byte, error
 // With no URL, requests travel over the local Docker socket, including on Docker Desktop
 // installations that do not expose the API port to the host.
 func configuredClient(ctx context.Context, base, token, product string, timeout time.Duration) (*client, error) {
-	return configureClient(ctx, base, token, product, timeout, runDocker)
+	c, err := configureClient(ctx, base, token, product, timeout, runDocker)
+	if err != nil || !c.local {
+		return c, err
+	}
+	if transport, ok := c.http.Transport.(*dockerTransport); ok && transport.token == "" {
+		if dir, err := os.Getwd(); err == nil {
+			transport.cache = projectTokenFile(dir, product)
+		}
+	}
+	return c, nil
 }
 
 func configureClient(ctx context.Context, base, token, product string, timeout time.Duration, docker dockerRunner) (*client, error) {
@@ -100,6 +110,7 @@ type dockerTransport struct {
 	run            scriptRunner
 	product, token string
 	timeout        time.Duration
+	cache          *tokenFile // nil: temporary tokens only
 }
 
 func (t *dockerTransport) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -112,29 +123,63 @@ func (t *dockerTransport) RoundTrip(request *http.Request) (*http.Response, erro
 			return nil, err
 		}
 	}
-	payload, err := json.Marshal(map[string]any{"method": request.Method, "path": request.URL.RequestURI(), "body": string(body), "product": t.product, "token": t.token, "timeout": t.timeout.Milliseconds()})
+	send := func(token string, keep bool) (localResult, error) {
+		return t.send(request, body, token, keep)
+	}
+	var result localResult
+	var err error
+	// Product registration needs broader permissions, so its token is never kept.
+	if t.cache == nil || request.Method == http.MethodPut {
+		result, err = send(t.token, false)
+	} else {
+		issueLock.Lock()
+		defer issueLock.Unlock()
+		saved := t.cache.load()
+		if saved != "" {
+			result, err = send(saved, false)
+		}
+		// Missing, expired or revoked: issue another one and keep it.
+		if saved == "" || err == nil && (result.Status == http.StatusUnauthorized || result.Status == http.StatusForbidden) {
+			result, err = send("", true)
+		}
+		if err == nil && result.Issued != "" && t.cache.save(result.Issued) != nil {
+			return nil, &localSigningError{signText("Cannot save the signing token in the project's environment file")}
+		}
+	}
 	if err != nil {
 		return nil, err
+	}
+	return &http.Response{StatusCode: result.Status, Body: io.NopCloser(strings.NewReader(result.Body)), Header: make(http.Header), Request: request}, nil
+}
+
+type localResult struct {
+	Status int    `json:"status"`
+	Body   string `json:"body"`
+	Issued string `json:"issued"`
+}
+
+func (t *dockerTransport) send(request *http.Request, body []byte, token string, keep bool) (localResult, error) {
+	var result localResult
+	payload, err := json.Marshal(map[string]any{"method": request.Method, "path": request.URL.RequestURI(), "body": string(body), "product": t.product, "token": token, "keep": keep, "timeout": t.timeout.Milliseconds()})
+	if err != nil {
+		return result, err
 	}
 	ctx, cancel := context.WithTimeout(request.Context(), t.timeout)
 	defer cancel()
 	raw, err := t.run(ctx, payload)
 	if err != nil {
-		return nil, &localSigningError{signText("Local KaxaFirme signing failed; check the signing configuration and an active administrator account")}
-	}
-	var result struct {
-		Status int    `json:"status"`
-		Body   string `json:"body"`
+		return result, &localSigningError{signText("Local KaxaFirme signing failed; check the signing configuration and an active administrator account")}
 	}
 	if json.Unmarshal(raw, &result) != nil || result.Status < 100 || result.Status > 599 {
-		return nil, &localSigningError{signText("Invalid response from the local KaxaFirme signing service")}
+		return result, &localSigningError{signText("Invalid response from the local KaxaFirme signing service")}
 	}
-	return &http.Response{StatusCode: result.Status, Body: io.NopCloser(strings.NewReader(result.Body)), Header: make(http.Header), Request: request}, nil
+	return result, nil
 }
 
 // Docker access is administrative access to this installation. Instead of exporting
-// its JWT secret or a persistent API token, create a two-minute, product-scoped token
-// inside the backend, use the normal authenticated/audited API, and revoke it in finally.
+// its JWT secret, create a product-scoped token inside the backend and use the normal
+// authenticated/audited API. A signing token the caller will keep (tokenFile) lasts 90 days;
+// any other lasts two minutes and is deleted in finally.
 // Secrets and request data only travel on stdin; private signing keys stay in the agent.
 const localRequest = `
 const { PrismaClient } = require('@prisma/client');
@@ -147,23 +192,27 @@ const { randomBytes, createHash } = require('node:crypto');
  const register = r.method === 'PUT' && r.path === '/api/signing/products/' + r.product && JSON.parse(r.body).name === r.product;
  if (!(register || (r.method === 'GET' && r.path === certificate) ||
        (r.method === 'POST' && r.path === '/api/signing/sign' && JSON.parse(r.body).product === r.product))) throw Error('route');
- const db = new PrismaClient(); let id;
+ const db = new PrismaClient(); let id, keep = false, kept = false;
  try {
   let token = r.token;
   if (!token) {
    const user = await db.user.findFirst({where:{role:'ADMIN',status:'ACTIVE'},orderBy:{createdAt:'asc'},select:{id:true}});
    if (!user) throw Error('administrator');
+   keep = r.keep === true && !register;
+   // Clears what earlier commands left behind.
+   if (keep) await db.apiToken.deleteMany({where:{name:{startsWith:'kxf local '},OR:[{revokedAt:{not:null}},{expiresAt:{lt:new Date()}}]}});
    token = 'kxf_' + randomBytes(32).toString('base64url');
-   const record = await db.apiToken.create({data:{userId:user.id,name:(register?'kxf local product registration: ':'kxf local signing: ')+r.product,prefix:token.slice(0,11),tokenHash:createHash('sha256').update(token).digest('hex'),permissions:register?['settings.manage']:['signing.sign'],signingProducts:[r.product],expiresAt:new Date(Date.now()+120000)},select:{id:true}});
+   const record = await db.apiToken.create({data:{userId:user.id,name:(register?'kxf local product registration: ':'kxf local signing: ')+r.product,prefix:token.slice(0,11),tokenHash:createHash('sha256').update(token).digest('hex'),permissions:register?['settings.manage']:['signing.sign'],signingProducts:[r.product],expiresAt:new Date(Date.now()+(keep?90*86400000:120000))},select:{id:true}});
    id = record.id;
   }
   const port = Number(process.env.PORT || 3150);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('port');
   const response = await fetch('http://127.0.0.1:'+port+r.path, {method:r.method,headers:{authorization:'Bearer '+token,'content-type':'application/json','user-agent':'kxf-sign/local'},body:r.method==='GET'?undefined:r.body,redirect:'error',signal:AbortSignal.timeout(Math.max(1,r.timeout-3000))});
   const body = await response.text(); if (body.length > 1048576) throw Error('response');
-  process.stdout.write(JSON.stringify({status:response.status,body}));
+  kept = keep && response.status !== 401 && response.status !== 403;
+  process.stdout.write(JSON.stringify({status:response.status,body,issued:kept?token:undefined}));
  } finally {
-  try { if (id) await db.apiToken.update({where:{id},data:{revokedAt:new Date()}}); }
+  try { if (id && !kept) await db.apiToken.deleteMany({where:{id}}); }
   finally { await db.$disconnect(); }
  }
 })().catch(() => { process.exitCode = 1; });
