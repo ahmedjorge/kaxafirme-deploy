@@ -46,7 +46,7 @@
 
 ### Chat 03e472ff-ea67-471f-852b-7a7e0f5c29d3 (2026-12-27)
 
-_(reserved — no entries yet)_
+- feat(stacks): a rede Docker partilhada `inet`, só de uso interno entre serviços, é criada se faltar antes de cada deploy e na instalação do agente v2. Uma rede já existente não é alterada; `wnet` e `dbnet` continuam a cargo do Bindnet. / The shared Docker network `inet`, for internal service-to-service use only, is created when missing before each deploy and when agent v2 is installed. An existing network is left alone; `wnet` and `dbnet` remain managed by Bindnet.
 
 ### Cópias de segurança do Bindnet (2026-12-27)
 
