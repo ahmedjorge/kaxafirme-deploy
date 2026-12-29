@@ -181,6 +181,9 @@ Compose se ainda não existir, e o formulário mostra-a só de leitura. Serve pa
 
 `# @shared CHAVE serviço:campo` (v1.16.0) indica que credencial de um serviço de infraestrutura a variável leva.
 
+`# @dynamic PREFIXO_` declara variáveis cujos nomes o template não conhece: ao colar um bloco, as que têm esse prefixo são
+guardadas sem aceitação uma a uma, e o formulário oferece remover as que um bloco novo já não traz.
+
 ### Serviços partilhados
 
 Várias stacks do mesmo servidor podem usar um só PostgreSQL, MySQL/MariaDB, MongoDB, S3, Redis, Meilisearch ou Centrifugo,
