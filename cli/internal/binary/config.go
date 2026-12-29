@@ -81,6 +81,9 @@ func (u Update) validate(where string) error {
 
 type Target struct {
 	Prepare [][]string `yaml:"prepare"`
+	// PrepareOS replaces Prepare on the computer running that system (linux, windows, darwin),
+	// for preparation that needs a different script there.
+	PrepareOS map[string][][]string `yaml:"prepare_os"`
 	// Scripts maps a bin action to the commands that do it, for targets that are not one
 	// executable (see scripts.go). Such targets are only selected by name.
 	Scripts map[string][][]string `yaml:"scripts"`
@@ -176,6 +179,11 @@ func load(dir string) (Config, error) {
 			}
 			if !strings.EqualFold(filepath.Ext(t.Icon), ".png") {
 				return c, fmt.Errorf(tr("icon must be a PNG file: %s"), t.Icon)
+			}
+		}
+		for os := range t.PrepareOS {
+			if os != "linux" && os != "windows" && os != "darwin" {
+				return c, fmt.Errorf(tr("invalid prepare_os system %q in %s; use linux, windows or darwin"), os, name)
 			}
 		}
 		for os := range t.OSTags {

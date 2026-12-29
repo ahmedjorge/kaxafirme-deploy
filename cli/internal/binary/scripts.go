@@ -23,7 +23,7 @@ func validateScripts(name string, t Target) error {
 	if len(t.Scripts) == 0 {
 		return nil
 	}
-	if len(t.Command) > 0 || len(t.Prepare) > 0 {
+	if len(t.Command) > 0 || len(t.Prepare) > 0 || len(t.PrepareOS) > 0 {
 		return fmt.Errorf(tr("script target %s cannot declare command or prepare"), name)
 	}
 	for action, commands := range t.Scripts {

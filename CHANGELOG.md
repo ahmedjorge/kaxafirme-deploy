@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### kxf bin: preparação própria por sistema (2026-12-29)
+
+- feat(bin): `prepare_os` substitui `prepare` no sistema que está a compilar, para um Windows poder preparar com PowerShell o que o Linux prepara com bash. / `prepare_os` replaces `prepare` on the host system.
+- Segurança: sem novos poderes; são comandos do próprio `kaxf.yml`, como o `prepare`.
+
 ### kxf e KXF Updater nos instaladores, sem rebaixar (2026-12-28)
 
 - feat(installer): cada instalador gerado por `kxf bin` atualiza (ou instala, se não houver) o `kxf` reduzido do computador para o build de quem o gerou: só `service`, `updater` e `version`, sem comandos de desenvolvimento, assinatura nem tokens. Um `kxf` completo nunca é substituído; se for mais antigo, fica com aviso. Cresce cerca de 0,4 MB por instalador. / Every installer brings the computer's reduced `kxf` (no developer, signing or token code) up to its build; a full `kxf` is kept, with a warning when older.

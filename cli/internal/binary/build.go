@@ -24,6 +24,14 @@ type job struct {
 }
 type receipt struct{ Project, Target, Version, Platform, SHA256, Checkout string }
 
+// preparation is what runs before building on a computer with the given system.
+func (t Target) preparation(host string) [][]string {
+	if own, ok := t.PrepareOS[host]; ok {
+		return own
+	}
+	return t.Prepare
+}
+
 func matrix(c Config, names, requested []string, host bool) ([]job, error) {
 	var jobs []job
 	for _, n := range names {
@@ -136,7 +144,7 @@ func buildAll(dir string, c Config, v string, jobs []job, limit int, env func(st
 			}
 		}
 		prepared[j.Name] = true
-		for _, argv := range c.Bin.Targets[j.Name].Prepare {
+		for _, argv := range c.Bin.Targets[j.Name].preparation(runtime.GOOS) {
 			if len(argv) == 0 {
 				return fmt.Errorf(tr("empty prepare command: %s"), j.Name)
 			}

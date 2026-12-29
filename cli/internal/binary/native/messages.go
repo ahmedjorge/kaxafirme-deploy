@@ -84,6 +84,7 @@ var messages = map[string]string{
 	"--start does not apply to android targets":                                        "--start não se aplica a targets android",
 	"uninstalled: %s/%s\n":                                                             "Desinstalado: %s/%s\n",
 	"target %s does not support %s":                                                    "O target %s não suporta %s",
+	"invalid prepare_os system %q in %s; use linux, windows or darwin":                 "Sistema %q inválido em prepare_os de %s; use linux, windows ou darwin",
 	"empty prepare command: %s":                                                        "Comando prepare vazio no target: %s",
 	"build failed: %v":                                                                 "O build falhou: %v",
 	"build output is not a file: %s":                                                   "O build não gerou um ficheiro regular: %s",
