@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Chat c6815a95-593a-41b8-b680-7b288a30ec7e (2026-12-31)
+
+_(reserved — no entries yet)_
+
+
 ### kxf bin: preparação própria por sistema (2026-12-29)
 
 - feat(bin): `prepare_os` substitui `prepare` no sistema que está a compilar, para um Windows poder preparar com PowerShell o que o Linux prepara com bash. / `prepare_os` replaces `prepare` on the host system.
@@ -48,6 +53,7 @@
 
 - feat(stacks): a rede Docker partilhada `inet`, só de uso interno entre serviços, é criada se faltar antes de cada deploy e na instalação do agente v2. Uma rede já existente não é alterada; `wnet` e `dbnet` continuam a cargo do Bindnet. / The shared Docker network `inet`, for internal service-to-service use only, is created when missing before each deploy and when agent v2 is installed. An existing network is left alone; `wnet` and `dbnet` remain managed by Bindnet.
 - feat(env-template): `# @dynamic PREFIXO_` declara variáveis cujos nomes o template não conhece. Ao colar um bloco, as que têm esse prefixo são guardadas sem aceitação uma a uma; as que um bloco novo já não traz são listadas e só saem com «Remover obsoletas». Vale no formulário da stack e em `kxf env resolve`. / `# @dynamic PREFIX_` declares variables whose names the template does not know. Pasted variables under it are kept without accepting each one; those a new block no longer brings are listed and only leave with "Remove stale". Works in the stack form and in `kxf env resolve`.
+- chore(make): volta `make reinstall-cli` (e o nome antigo `make bin-reinstall-cli`), que compila e (re)instala o `kxf` neste computador, também quando ainda não está instalado. / `make reinstall-cli` (and the old `make bin-reinstall-cli`) is back: it compiles and (re)installs `kxf` on this computer, even when it is not installed yet.
 
 ### Cópias de segurança do Bindnet (2026-12-27)
 
