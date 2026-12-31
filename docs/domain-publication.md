@@ -185,7 +185,10 @@ causa; isso permite identificar configurações incompatíveis sem perder o diag
 de retenção é de quatro GiB ou dez arquivos; o KaxaFirme nunca apaga esses backups.
 Se a criação ou a validação falhar, tenta parar o novo container, restaurar o nome
 original e voltar a iniciar o serviço antigo. O container antigo não é apagado após
-uma migração bem-sucedida; o ID do backup e o nome retido aparecem na confirmação.
+uma migração bem-sucedida e fica com o reinício automático desativado. Assim não
+volta a ocupar as portas 80/443 quando o Docker reinicia. O ID do backup e o nome
+retido aparecem na confirmação. Se houver reversão automática, o agente repõe a
+política de reinício original.
 
 Para rollback manual, pare `kaxafirme-nginx`, renomeie o container antigo retido para
 o nome original mostrado no Docker e inicie-o. Não apague os volumes: os dois
