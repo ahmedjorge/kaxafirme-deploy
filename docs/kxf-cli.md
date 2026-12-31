@@ -100,6 +100,7 @@ set `KXF_LANG=en-US` for English.
 | `kaxf bin publish cli desk` | Compila sempre e publica. `DRY_RUN=1` mostra os passos; `INCREMENT=1` sobe antes a versão (desk). |
 | `kaxf bin install cli desk` | Instala o CLI em `~/.local/bin` (`KXF_BIN_PREFIX`) com o alias `kaxf`, `PATH` e bash completion via bloco em `~/.bashrc`; o desk com `desk/installer/install.sh --user`. Ignora se a versão atual já está instalada. Sem `kxf` ainda: `./scripts/bin-tool.sh install cli`. |
 | `kaxf bin install cli desk --reinstall` | Reinstala sempre. |
+| `make reinstall-cli` | Compila e (re)instala só o CLI, mesmo num computador ainda sem `kxf` (requer Go). `make bin-reinstall-cli` faz o mesmo. |
 | `kaxf bin uninstall cli desk` | Para o serviço e os processos do desk e remove os binários, o bloco do `~/.bashrc` e o completion. Os dados do desk ficam (use `desk/installer/uninstall.sh --user --purge` para os apagar). |
 | `kaxf bin clean cli desk` | Remove os binários compilados. |
 

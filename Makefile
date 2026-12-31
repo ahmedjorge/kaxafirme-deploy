@@ -1,4 +1,4 @@
-.PHONY: env-resolver build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-all stop stop-infra stop-deploy stop-service stop-local stop-all republish help
+.PHONY: env-resolver build build-dev check-minio-installer check-i18n ai-runner ai-runner-auto ai-runner-status run run-dev watch-dev dev watch watch-app watch-be run-infra run-deploy run-service run-all stop stop-infra stop-deploy stop-service stop-local stop-all republish reinstall-cli bin-reinstall-cli help
 
 .DEFAULT_GOAL := run
 
@@ -88,6 +88,11 @@ stop-all:
 republish:
 	@./bin/promote republish
 
+## Compile and (re)install the kxf CLI (alias kaxf) on this computer. Calls the script directly, so it also works before
+## kxf is installed; the other binary commands are in `kaxf bin`.
+reinstall-cli bin-reinstall-cli:
+	@./scripts/bin-tool.sh reinstall cli
+
 help:
 	@echo "Available targets:"
 	@echo "  dev          - Start dev stack with fast named-volume mode"
@@ -106,4 +111,5 @@ help:
 	@echo "  run-all      - Run all compose groups"
 	@echo "  build        - Build Docker images through bin/promote (binaries and Desk: kaxf bin build cli desk)"
 	@echo "  republish    - Republish images through bin/promote"
+	@echo "  reinstall-cli - Compile and (re)install the kxf CLI (alias kaxf) on this computer; needs Go"
 	@echo "  stop-all     - Stop all compose groups"
