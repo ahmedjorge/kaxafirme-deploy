@@ -14,6 +14,7 @@ instância local. Código em `cli/` (Go, módulo `kaxafirme/kxf`).
 | `kxf bin <action> [targets...]` | Builds nativos concorrentes, assinatura KXF, releases GitHub, limpeza, instalação e instaladores. Configuração em `kaxf.yml`; ver [guia](kxf-binaries.md). |
 | `kxf sign <args>` | Assinatura Authenticode remota (antigo `kxf-sign`; ver [binary-signing.md](binary-signing.md)). |
 | `kxf desk start\|stop\|restart\|status\|logs` | Gere o serviço systemd do KaxaFirme Desk instalado (utilizador, depois sistema). |
+| `kxf self pull\|redeploy\|update [<stage>]` | Atualiza o checkout do KaxaFirme e reconstrói os seus serviços Docker Compose. |
 | `kxf home [set <dir>]` | Mostra ou memoriza o checkout. |
 | `kxf reinstall '*'\|cli\|desk` | Recompila e reinstala a partir do checkout KaxaFirme: corre `scripts/bin-tool.sh build` e `reinstall` para `cli`, `desk` ou, com `'*'` (ou `all`), os dois. Funciona dentro de qualquer projeto (`KXF_HOME`, pasta atual ou `kxf home set`). `kxf cli reinstall` continua a funcionar como sinónimo de `kxf reinstall cli`. Rebuilds and reinstalls kxf and/or Desk from the KaxaFirme checkout. |
 | `kxf completion bash` | Completion do `kxf`/`kaxf`; `kxf promote <TAB>` usa o completion do `bin/promote`. |
@@ -90,6 +91,36 @@ After each command, the CLI writes the total execution time and local completion
 including the UTC offset, to `stderr`, also on failure. `stdout` remains suitable for scripts.
 Language follows `KXF_LANG`, then `LC_ALL` and `LANG`, defaulting to Portuguese (`pt-PT`);
 set `KXF_LANG=en-US` for English.
+
+## Atualizar o KaxaFirme com Docker Compose / Update KaxaFirme with Docker Compose
+
+```bash
+kaxf self pull
+kaxf self redeploy
+kaxf self update
+kaxf self update dev
+```
+
+- `self pull` atualiza o ramo a partir do upstream configurado, só por fast-forward, e põe
+  todos os submódulos nos commits registados, incluindo os aninhados. Para se houver
+  divergência, alterações locais por resolver ou falha do Git. Se falhar num submódulo,
+  o ramo principal pode já ter avançado. Corrija a causa e volte a executar o comando.
+- `self redeploy [<stage>]` executa `docker compose --env-file .env.<stage> up --build -d`
+  no checkout do KaxaFirme. Usa o stage indicado, depois `STAGE`, depois `current_stage`
+  no manifesto, com `main` como predefinição. O ficheiro de ambiente tem de existir.
+- `self update [<stage>]` só executa o redeploy quando o pull e a atualização de todos os
+  submódulos terminarem com sucesso. Use `KXF_HOME` ou `kxf home set` para identificar
+  o checkout quando corre o comando a partir de outra pasta.
+
+- `self pull` fast-forwards the branch from its configured upstream and checks out every
+  submodule at its recorded commit, including nested submodules. It stops on divergent
+  history, unresolved local changes or Git failures. If a submodule fails, the top-level
+  branch may already have advanced. Resolve the cause and rerun the command.
+- `self redeploy [<stage>]` runs `docker compose --env-file .env.<stage> up --build -d`
+  in the KaxaFirme checkout. It uses the explicit stage, then `STAGE`, then
+  `current_stage` in the manifest, defaulting to `main`. The environment file must exist.
+- `self update [<stage>]` redeploys only after the pull and every submodule update succeed.
+  Use `KXF_HOME` or `kxf home set` to identify the checkout when running from another folder.
 
 ## Alvos make
 
