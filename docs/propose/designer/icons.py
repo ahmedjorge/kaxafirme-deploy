@@ -2,8 +2,8 @@
 """Gera icons.js com os ícones lucide que as propostas usam. Uso: python3 icons.py <services/app/node_modules/lucide-react>"""
 import json, pathlib, re, sys
 here, lib = pathlib.Path(__file__).parent, pathlib.Path(sys.argv[1]) / 'dist/esm/icons'
-text = ''.join(p.read_text() for p in [*here.glob('shared/app/*.js'), *here.glob('shared/live/*.js'), *here.glob('shared/sketch/*.js'), *here.glob('*/*/proposta.html')] if p.name != 'icons.js')
-names = {n for n in re.findall(r"[\"'`]([a-z0-9]+(?:-[a-z0-9]+)*)[\"'`]", text) if (lib / (n + '.js')).exists()}
+text = ''.join(p.read_text() for p in [*here.glob('shared/app/*.js'), *here.glob('shared/live/*.js'), *here.glob('shared/redesenho/*.js'), *here.glob('*/*/proposta.html')] if p.name != 'icons.js')
+names = {n for n in re.findall(r"[\"'`:]([a-z0-9]+(?:-[a-z0-9]+)*)[\"'`]", text) if (lib / (n + '.js')).exists()}
 out = {}
 for name in sorted(names):
     src = (lib / (name + '.js')).read_text(); real = re.search(r"default } from '\./(.+?)\.js'", src)

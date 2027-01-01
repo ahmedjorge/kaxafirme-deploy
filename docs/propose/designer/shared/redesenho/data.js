@@ -1,0 +1,10 @@
+// Dados inventados. st: ok, aviso ou parada; p: em que paragem está o problema.
+const STACKS = [
+  { n: "Loja", d: "loja", h: 84, srv: 0, st: "ok", mem: 46, ms: 38, dest: 0, last: "13:00", next: "19:00", icon: "store" }, { n: "Faturação", d: "faturas", h: 205, srv: 0, st: "ok", mem: 58, ms: 61, dest: 0, last: "12:30", next: "18:30", icon: "file-text" },
+  { n: "Pessoal", d: "rh", h: 32, srv: 0, st: "aviso", p: 2, mem: 91, ms: 240, dest: 0, last: "12:00", next: "18:00", icon: "users" }, { n: "Correio", d: "correio", h: 268, srv: 0, st: "ok", mem: 33, ms: 44, dest: 1, last: "11:00", next: "17:00", icon: "mail" },
+  { n: "Wiki", d: "wiki", h: 338, srv: 1, st: "parada", p: 1, mem: 0, ms: 0, dest: 1, last: "ontem", next: "amanhã", icon: "book-open" }, { n: "Métricas", d: "metricas", h: 172, srv: 1, st: "ok", mem: 27, ms: 29, dest: 1, last: "09:00", next: "21:00", icon: "activity" }];
+const SERVERS = [{ n: "Lisboa", mem: 72, disk: 61, days: 23 }, { n: "Porto", mem: 34, disk: 28, days: 190 }], DESTS = ["Arquivo", "Fora de casa"];
+const STOPS = [["Endereço", "globe"], ["Site", "app-window"], ["Programa", "box"], ["Dados", "database"], ["Cópia", "archive"]];
+const MODELS = [["Loja online", "store", 84], ["Blogue", "book-open", 338], ["Base de dados", "database", 205], ["Do meu código", "git-branch", 268]];
+const ALL = [["O que corre", [["Stacks", "layers"], ["Containers", "box"], ["Domínios", "globe"], ["Serviços partilhados", "share-2"], ["Imagens", "image"], ["Redes", "network"], ["Volumes", "hard-drive"]]], ["Guardar", [["Cópias", "archive"], ["Regras de cópia", "calendar-clock"], ["Destinos", "cloud"], ["Restaurar", "archive-restore"]]], ["Máquinas", [["Servidores", "server"], ["Ambientes", "boxes"], ["Terminal", "terminal"], ["Processos", "cpu"]]], ["Pessoas e segurança", [["Utilizadores", "users"], ["Cofre", "lock"], ["Acesso SSH", "key-round"], ["Segurança", "shield"], ["Registo", "history"], ["Definições", "settings"], ["Ajuda", "circle-help"]]]];
+const SAYS = { ok: s => `${s.n} está a funcionar`, aviso: s => `${s.n} está quase sem memória`, parada: s => `${s.n} está parada` };
