@@ -1,0 +1,22 @@
+/* Comum às três molduras. */
+#app { min-height: 100%; } main { outline: 0; min-width: 0; padding-bottom: 90px !important; }
+.enter .head, .enter .view > * > *, .enter .gate-in { animation: rise .32s both; } .enter .view > * > :nth-child(2) { animation-delay: .05s; } .enter .view > * > :nth-child(3) { animation-delay: .1s; } .enter .view > * > :nth-child(n+4) { animation-delay: .15s; }
+.head { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; } .head > .grow { flex: 1 1 260px; } .head h1 { overflow-wrap: anywhere; outline: 0; } .up { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); min-height: 32px; margin-left: -4px; font-size: .88rem; } .up:hover { color: var(--text); } .up svg.i { width: 16px; height: 16px; }
+.face { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--go-soft); color: var(--go-ink); font-weight: 600; font-size: .8rem; }
+.finder { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px 0 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--sunk); color: var(--soft); min-width: 0; } .finder:hover { border-color: var(--line-strong); } .finder span { white-space: nowrap; overflow: hidden; }
+.gate { min-height: 100dvh; display: grid; place-items: center; padding: 30px 18px 90px; } .gate-in { width: min(100%, 360px); } .gate h1 { outline: 0; }
+.fsheet { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 22px 24px; } .ffoot { position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px; justify-content: flex-end; padding: 14px 0 66px; background: linear-gradient(transparent, var(--bg) 22%); align-items: center; }
+@media (max-width: 720px) { .lbl { display: none; } .acts-h { width: 100%; } .acts-h .btn { flex: 1 1 auto; } .head { align-items: stretch; } .fsheet { padding: 18px 16px; } .finder kbd { display: none; } }
+
+@media (max-width: 720px) { .row { flex-wrap: wrap; } .row > .t { flex: 1 1 150px; } .row .end { max-width: 100%; } .note { flex-wrap: wrap; } .note > .t { flex: 1 1 200px; } .pill { white-space: normal; max-width: 100%; overflow-wrap: anywhere; } .card > header { flex-wrap: wrap; } .card > header h2 { flex: 1 1 130px; } }
+.stack, .map { grid-template-columns: minmax(0, 1fr); } .grid > * { min-width: 0; }
+[data-opbox] .op { padding: 12px 18px; display: grid; gap: 7px; } [data-opbox] .op + .op { border-top: 1px solid var(--line); }
+.g2, .g3 { align-items: start; } .kv { align-items: center; } .kv .btn.s { min-height: 30px; margin-block: -3px; }
+.cards .card { min-width: 0; } .cards .grow > * { display: block; } .cards .grow small { color: var(--soft); } .cards .name { text-align: left; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cards .card > .flex:last-child:not(:first-child) { margin-left: -9px; }
+.plain.card { border: 0; background: none; } .plain .cards { padding: 0 !important; } .plain .listfoot { display: none; }
+.tools select.f { min-width: 0; } @media (max-width: 720px) { .tools select.f { flex: 1 1 130px; max-width: 100%; } .tools .seg { flex: none; } .tablebox td { min-width: 0; overflow-wrap: anywhere; } .tablebox tr { grid-template-columns: 34px minmax(0, 1fr) auto; } }
+@media (min-width: 721px) { .tablebox td:last-child, .tablebox th:last-child { position: sticky; right: 0; background: var(--card); } .tablebox tr:hover td:last-child { background: var(--sunk); } .tablebox td.n { white-space: nowrap; } .tools .find { flex-basis: 170px; } .tools select.f { max-width: 138px; } }
+.win h1, .win h2, #form h2 { outline: 0; } input[type=radio] { accent-color: var(--go); }
+@media (max-width: 560px) { .g4 { grid-template-columns: 1fr 1fr; gap: 10px; } .g4 .stat { padding: 12px 14px; } .g4 .stat b { font-size: 1.15rem; overflow-wrap: anywhere; } .row .t b { white-space: normal; } }
+.empty .btn { color: var(--text); } .empty .btn.main { color: var(--go-text); } .empty .btn svg.i { width: 18px; height: 18px; }
+@media (min-width: 721px) { .tablebox td, .tablebox th { padding-inline: 9px; } .tablebox td .name, .tablebox td small { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }

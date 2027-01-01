@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KaxaFirme: proposta a</title>
+<link rel="stylesheet" href="../../shared/first/tokens.css">
+<link rel="stylesheet" href="../../shared/first/kit.css">
+<link rel="stylesheet" href="../../shared/first/list.css">
+<link rel="stylesheet" href="../../shared/first/overlay.css">
+<link rel="stylesheet" href="../../shared/first/forms.css">
+<link rel="stylesheet" href="../../shared/first/frame.css">
+<style>
+/* A: sete assuntos ao lado, separadores em cima, formulários ao centro. */
+.a { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100dvh; } .a.slim { grid-template-columns: 68px minmax(0, 1fr); }
+.side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 2px; padding: 14px 12px 64px; border-right: 1px solid var(--line); background: var(--card); overflow-y: auto; } .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 16px; font-weight: 650; font-size: 1.06rem; }
+.side .n { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 11px; border-radius: var(--r-in); color: var(--soft); font-weight: 500; width: 100%; } .side .n:hover { background: var(--sunk); color: var(--text); } .side .n.on { background: var(--go-soft); color: var(--go-ink); } .side .sub { padding-left: 41px; min-height: 36px; font-weight: 400; font-size: .92rem; } .side .sub.on { background: none; color: var(--text); font-weight: 600; } .side .n .badge { margin-left: auto; }
+.a .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 24px; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); } .a .top .finder { width: min(100%, 320px); } .a main { padding: 14px 24px; max-width: 1228px; margin: 0 auto; width: 100%; } .a .tabs { margin-bottom: 18px; }
+.slim .side .n span:not(.badge), .slim .brand span, .slim .sub { display: none; } .slim .side .n { justify-content: center; padding: 0; position: relative; } .slim .side .n .badge { position: absolute; top: 2px; right: 2px; } .slim .brand { justify-content: center; padding-inline: 0; }
+.burger { display: none; } .fcol { max-width: 760px; margin: 0 auto; }
+@media (max-width: 900px) { .a, .a.slim { grid-template-columns: minmax(0, 1fr); } .side { position: fixed; z-index: 45; left: 0; width: 264px; transform: translateX(-102%); visibility: hidden; transition: transform .22s, visibility .22s; } .side.out { transform: none; visibility: visible; box-shadow: var(--shadow); } .burger { display: inline-grid; } .a .top { padding: 0 10px; gap: 4px; } .a main { padding: 10px 14px; } .a .top .finder { flex: 1; } .slim-b { display: none; } }
+@media (max-width: 560px) { .a .top .btn .cut, .a .top .btn svg.i ~ svg.i { display: none; } .a .top .finder .grow { display: none; } .a .top .finder { flex: 0; border: 0; background: none; } .a .top .gap { flex: 1; } }
+</style></head>
+<body><div id="app"></div>
+<script src="../../shared/app/icons.js"></script>
+<script src="../../shared/app/kit.js"></script>
+<script src="../../shared/app/data.js"></script>
+<script src="../../shared/app/list.js"></script>
+<script src="../../shared/forms/infra.js"></script>
+<script src="../../shared/forms/stacks.js"></script>
+<script src="../../shared/forms/dados.js"></script>
+<script src="../../shared/forms/acesso.js"></script>
+<script src="../../shared/app/forms.js"></script>
+<script src="../../shared/app/app.js"></script>
+<script src="../../shared/app/lists-infra.js"></script>
+<script src="../../shared/app/lists-data.js"></script>
+<script src="../../shared/app/screens-entry.js"></script>
+<script src="../../shared/app/screens-infra.js"></script>
+<script src="../../shared/app/screens-work.js"></script>
+<script src="../../shared/first/frame.js"></script>
+<script>
+const FRAME = {
+  id: "a", cards: [], oneByOne: false, form: f => f.layout === "page" ? "page" : "window",
+  bare: (at, r) => gate(at, r),
+  home: () => `${HOME.counts()}<div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div class="stack">${HOME.todo()}${HOME.servers()}${HOME.recent()}</div><div class="stack">${HOME.busy()}${HOME.copies()}${HOME.top()}${HOME.space()}</div></div>`,
+  shell(r, at) {
+    const mine = r.name === "form" ? areaOf(FORMS[r.param]?.page?.split("-")[0]) : areaOf(r.name), tabs = tabsOf(r);
+    const nav = AREAS.map(([id, label, name, subs]) => `<button type="button" class="n ${mine[0] === id ? "on" : ""}" title="${label}" ${mine[0] === id && subs.length < 2 ? `aria-current="page"` : ""} data-act="go:${subs[0]}">${icon(name)}<span>${label}</span>${id === "security" ? `<span class="badge num" aria-label="3 por decidir">3</span>` : ""}</button>${mine[0] === id && subs.length > 1 ? subs.map(s => `<button type="button" class="n sub ${r.name === s ? "on" : ""}" ${r.name === s ? `aria-current="page"` : ""} data-act="go:${s}">${esc({ stacks: "Todas as stacks", servers: "Todos os servidores", backups: "Todas as cópias", security: "Alertas e bloqueios", settings: "Geral" }[s] || text(SCREENS[s].title))}</button>`).join("") : ""}`).join("");
+    return `<div class="a ${S.slim ? "slim" : ""}"><nav class="side" aria-label="Menu principal"><div class="brand">${LOGO(34)}<span>KaxaFirme</span></div>${nav}</nav><div><div class="top">${ib("Abrir o menu", "menu", "side").replace(`class="ib"`, `class="ib burger"`)}<span class="slim-b">${ib("Recolher o menu", "panel-left", "slim")}</span>${finder()}<span class="grow gap"></span>${envPick()}${opsBtn()}${bell()}${me()}</div><main tabindex="-1">${r.name === "form" ? `<div class="fcol">${formHead()}<div id="form">${this.drawForm()}</div></div>` : head(r, at) + (["normal", "readonly", "offline", "empty"].includes(S.state) ? tabBar(r, tabs) : "") + `<div class="view">${guarded(() => tabs.length ? tabNow(r, tabs)[2]() : at.body(r))}</div>`}</main></div></div>`;
+  },
+  drawForm: () => F.busy ? `<div class="fsheet">${working()}</div>` : `${draftNote()}<div class="fsheet">${F.form.steps.map((s, i) => section(s, i, F.form.steps.length > 1)).join("")}</div><div class="ffoot">${btn("Cancelar", "close")}${submitBtn()}</div>`,
+};
+ACTS.side = () => { $(".side").classList.toggle("out"); $(".side .n").focus(); };
+document.addEventListener("click", e => { if (!e.target.closest(".side, .burger")) $(".side.out")?.classList.remove("out"); });
+</script></body></html>

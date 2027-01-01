@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KaxaFirme: proposta c</title>
+<link rel="stylesheet" href="../../shared/first/tokens.css">
+<link rel="stylesheet" href="../../shared/first/kit.css">
+<link rel="stylesheet" href="../../shared/first/list.css">
+<link rel="stylesheet" href="../../shared/first/overlay.css">
+<link rel="stylesheet" href="../../shared/first/forms.css">
+<link rel="stylesheet" href="../../shared/first/frame.css">
+<style>
+/* C: o mapa. Cada stack numa linha: onde corre, onde se vê, se está guardada. O resto pelo menu ou pela pesquisa. */
+.c > .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 20px; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); } .c .top .finder { flex: 1; max-width: 520px; margin: 0 auto; background: var(--card); min-height: 42px; } .c main { max-width: 1140px; margin: 0 auto; padding: 12px 20px; }
+.map { display: grid; gap: 14px; } .zone { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); transition: border-color .15s, background .15s; } .zone.over { border-color: var(--go); background: var(--go-soft); } .zone > header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); } .zone > header .meter { width: 90px; }
+.line { display: grid; grid-template-columns: minmax(0, 1.25fr) 20px minmax(0, 1.25fr) 20px minmax(0, 1fr) 84px; align-items: center; gap: 8px; padding: 4px 10px 4px 16px; min-height: 54px; } .line + .line { border-top: 1px solid var(--line); } .line:hover { background: var(--sunk); } .line > button:not(.ib) { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 8px; border-radius: var(--r-xs); min-width: 0; } .line > button:not(.ib):hover { background: var(--line); } .line .wire { height: 2px; background: var(--ok); border-radius: 2px; } .line .wire.no { background: none; border-top: 2px dashed var(--line-strong); } .line .wire.bad { background: var(--bad); } .line svg.i { width: 16px; height: 16px; color: var(--soft); } .line .none { color: var(--warn); } .line[draggable] .n { cursor: grab; } .line.drag { opacity: .45; } .line .r { display: flex; justify-content: flex-end; }
+.grid-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px; } .grid-menu h3 { display: flex; gap: 9px; align-items: center; margin-bottom: 6px; color: var(--soft); } .grid-menu section button { display: block; width: 100%; min-height: 40px; padding: 8px 10px; border-radius: var(--r-xs); font-weight: 500; } .grid-menu section button:hover { background: var(--sunk); }
+.pane { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; } .pane > .tabs { display: grid; align-content: start; border: 0; overflow: visible; position: sticky; top: 80px; align-self: start; } .pane > .tabs button { padding: 0 12px; border-radius: var(--r-in); } .pane > .tabs button small { margin-left: auto; } .pane > .tabs button[aria-selected=true] { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); } .pane > .tabs button[aria-selected=true]::after { inset: 11px auto 11px 0; width: 3px; height: auto; }
+.guide { max-width: 640px; margin: 0 auto; } .guide .dots { display: flex; gap: 6px; margin-bottom: 18px; } .guide .dots button { flex: 1; height: 24px; position: relative; } .guide .dots button::before { content: ""; position: absolute; inset: 10px 0; border-radius: 2px; background: var(--line-strong); } .guide .dots .on::before { background: var(--go); } .told { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+@media (max-width: 760px) { .line { grid-template-columns: minmax(0, 1fr) 84px; padding: 8px 8px 8px 10px; } .line .wire { display: none; } .line > button:not(.ib):not(.n) { grid-column: 1 / -1; min-height: 40px; font-size: .88rem; } .line .r { grid-column: 2; grid-row: 1; } .pane { grid-template-columns: minmax(0, 1fr); gap: 14px; } .pane > .tabs { display: flex; position: static; overflow-x: auto; } .c > .top { padding: 0 8px; gap: 2px; } .c main { padding: 8px 14px; } .zone > header .meter { display: none; } }
+@media (max-width: 560px) { .c .top > * { flex: none; } .c .top .btn { padding: 0 8px; } .c .top .btn[data-act=grid] svg { display: none; } .c .top .btn .cut, .c .top .btn svg.i ~ svg.i { display: none; } .c .top .finder span { display: none; } .c .top .finder { flex: none; border: 0; background: none; } .c .top .gap { flex: 1; } } @media (min-width: 561px) { .c .top .gap { display: none; } }
+</style></head>
+<body><div id="app"></div>
+<script src="../../shared/app/icons.js"></script>
+<script src="../../shared/app/kit.js"></script>
+<script src="../../shared/app/data.js"></script>
+<script src="../../shared/app/list.js"></script>
+<script src="../../shared/forms/infra.js"></script>
+<script src="../../shared/forms/stacks.js"></script>
+<script src="../../shared/forms/dados.js"></script>
+<script src="../../shared/forms/acesso.js"></script>
+<script src="../../shared/app/forms.js"></script>
+<script src="../../shared/app/app.js"></script>
+<script src="../../shared/app/lists-infra.js"></script>
+<script src="../../shared/app/lists-data.js"></script>
+<script src="../../shared/app/screens-entry.js"></script>
+<script src="../../shared/app/screens-infra.js"></script>
+<script src="../../shared/app/screens-work.js"></script>
+<script src="../../shared/first/frame.js"></script>
+<script>
+let SHOW = "all";
+const FRAME = {
+  id: "c", cards: ["servers", "stores", "shared"], oneByOne: true, form: f => f.layout === "confirm" || f.steps.length < 2 && fieldsOf(f).length < 8 ? "window" : "page",
+  bare: (at, r) => gate(at, r),
+  home() {
+    const seen = s => scoped(s) && (SHOW === "all" || SHOW === "bad" && (TONES[s.state] === "bad" || s.copyState === "Falhou") || SHOW === "copy" && !s.copy || SHOW === "site" && !s.site);
+    const line = s => `<div class="line" draggable="true" data-stack="${s.id}"><button type="button" class="n" data-act="go:stack/${s.id}"><span class="dot ${TONES[s.state] === "info" ? "warn" : TONES[s.state]}"></span><span class="cut"><b>${esc(s.name)}</b>${TONES[s.state] === "ok" ? "" : `<br><span class="soft small">${esc(s.state)}</span>`}</span></button><i class="wire ${s.site ? "" : "no"}"></i>${s.site ? `<button type="button" data-act="tabgo:stack/${s.id}/net">${icon("globe")}<span class="cut">${esc(s.site)}</span></button>` : `<button type="button" class="soft" data-act="form:site-new">${icon("plus")}Publicar</button>`}<i class="wire ${s.copy ? s.copyState === "Falhou" ? "bad" : "" : "no"}"></i>${s.copy ? `<button type="button" data-act="tabgo:stack/${s.id}/data">${icon(s.copyState === "Falhou" ? "circle-alert" : "archive")}<span class="cut">${s.copyState === "Falhou" ? "falhou " : "cópia "}${esc(s.copy)}</span></button>` : `<button type="button" class="none" data-act="form:rule">${icon("triangle-alert")}Proteger</button>`}<span class="r">${ib("Atualizar " + s.name, "circle-arrow-up", "form:stack-update")}${more(stackMenu(s), "Ações de " + s.name)}</span></div>`;
+    if (S.state === "empty") return `<section class="card">${empty("O mapa está vazio", "Ligue um servidor e crie a primeira stack.", btn("Novo servidor", "form:server", { k: "main", i: "plus" }), "server")}</section>`;
+    return `<div class="stack">${card("Por tratar", TODO.slice(0, 3).map(([tone, t, sub, label, act]) => row(t, sub, btn(label, act, { k: "s" }), { i: tone === "bad" ? "circle-alert" : "triangle-alert" })).join(""), btn("Mais " + (TODO.length - 3), "go:security", { k: "s quiet" }), { flush: true })}<div class="flex">${seg([["all", "Tudo"], ["bad", "Com problema"], ["copy", "Sem cópia"], ["site", "Sem domínio"]], SHOW, "show", "Mostrar no mapa")}<span class="grow"></span>${btn("Nova stack", "form:stack-new", { k: "main", i: "plus" })}</div><div class="map">${SERVERS.map(s => { const mine = STACKS.filter(x => x.server === s.id && seen(x)); return mine.length ? `<section class="zone" data-zone="${s.id}" aria-label="${esc(s.name)}"><header><span class="dot ${s.state === "Ligado" ? s.mem > 90 ? "warn" : "ok" : "bad"}"></span><button type="button" class="grow cut" data-act="go:server/${s.id}"><b>${esc(s.name)}</b></button>${s.cpu ? `<span class="soft small num">memória ${s.mem} %</span>${meter(s.mem)}` : `<span class="soft small">sem ligação há 2 dias</span>`}</header>${mine.map(line).join("")}</section>` : ""; }).join("") || card("", empty("Nada a mostrar", "Nenhuma stack corresponde a este filtro.", btn("Ver tudo", "show:all"), "circle-check"))}</div><p class="soft small">Arraste uma stack para outro servidor para a duplicar lá.</p>${HOME.counts()}<div class="grid g2">${HOME.busy()}${HOME.copies()}${HOME.top()}${HOME.space()}${HOME.recent()}</div></div>`;
+  },
+  shell(r, at) {
+    const tabs = tabsOf(r), ok = ["normal", "readonly", "offline", "empty"].includes(S.state);
+    return `<div class="c"><div class="top"><button type="button" aria-label="KaxaFirme: mapa" data-act="home">${LOGO(36)}</button>${btn("Menu", "grid", { k: "quiet", i: "layout-grid" })}<span class="gap"></span>${finder()}${envPick()}${opsBtn()}${bell()}${me()}</div><main tabindex="-1">${r.name === "form" ? `<div class="guide">${formHead()}<div id="form">${this.drawForm()}</div></div>` : (r.name === "home" ? `<h1 class="sr" tabindex="-1">Mapa</h1>` : head(r, at.up ? at : { ...at, up: ["Mapa", "home"] })) + `<div class="view">${guarded(() => tabs.length > 1 ? `<div class="pane">${tabBar(r, tabs).replace(`role="tablist"`, `role="tablist" aria-orientation="vertical"`)}<div>${tabNow(r, tabs)[2]()}</div></div>` : tabs.length ? tabs[0][2]() : at.body(r))}</div>`}</main></div>`;
+  },
+  drawForm() {
+    if (F.busy) return `<div class="fsheet">${working()}</div>`;
+    const steps = F.form.steps, last = F.step === steps.length - 1, told = steps.slice(0, F.step).flatMap((s, i) => s.fields.filter(f => shows(f) && !f.adv && said(f) && !["info", "preview", "switch"].includes(f.type)).slice(0, 3).map(f => `<button type="button" class="pill" data-act="step:${i}">${esc(f.label)}: ${esc(said(f).slice(0, 34))}</button>`)).join("");
+    return `${draftNote()}${steps.length > 1 ? `<div class="dots">${steps.map((s, i) => `<button type="button" class="${i <= F.step ? "on" : ""}" aria-label="Passo ${i + 1}: ${esc(s.title)}" ${i === F.step ? `aria-current="step"` : ""} data-act="step:${i}"></button>`).join("")}</div>` : ""}${told ? `<div class="told">${told}</div>` : ""}<div class="fsheet"><h2 tabindex="-1" style="font-size:1.15rem;margin-bottom:16px;outline:0">${esc(steps[F.step].title || F.form.title)}</h2>${section(steps[F.step], F.step, false)}</div><div class="ffoot"><span class="soft small grow">${steps.length > 1 ? `${F.step + 1} de ${steps.length}` : ""}</span>${F.step ? btn("Voltar", "step:" + (F.step - 1)) : btn("Cancelar", "close")}${last ? submitBtn() : btn("Continuar", "next", { k: "main" })}</div>`;
+  },
+};
+ACTS.show = id => { SHOW = id; render(); $(`[data-act="show:${id}"]`)?.focus(); };
+ACTS.grid = () => openWin(() => `<header><div><h1 tabindex="-1" style="font-size:1.15rem">Menu</h1></div>${ib("Fechar", "x", "close")}</header><div class="body"><div class="grid-menu">${AREAS.map(([, label, name, subs]) => `<section><h3>${icon(name)}${label}</h3>${subs.map(s => `<button type="button" data-act="go:${s}">${esc(s === "home" ? "Mapa" : text(SCREENS[s].title))}</button>`).join("")}</section>`).join("")}</div></div>`, "wide");
+let carried = null;
+document.addEventListener("dragstart", e => { const l = e.target.closest?.("[data-stack]"); if (l) { carried = l.dataset.stack; l.classList.add("drag"); e.dataTransfer.setData("text", carried); } });
+document.addEventListener("dragend", () => { carried = null; $$(".drag, .over").forEach(x => x.classList.remove("drag", "over")); });
+document.addEventListener("dragover", e => { const z = e.target.closest?.("[data-zone]"); if (!carried) return; $$(".zone.over").forEach(x => x.classList.remove("over")); if (z && z.dataset.zone !== stackOf(carried).server) { e.preventDefault(); z.classList.add("over"); } });
+document.addEventListener("drop", e => { const z = e.target.closest?.("[data-zone]"); if (!z || !carried) return; e.preventDefault(); const s = stackOf(carried); carried = null; startForm("stack-duplicate"); say("Duplicar " + s.name + " em " + serverOf(z.dataset.zone).name + "."); });
+</script></body></html>

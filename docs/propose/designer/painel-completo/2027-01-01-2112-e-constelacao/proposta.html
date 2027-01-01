@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Proposta E · Constelação</title>
+<link rel="stylesheet" href="../../shared/first/tokens.css">
+<link rel="stylesheet" href="../../shared/first/kit.css">
+<link rel="stylesheet" href="../../shared/first/list.css">
+<link rel="stylesheet" href="../../shared/first/overlay.css">
+<link rel="stylesheet" href="../../shared/first/forms.css">
+<link rel="stylesheet" href="../../shared/live/base.css">
+<link rel="stylesheet" href="../../shared/live/orb.css">
+<style>
+/* E: o mapa é o menu. Cada coisa aberta fica ao centro, com o que lhe está ligado à volta. */
+.e .top { display: flex; align-items: center; gap: 8px; padding: 12px 20px; max-width: 1240px; margin: 0 auto; } .trail { display: flex; align-items: center; gap: 2px; color: var(--soft); min-width: 0; } .trail button { min-height: 38px; padding: 0 9px; border-radius: 10px; } .trail button:hover { background: var(--sunk); color: var(--text); } .trail b { padding: 0 9px; color: var(--text); } .trail svg.i { width: 15px; height: 15px; } .e main { padding-bottom: 190px; }
+.dock { position: fixed; z-index: 30; left: 50%; bottom: 66px; transform: translateX(-50%); display: flex; gap: 4px; padding: 7px; border-radius: 22px; background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(16px); border: 1px solid var(--line-strong); box-shadow: var(--shadow); max-width: calc(100vw - 12px); } .dock button { display: grid; justify-items: center; align-content: center; gap: 3px; width: 82px; height: 56px; border-radius: 15px; color: var(--soft); font-size: .78rem; font-weight: 500; transition: transform .15s; } .dock button:hover { color: var(--text); transform: translateY(-4px); } .dock .on { background: var(--go-soft); color: var(--go-ink); }
+.sky { position: relative; width: min(1240px, 100vw - 24px); margin: 0 auto; aspect-ratio: 124 / 66; left: 50%; transform: translateX(-50%); } .sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .sky > svg path { fill: none; stroke: var(--glow); stroke-width: 2; stroke-dasharray: 8 6; animation: run 1.4s linear infinite; vector-effect: non-scaling-stroke; opacity: .75; } .sky > svg path.s { stroke-width: 1.2; opacity: .3; stroke-dasharray: none; animation: none; } .sky > svg path.off { stroke: var(--faint); animation: none; stroke-dasharray: 2 7; } .sky .at { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 7px; text-align: center; width: 118px; } .sky .at > span:last-child { display: grid; line-height: 1.25; max-width: 118px; } .sky .at small { color: var(--soft); font-size: .74rem; } .sky .at b { font-size: .84rem; } .sky .srv b { font-size: 1rem; } .sky .sun { width: 220px; } .sky .sun h1 { font-size: 1.15rem; } .sky button:hover b { color: var(--go-ink); } .sky button:hover { z-index: 3; } .mini { --w: var(--glow); }
+.around { display: grid; justify-items: center; gap: 20px; margin: 2px 0 22px; } .moons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 4px; } .moon { display: grid; justify-items: center; gap: 7px; width: 116px; padding: 8px 4px; border-radius: 16px; text-align: center; } .moon:hover { background: var(--sunk); } .moon .orb { border-width: 2px; } .moon b { font-size: .86rem; max-width: 100%; } .moon small { color: var(--soft); font-size: .75rem; } .e .view .tabs { justify-content: center; } .e .tabs.pillbar button { border-radius: 99px; min-height: 42px; } .e .tabs { justify-content: safe center; margin-bottom: 18px; } .e .tabs button { border-radius: 99px; min-height: 42px; border: 1px solid transparent; } .e .tabs button[aria-selected=true] { background: var(--card); border-color: var(--line); } .e .tabs button[aria-selected=true]::after { display: none; }
+.e .veil { align-items: end; padding-bottom: 0; } .e .guide { max-width: 680px; margin: auto; } body:has(.e) .veil { place-items: end center; padding-bottom: 62px; } body:has(.e) .win:not(.palette) { border-radius: 26px 26px 16px 16px; animation: up .3s cubic-bezier(.2, .8, .2, 1); } @keyframes up { from { transform: translateY(60%); opacity: 0; } }
+@media (max-width: 860px) { .sky { aspect-ratio: auto; display: grid; gap: 22px; left: 0; transform: none; width: 100%; } .sky > svg { display: none; } .sky .at { position: static; transform: none; width: 100%; } .sky .sun { order: -1; margin-bottom: 8px; } .sky .grp { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px 8px; } .sky .grp .srv { width: 100%; } .sky .grp .at:not(.srv) { width: 92px; } } @media (min-width: 861px) { .sky .grp { display: contents; } }
+@media (max-width: 720px) { .dock button { width: auto; flex: 1; min-width: 46px; height: 48px; font-size: 0; gap: 0; } .e .top { padding: 8px 12px; flex-wrap: wrap; } .trail button:not(:last-of-type):not(.kf) { display: none; } .moon { width: 94px; } .e .tabs { justify-content: flex-start; } }
+</style></head>
+<body><div id="app"></div>
+<script src="../../shared/app/icons.js"></script>
+<script src="../../shared/app/kit.js"></script>
+<script src="../../shared/app/data.js"></script>
+<script src="../../shared/app/list.js"></script>
+<script src="../../shared/forms/infra.js"></script>
+<script src="../../shared/forms/stacks.js"></script>
+<script src="../../shared/forms/dados.js"></script>
+<script src="../../shared/forms/acesso.js"></script>
+<script src="../../shared/app/forms.js"></script>
+<script src="../../shared/app/app.js"></script>
+<script src="../../shared/app/lists-infra.js"></script>
+<script src="../../shared/app/lists-data.js"></script>
+<script src="../../shared/app/screens-entry.js"></script>
+<script src="../../shared/app/screens-infra.js"></script>
+<script src="../../shared/app/screens-work.js"></script>
+<script src="../../shared/live/orb.js"></script>
+<script src="../../shared/live/frame.js"></script>
+<script>
+const moon = (name, title, sub, act, tone = "") => `<button type="button" class="moon" data-act="${act}">${orb(name, tone + " still", 50)}<b class="cut">${esc(title)}</b>${sub ? `<small class="cut">${esc(sub)}</small>` : ""}</button>`;
+/** O que fica à volta de cada coisa. */
+const MOONS = {
+  server: r => STACKS.filter(s => s.server === r.param).map(s => moon("layers", s.name, s.state === "Em execução" ? s.site || "sem domínio" : s.state, "go:stack/" + s.id, toneOf(s.state))).join(""),
+  stack: r => CONTAINERS.filter(c => c.stack === r.param).map(c => moon(c.icon, c.name.split("-").pop(), c.kind, "go:container/" + c.id, toneOf(c.state))).join("") + (s => moon("archive", "Cópia", s.copy || "sem cópia", "tabgo:stack/" + s.id + "/data", s.copy ? s.copyState === "Falhou" ? "bad" : "" : "warn"))(stackOf(r.param)),
+  container: r => { const c = CONTAINERS.find(x => x.id === r.param) || CONTAINERS[0]; return CONTAINERS.filter(x => x.stack === c.stack && x !== c).map(x => moon(x.icon, x.name.split("-").pop(), x.kind, "go:container/" + x.id, toneOf(x.state))).join("") + moon("network", "wnet", "rede", "go:network/n1"); },
+  backups: () => STORES.map(s => moon("hard-drive", s.name, s.pct + " % cheio", "go:files/" + s.id, toneOf(s.state))).join("") + moon("calendar-clock", "Regras", RULES.length + " ativas", "go:rules"),
+};
+const SKY = { "srv-lisboa": [26, 30, [[-15.5, -20], [3, -22.5], [-20, 3], [-15, 24], [1, 26.5], [14.5, -14]]], "srv-porto": [77, 29, [[-10, -21], [7, -21], [17, -4], [15, 19]]], "srv-testes": [30, 73, [[-18, -5], [-15, 14], [-1, 19], [14, 16], [17, -2]]], "srv-arquivo": [76, 77, [[14, 12]]] };
+const sky = () => { const P = (a, b, k) => `<path class="${k}" d="M${a[0] * 12.4} ${a[1] * 7.4} L${b[0] * 12.4} ${b[1] * 7.4}"/>`; let lines = "", groups = "";
+  for (const s of SERVERS.filter(scoped)) { const [x, y, spots] = SKY[s.id], on = s.state === "Ligado"; lines += P([50, 50], [x, y], on ? "" : "off"); const mine = STACKS.filter(k => k.server === s.id);
+    groups += `<div class="grp"><button type="button" class="at srv" style="left:${x}%;top:${y}%" data-act="go:server/${s.id}">${orb("server", on ? s.mem > 90 ? "warn" : "" : "off", 78)}<span><b class="cut">${esc(s.name)}</b><small>${on ? "memória " + s.mem + " %" : "sem ligação"}</small></span></button>${mine.map((k, i) => { const [dx, dy] = spots[i % spots.length]; lines += P([x, y], [x + dx, y + dy], "s"); return `<button type="button" class="at" style="left:${x + dx}%;top:${y + dy}%" data-act="go:stack/${k.id}" title="${esc(k.name)}: ${esc(k.state)}">${orb("layers", toneOf(k.state) + " still", 44)}<span><b class="cut">${esc(k.name)}</b></span></button>`; }).join("")}</div>`; }
+  return `<div class="sky"><svg viewBox="0 0 1240 740" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${groups}<div class="at sun" style="left:50%;top:50%">${orb("kf", "", 118)}<span><h1 tabindex="-1">${open} coisas precisam de si</h1></span></div></div>`; };
+const FRAME = {
+  id: "e", oneByOne: true, form: f => f.layout === "confirm" || f.steps.length < 2 && fieldsOf(f).length < 7 ? "window" : "page", bare: gateLive, drawForm: guided,
+  home: () => `<div class="stack">${S.state === "empty" ? FIGURE.home() : sky()}${asks(3)}${homeRest()}</div>`,
+  shell(r, at) {
+    const mine = r.name === "form" ? areaOf(FORMS[r.param]?.page?.split("-")[0]) : areaOf(r.name), tabs = tabsOf(r), fig = FIGURE[r.name], up = text(at.up, r), title = text(at.title, r), moons = ready() && S.state !== "empty" && MOONS[r.name]?.(r);
+    const trail = `<nav class="trail" aria-label="Onde está"><button type="button" class="kf" aria-label="KaxaFirme: mapa" data-act="home">${orb("kf", "still", 34)}</button>${r.name === "home" ? "" : `${icon("chevron-right")}<button type="button" data-act="go:${mine[3][0]}">${mine[1]}</button>${up && up[1] !== mine[3][0] ? `${icon("chevron-right")}<button type="button" class="cut" data-act="go:${up[1]}">${esc(up[0])}</button>` : ""}`}</nav>`;
+    const head = r.name === "home" ? "" : fig ? `<div class="around">${kin(r)}${fig(r)}${moons ? `<div class="moons">${moons}</div>` : ""}<div class="acts-c">${actsOf(r, at)}</div></div>` : `${kin(r) ? `<div class="flex" style="justify-content:center">${kin(r)}</div>` : ""}${plainHead(r, at)}`;
+    return `<div class="e"><div class="top">${trail}${ends()}</div><main tabindex="-1">${r.name === "form" ? `<div class="guide">${formHead()}<div id="form">${this.drawForm()}</div></div>` : head + (ready() ? tabBar(r, tabs) : "") + `<div class="view">${guarded(() => tabs.length ? tabNow(r, tabs)[2]() : at.body(r))}</div>`}</main>${r.name === "form" ? "" : `<nav class="dock" aria-label="Menu principal">${AREAS.map(([id, label, name, subs]) => `<button type="button" class="${mine[0] === id ? "on" : ""}" aria-label="${id === "home" ? "Mapa" : label}" ${mine[0] === id ? `aria-current="page"` : ""} data-act="go:${subs[0]}">${icon(id === "home" ? "waypoints" : name)}${id === "home" ? "Mapa" : label}</button>`).join("")}</nav>`}</div>`;
+  },
+};
+</script></body></html>

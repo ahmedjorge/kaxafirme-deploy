@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Proposta D · Palco</title>
+<link rel="stylesheet" href="../../shared/first/tokens.css">
+<link rel="stylesheet" href="../../shared/first/kit.css">
+<link rel="stylesheet" href="../../shared/first/list.css">
+<link rel="stylesheet" href="../../shared/first/overlay.css">
+<link rel="stylesheet" href="../../shared/first/forms.css">
+<link rel="stylesheet" href="../../shared/live/base.css">
+<link rel="stylesheet" href="../../shared/live/orb.css">
+<style>
+.d { overflow-x: clip; }
+/* D: separadores em cima, a ligação viva ao centro. */
+.d .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; max-width: 1180px; margin: 0 auto; padding: 12px 20px; } .d .top::before { content: ""; position: absolute; inset: 0 -50vw; z-index: -1; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); clip-path: inset(0 -50vw); } .d .nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-left: 4px; } .d .nav button { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 10px; border-radius: 12px; border: 1px solid transparent; color: var(--soft); font-weight: 500; white-space: nowrap; } .d .nav button:hover { color: var(--text); } .d .nav .on { background: var(--card); border-color: var(--line); color: var(--text); } .d .nav .on svg { color: var(--go-ink); }
+.hero { background: linear-gradient(color-mix(in srgb, var(--glow) 6%, var(--card)), var(--card) 70%); border: 1px solid var(--line); border-radius: 20px; padding: 14px 22px 0; margin-bottom: 20px; display: grid; gap: 20px; overflow: hidden; } .hero .line1 { display: flex; align-items: center; min-height: 42px; gap: 8px; flex-wrap: wrap; margin-bottom: -18px; } .hero .line1 .seg { margin: 0 auto; } .hero .tabs { justify-content: center; border-top: 1px solid var(--line); margin: 0 -22px; padding: 0 12px; } .hero.end { padding-bottom: 24px; }
+@media (max-width: 1120px) { .d .nav button span { display: none; } .d .nav .on span { display: inline; } } @media (max-width: 720px) { .d .top { flex-wrap: wrap; padding: 8px 12px; gap: 4px; } .d .nav { order: 9; flex: 0 0 100%; margin: 0; justify-content: space-between; } .d .nav button { padding: 0 10px; } .hero { padding: 10px 12px 0; } .hero .tabs { justify-content: flex-start; margin: 0 -12px; } .hero .line1 { margin-bottom: -6px; } }
+</style></head>
+<body><div id="app"></div>
+<script src="../../shared/app/icons.js"></script>
+<script src="../../shared/app/kit.js"></script>
+<script src="../../shared/app/data.js"></script>
+<script src="../../shared/app/list.js"></script>
+<script src="../../shared/forms/infra.js"></script>
+<script src="../../shared/forms/stacks.js"></script>
+<script src="../../shared/forms/dados.js"></script>
+<script src="../../shared/forms/acesso.js"></script>
+<script src="../../shared/app/forms.js"></script>
+<script src="../../shared/app/app.js"></script>
+<script src="../../shared/app/lists-infra.js"></script>
+<script src="../../shared/app/lists-data.js"></script>
+<script src="../../shared/app/screens-entry.js"></script>
+<script src="../../shared/app/screens-infra.js"></script>
+<script src="../../shared/app/screens-work.js"></script>
+<script src="../../shared/live/orb.js"></script>
+<script src="../../shared/live/frame.js"></script>
+<script>
+const FRAME = {
+  id: "d", oneByOne: false, form: f => f.layout === "page" ? "page" : "window", bare: gateLive, drawForm: whole,
+  home: () => `<div class="stack">${asks(3)}${list("servers", { bare: true, key: "servers@home", title: "Servidores" })}${homeRest()}</div>`,
+  shell(r, at) {
+    const mine = r.name === "form" ? areaOf(FORMS[r.param]?.page?.split("-")[0]) : areaOf(r.name), tabs = tabsOf(r), fig = FIGURE[r.name], bar = ready() ? tabBar(r, tabs) : "";
+    const stage = fig ? `<section class="hero ${bar ? "" : "end"}"><div class="line1">${upTo(r, at)}${kin(r)}</div>${fig(r)}<div class="acts-c">${actsOf(r, at)}</div>${bar}</section>` : `${upTo(r, at)}${kin(r) ? `<div class="flex" style="justify-content:center;margin:10px 0 0">${kin(r)}</div>` : ""}${plainHead(r, at)}${bar ? `<div style="margin-bottom:16px">${bar}</div>` : ""}`;
+    return `<div class="d"><div class="top"><button type="button" class="kf" aria-label="KaxaFirme: início" data-act="home">${orb("kf", "", 42)}</button><nav class="nav" aria-label="Menu principal">${AREAS.map(([id, label, name, subs]) => `<button type="button" class="${mine[0] === id ? "on" : ""}" aria-label="${label}" title="${label}" ${mine[0] === id ? `aria-current="page"` : ""} data-act="go:${subs[0]}">${icon(name)}<span>${label}</span></button>`).join("")}</nav>${ends()}</div><main tabindex="-1">${r.name === "form" ? `<div style="max-width:760px;margin:auto"><button type="button" class="back" data-act="close">${icon("arrow-left")}Voltar</button>${formHead()}<div id="form">${this.drawForm()}</div></div>` : stage + `<div class="view">${guarded(() => tabs.length ? tabNow(r, tabs)[2]() : at.body(r))}</div>`}</main></div>`;
+  },
+};
+</script></body></html>

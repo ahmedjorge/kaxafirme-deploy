@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KaxaFirme: proposta b</title>
+<link rel="stylesheet" href="../../shared/first/tokens.css">
+<link rel="stylesheet" href="../../shared/first/kit.css">
+<link rel="stylesheet" href="../../shared/first/list.css">
+<link rel="stylesheet" href="../../shared/first/overlay.css">
+<link rel="stylesheet" href="../../shared/first/forms.css">
+<link rel="stylesheet" href="../../shared/first/frame.css">
+<style>
+/* B: primeiro o servidor, depois o assunto. Cada página é uma folha com índice, e os formulários têm resumo ao lado. */
+.b { min-height: 100dvh; display: grid; grid-template-columns: 208px minmax(0, 1fr); grid-template-rows: 60px 1fr; } .b .top { grid-column: 1 / -1; position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--line); } .b .top .areas { display: flex; gap: 2px; margin: 0 12px; overflow-x: auto; scrollbar-width: none; flex: 1; align-self: stretch; } .areas button { position: relative; padding: 0 12px; color: var(--soft); font-weight: 500; white-space: nowrap; } .areas button:hover { color: var(--text); } .areas button.on { color: var(--text); } .areas button.on::after { content: ""; position: absolute; inset: auto 10px 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--go); }
+.hosts { position: sticky; top: 60px; height: calc(100dvh - 60px); overflow-y: auto; padding: 14px 10px 64px; display: grid; gap: 4px; align-content: start; border-right: 1px solid var(--line); } .hosts p { padding: 0 10px 6px; } .hosts button { display: grid; gap: 7px; padding: 10px; border-radius: var(--r-in); width: 100%; } .hosts button:hover { background: var(--sunk); } .hosts button.on { background: var(--card); box-shadow: inset 0 0 0 1px var(--go); } .hosts .flex { flex-wrap: nowrap; }
+.b main { padding: 20px 26px; width: 100%; max-width: 1260px; } .subs { margin-bottom: 14px; } .sheet { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 28px; } .sheet > nav { position: sticky; top: 84px; align-self: start; display: grid; order: 2; border-left: 1px solid var(--line); } .sheet > nav button { padding: 7px 14px; color: var(--soft); margin-left: -1px; border-left: 2px solid transparent; font-size: .9rem; } .sheet > nav button:hover { color: var(--text); } .sheet > nav button.on { color: var(--text); border-color: var(--go); font-weight: 500; } .leaf + .leaf { margin-top: 34px; } .leaf > h2 { margin-bottom: 12px; scroll-margin-top: 84px; font-size: 1.1rem; outline: 0; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 22px; max-width: 1040px; } .two aside { position: sticky; top: 84px; align-self: start; }
+@media (max-width: 720px) { .plain.card { background: var(--card); border: 1px solid var(--line); } }
+@media (max-width: 1000px) { .sheet { grid-template-columns: minmax(0, 1fr); } .sheet > nav { display: none; } }
+@media (max-width: 900px) { .b { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; } .b .top { flex-wrap: wrap; padding: 8px 10px 0; } .b .top .areas { order: 9; flex: 0 0 100%; margin: 0; height: 42px; } .hosts { position: static; height: auto; display: flex; overflow-x: auto; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--line); } .hosts p, .hosts .meter { display: none; } .hosts button { width: auto; flex: none; max-width: 180px; } .b main { padding: 14px; } .two { grid-template-columns: minmax(0, 1fr); } .two aside { position: static; } .b .top .gap { flex: 1; } }
+@media (min-width: 901px) { .b .top .gap { display: none; } }
+@media (max-width: 1420px) { .b .top .finder span, .b .top .finder kbd { display: none; } .b .top .finder { border: 0; background: none; } } @media (max-width: 560px) { .b .top .btn .cut, .b .top .btn svg.i ~ svg.i { display: none; } }
+.split { min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; } .split .say { background: #0b100d; color: #ebf0e5; display: grid; align-content: center; gap: 18px; padding: 40px clamp(24px, 6vw, 90px); } .split .say h2 { font-size: 1.9rem; letter-spacing: -.02em; line-height: 1.2; } .split .say p { color: #a5af9a; max-width: 380px; } @media (max-width: 800px) { .split { grid-template-columns: 1fr; } .split .say { display: none; } }
+</style></head>
+<body><div id="app"></div>
+<script src="../../shared/app/icons.js"></script>
+<script src="../../shared/app/kit.js"></script>
+<script src="../../shared/app/data.js"></script>
+<script src="../../shared/app/list.js"></script>
+<script src="../../shared/forms/infra.js"></script>
+<script src="../../shared/forms/stacks.js"></script>
+<script src="../../shared/forms/dados.js"></script>
+<script src="../../shared/forms/acesso.js"></script>
+<script src="../../shared/app/forms.js"></script>
+<script src="../../shared/app/app.js"></script>
+<script src="../../shared/app/lists-infra.js"></script>
+<script src="../../shared/app/lists-data.js"></script>
+<script src="../../shared/app/screens-entry.js"></script>
+<script src="../../shared/app/screens-infra.js"></script>
+<script src="../../shared/app/screens-work.js"></script>
+<script src="../../shared/first/frame.js"></script>
+<script>
+const FRAME = {
+  id: "b", cards: ["servers"], oneByOne: false, form: f => f.layout === "confirm" ? "window" : "page",
+  bare: (at, r) => `<div class="split"><div class="say">${LOGO(64)}<h2>Os seus servidores,<br>num só sítio.</h2><p>Aplicações, domínios e cópias, com o que precisa de atenção à frente.</p></div>${gate(at, r)}</div>`,
+  home() { const s = S.server !== "all" && serverOf(S.server); return s ? SCREENS.server.tabs({ param: s.id })[0][2]() + `<div style="height:16px"></div>` + `<div class="grid g2">${HOME.busy()}${HOME.copies()}</div>` : `<div class="stack">${HOME.counts()}${list("servers", { bare: true, key: "servers@home" }).replace(`class="card`, `class="plain card`)}<div class="grid g2">${HOME.todo()}<div class="stack">${HOME.busy()}${HOME.top()}</div>${HOME.copies()}${HOME.space()}${HOME.recent()}</div></div>`; },
+  shell(r, at) {
+    const mine = r.name === "form" ? areaOf(FORMS[r.param]?.page?.split("-")[0]) : areaOf(r.name), tabs = tabsOf(r), subs = mine[3], ok = ["normal", "readonly", "offline", "empty"].includes(S.state);
+    const host = (id, label, s) => `<button type="button" class="${S.server === id ? "on" : ""}" aria-pressed="${S.server === id}" data-act="scope:${id}"><span class="flex"><span class="${s ? "dot " + (s.state === "Ligado" ? s.mem > 90 ? "warn" : "ok" : "bad") : "soft"}">${s ? "" : icon("server")}</span><b class="grow cut">${esc(label)}</b></span>${s ? meter(s.mem, "Memória " + s.mem + " %") : ""}</button>`;
+    const sheet = () => tabs.length > 1 ? `<div class="sheet"><nav aria-label="Nesta página">${tabs.map((t, i) => `<button type="button" class="${i ? "" : "on"}" data-act="tab:${t[0]}">${esc(t[1])}</button>`).join("")}</nav><div>${tabs.map(t => `<section class="leaf" id="leaf-${t[0]}"><h2 tabindex="-1">${esc(t[1])}</h2>${t[2]()}</section>`).join("")}</div></div>` : tabs.length ? tabs[0][2]() : at.body(r);
+    return `<div class="b"><div class="top"><button type="button" aria-label="KaxaFirme: início" data-act="home">${LOGO(34)}</button><span class="gap"></span><nav class="areas" aria-label="Menu principal">${AREAS.map(([id, label, , s]) => `<button type="button" class="${mine[0] === id ? "on" : ""}" ${mine[0] === id ? `aria-current="page"` : ""} data-act="go:${s[0]}">${label}</button>`).join("")}</nav>${finder()}${envPick()}${opsBtn()}${bell()}${me()}</div><aside class="hosts" aria-label="Servidor"><p class="soft small">A ver</p>${host("all", "Todos")}${SERVERS.map(s => host(s.id, s.name, s)).join("")}</aside><main tabindex="-1">${r.name === "form" ? `${formHead()}<div id="form">${this.drawForm()}</div>` : `${subs.length > 1 && subs.includes(r.name) ? `<div class="subs">${seg(subs.map(s => [s, text(SCREENS[s].title)]), r.name, "go", "Dentro de " + mine[1])}</div>` : ""}${head(r, at)}<div class="view">${guarded(sheet)}</div>`}</main></div>`;
+  },
+  tab: id => { const at = $("#leaf-" + id + " h2"); at?.scrollIntoView({ behavior: "smooth", block: "start" }); at?.focus({ preventScroll: true }); $$(".sheet > nav button").forEach(b => b.classList.toggle("on", b.dataset.act === "tab:" + id)); },
+  drawForm: () => F.busy ? `<div class="fsheet">${working()}</div>` : `${draftNote()}<div class="two"><div><div class="fsheet">${F.form.steps.map((s, i) => section(s, i, F.form.steps.length > 1)).join("")}</div><div class="ffoot">${btn("Cancelar", "close")}${submitBtn()}</div></div><aside class="card"><header><h2>Resumo</h2></header><div class="in" id="sum">${summary()}</div></aside></div>`,
+};
+ACTS.scope = id => { S.server = id; const r = route(); if (r.name === "server" && id !== "all") { S.path === "server/" + id ? render() : go("server/" + id); } else { render(); say(id === "all" ? "A ver todos os servidores." : "A ver só " + serverOf(id).name + "."); } $$(".hosts button").find(b => b.dataset.act === "scope:" + id)?.focus(); };
+addEventListener("scroll", () => { const all = $$(".leaf"); if (!all.length) return; const now = all.filter(l => l.getBoundingClientRect().top < 180).at(-1) || all[0]; $$(".sheet > nav button").forEach(b => b.classList.toggle("on", b.dataset.act === "tab:" + now.id.slice(5))); }, { passive: true });
+</script></body></html>

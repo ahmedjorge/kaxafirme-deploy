@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Proposta F · Mosaicos</title>
+<link rel="stylesheet" href="../../shared/first/tokens.css">
+<link rel="stylesheet" href="../../shared/first/kit.css">
+<link rel="stylesheet" href="../../shared/first/list.css">
+<link rel="stylesheet" href="../../shared/first/overlay.css">
+<link rel="stylesheet" href="../../shared/first/forms.css">
+<link rel="stylesheet" href="../../shared/live/base.css">
+<link rel="stylesheet" href="../../shared/live/orb.css">
+<style>
+/* F: sem menu. Cada assunto é um mosaico vivo; dentro dele, outros mosaicos. */
+.f0 .top { display: flex; align-items: center; gap: 10px; max-width: 1180px; margin: 0 auto; padding: 14px 20px 6px; } .f0 .top .back { font-size: 1rem; }
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; } .mo { grid-column: span 4; display: flex; flex-direction: column; gap: 12px; min-height: 216px; padding: 20px; border-radius: 24px; border: 1px solid var(--line); background: var(--card); text-align: left; position: relative; overflow: hidden; transition: transform .18s, border-color .18s; } .mo::before { content: ""; position: absolute; width: 240px; height: 240px; right: -90px; top: -110px; border-radius: 50%; background: radial-gradient(color-mix(in srgb, var(--c, var(--glow)) 20%, transparent), transparent 68%); pointer-events: none; } button.mo:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c, var(--go)) 60%, var(--line)); } .mo h2 { font-size: 1.15rem; } .mo .hd { display: flex; align-items: center; gap: 12px; } .mo .hd > svg.i { margin-left: auto; color: var(--soft); } .mo .ft { margin-top: auto; } .mo.w6 { grid-column: span 6; } .mo.w8 { grid-column: span 8; } .mo.w12 { grid-column: span 12; } .mo.tall { grid-row: span 2; } .mo big { font-size: 2.1rem; line-height: 1.1; font-weight: 500; letter-spacing: -.03em; display: block; } .mo .lights { display: flex; flex-wrap: wrap; gap: 9px; } .mo .lights .beat { width: 16px; height: 16px; margin: 0; } .mo .rings { justify-content: space-around; gap: 12px; } .mo .bars { height: 76px; } .mo .op { padding: 8px 0 !important; }
+.mo.core { align-items: center; justify-content: center; text-align: center; gap: 26px; background: linear-gradient(color-mix(in srgb, var(--glow) 9%, var(--card)), var(--card)); } .mo.core .ask { text-align: left; } .tell { display: grid; gap: 10px; width: 100%; } .rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; } .room { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); transition: transform .15s, border-color .15s; } .room:hover { border-color: var(--go); transform: translateY(-2px); } .room .t { display: grid; min-width: 0; flex: 1; } .room small { color: var(--soft); } .rooms.big { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); } .rooms.big .room { min-height: 128px; padding: 22px; } .rooms.big .room b { font-size: 1.1rem; } .stagef { padding: 6px 0 24px; display: grid; gap: 20px; }
+.crumb { display: flex; align-items: center; gap: 14px; margin: 8px 0 20px; flex-wrap: wrap; } .f0 .guide { max-width: 720px; margin: auto; } .roomh { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+@media (max-width: 1000px) { .mo, .mo.w6, .mo.w8 { grid-column: span 6; } .mo.core { grid-column: 1 / -1; } } @media (max-width: 640px) { .mo, .mo.w6, .mo.w8 { grid-column: 1 / -1; min-height: 0; } .f0 .top { padding: 8px 12px; } .rooms { grid-template-columns: 1fr 1fr; gap: 10px; } .room { flex-direction: column; align-items: flex-start; padding: 13px; gap: 10px; } }
+</style></head>
+<body><div id="app"></div>
+<script src="../../shared/app/icons.js"></script>
+<script src="../../shared/app/kit.js"></script>
+<script src="../../shared/app/data.js"></script>
+<script src="../../shared/app/list.js"></script>
+<script src="../../shared/forms/infra.js"></script>
+<script src="../../shared/forms/stacks.js"></script>
+<script src="../../shared/forms/dados.js"></script>
+<script src="../../shared/forms/acesso.js"></script>
+<script src="../../shared/app/forms.js"></script>
+<script src="../../shared/app/app.js"></script>
+<script src="../../shared/app/lists-infra.js"></script>
+<script src="../../shared/app/lists-data.js"></script>
+<script src="../../shared/app/screens-entry.js"></script>
+<script src="../../shared/app/screens-infra.js"></script>
+<script src="../../shared/app/screens-work.js"></script>
+<script src="../../shared/live/orb.js"></script>
+<script src="../../shared/live/frame.js"></script>
+<script>
+const mo = (title, name, act, body, k = "") => `<button type="button" class="mo ${k}" data-act="${act}"><span class="hd">${tile(name)}<h2>${esc(title)}</h2>${icon("arrow-right")}</span>${body}</button>`;
+/** O que cada sala tem, numa frase. */
+const HINT = { sum: "como está agora", stacks: "o que corre aqui", res: "volumes, redes, imagens", proc: "o que gasta mais", access: "quem entra e como", vault: "senhas guardadas", log: "em direto", term: "escrever comandos", stats: "última hora", data: "regras e cópias feitas", raw: "variáveis e detalhes", box: "os que fazem parte", net: "domínios, portas, redes", conf: "variáveis e ligações", sites: "os endereços publicados", certs: "1 a expirar", zones: "países e exceções", nginx: "a correr, 2 avisos", all: "restaurar ou verificar", snaps: "stacks inteiras", back: "os já feitos", now: "à sua espera", alerts: "o que aconteceu", blocks: "endereços e comandos", ssh: "quem está ligado", rules: "como protege", mine: "só com a senha-mestra", who: "quem fez o quê", err: "o que falhou", users: "contas", groups: "privilégios", int: "Git, registos, Bindnet", env: "produção, testes", tok: "programas com acesso", alert: "email e WhatsApp", sys: "espaço e comportamento", what: "14,2 GB a mais", plan: "domingo às 04:00", past: "limpezas feitas", pub: "como se escreve" };
+const light = (all, label) => `<span class="lights" role="img" aria-label="${label}">${all.map(x => `<span class="beat ${TONES[x.state] || "off"}" title="${esc(x.name)}"></span>`).join("")}</span>`;
+const FRAME = {
+  id: "f", oneByOne: true, form: f => f.layout === "confirm" ? "window" : "page", bare: gateLive, drawForm: guided,
+  home() { const calm = S.state === "empty"; return `<div class="bento"><section class="mo w8 tall core">${orb("kf", "", 124)}<div><h1 tabindex="-1">${calm ? "Tudo a correr" : open + " coisas precisam de si"}</h1><p class="soft">${calm ? "Nada espera por uma decisão." : "O resto está a correr bem."}</p></div>${calm ? "" : `<div class="tell">${asks(3)}</div>`}</section>
+    ${mo("Stacks", "layers", "go:stacks", `<span><big class="num">9 de 13</big><span class="soft">a correr</span></span><span class="ft">${light(STACKS, "Estado das stacks")}</span>`, "go")}${mo("Servidores", "server", "go:servers", `<span class="rings ft">${SERVERS.slice(0, 3).map(s => ring(s.mem, s.mem + "", s.name.replace("srv-", ""), s.mem > 90 ? "bad" : "blue")).join("")}</span><span class="soft small">memória em uso, 1 sem ligação</span>`, "blue")}
+    ${mo("Cópias", "archive", "go:backups", `<span><big class="num">40 min</big><span class="soft">para a próxima</span></span><span class="ft">${bars([["s", 21], ["s", 20], ["d", 23], ["s", 21], ["t", 22], ["q", 19, 2], ["q", 14, 1]], "Cópias dos últimos 7 dias")}</span>`, "amber")}${mo("Domínios", "globe", "go:domains", `<span><big class="num">91 ms</big><span class="soft">a responder, em média</span></span><span class="wire ft" style="max-width:none;padding:0;display:block"><svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="${curve(3)} L200 48 L0 48Z"/><path class="l" d="${curve(3)}" data-wave="3"/></svg></span>`, "blue")}${mo("Segurança", "shield-check", "go:security", `<span><big class="num">3</big><span class="soft">por decidir</span></span><span class="soft ft">2 endereços bloqueados, 508 pedidos recusados hoje</span>`, "go")}
+    <section class="mo w6"><span class="hd">${tile("refresh-cw", "go")}<h2>A decorrer</h2></span><div data-opbox></div></section>${mo("Espaço", "hard-drive", "go:cleanup", `<span class="ft" style="display:grid;gap:10px">${STORES.map(s => `<span><span class="flex small"><span class="grow cut">${s.name}</span><span class="num soft">${s.pct} %</span></span>${meter(s.pct)}</span>`).join("")}</span><span class="soft small">14,2 GB por libertar</span>`, "w6 amber")}${mo("Quem gasta mais", "cpu", "go:resources", `<span class="ft" style="display:grid;gap:8px">${[["faturacao-db", 71], ["loja-online-db", 44], ["correio-interno-worker", 31]].map(([n, v]) => `<span class="flex"><span class="grow cut">${n}</span><span class="num" data-live="${v}">${v} %</span></span>`).join("")}</span>`, "go")}${mo("O que aconteceu", "scroll-text", "go:activity", `<span class="ft" style="display:grid;gap:8px">${LOGS.slice(1, 4).map(l => `<span class="small"><span class="cut" style="display:block">${esc(l.name)}: ${esc(l.what)}</span><span class="soft">${esc(l.who)}, ${esc(l.when)}</span></span>`).join("")}</span>`, "blue")}${mo("Definições", "settings", "go:settings", `<span class="soft ft">Pessoas, integrações, ambientes, tokens, alertas e ajuda</span>`)}</div>`; },
+  shell(r, at) {
+    const tabs = tabsOf(r), key = r.name + "/" + r.param, inside = tabs.length > 1 && S.tabs[key] && tabs.find(t => t[0] === S.tabs[key]), fig = FIGURE[r.name], up = text(at.up, r) || (r.name === "home" ? null : ["Início", "home"]);
+    const backBtn = r.name === "form" ? `<button type="button" class="back" data-act="close">${icon("arrow-left")}Voltar</button>` : inside ? `<button type="button" class="back" data-act="leave">${icon("arrow-left")}<span>${esc(text(at.title, r))}</span></button>` : up ? `<button type="button" class="back" data-act="go:${up[1]}">${icon("arrow-left")}<span>${esc(up[0])}</span></button>` : "";
+    const lone = !["sum", "now"].includes(tabs[0]?.[0]), rooms = () => `<div class="rooms ${lone ? "big" : ""}">${tabs.map(t => `<button type="button" class="room" data-act="tab:${t[0]}" id="room-${t[0]}">${tile(TABI[t[0]] || "server")}<span class="t"><b>${esc(t[1])}${t[3] != null ? ` <span class="count num">${t[3]}</span>` : ""}</b><small>${HINT[t[0]] || ""}</small></span></button>`).join("")}</div>`;
+    const kinb = kin(r) ? `<div class="flex" style="justify-content:center">${kin(r)}</div>` : "";
+    const body = r.name === "form" ? `<div class="guide">${formHead()}<div id="form">${this.drawForm()}</div></div>` : r.name === "home" ? `<div class="view">${guarded(() => at.body(r))}</div>` : inside ? `<div class="roomh">${tile(TABI[inside[0]] || "server", undefined, "big")}<div><h1 tabindex="-1">${esc(inside[1])}</h1><p class="soft">${esc(text(at.title, r))}: ${HINT[inside[0]] || ""}</p></div></div><div class="view">${guarded(inside[2])}</div>` : `${kinb}${fig ? `<section class="stagef">${fig(r)}<div class="acts-c">${actsOf(r, at)}</div></section>` : plainHead(r, at)}<div class="view">${guarded(() => tabs.length > 1 ? `<div class="stack">${rooms()}${tabs[0][0] === "sum" || tabs[0][0] === "now" ? tabs[0][2]() : ""}</div>` : tabs.length ? tabs[0][2]() : at.body(r))}</div>`;
+    return `<div class="f0"><div class="top"><button type="button" class="kf" aria-label="KaxaFirme: início" data-act="home">${orb("kf", r.name === "home" ? "still" : "", 42)}</button>${backBtn}${ends()}</div><main tabindex="-1">${body}</main></div>`;
+  },
+};
+ACTS.leave = () => { const r = route(), key = r.name + "/" + r.param, was = S.tabs[key]; delete S.tabs[key]; render(true); scrollTo(0, 0); $("#room-" + was)?.focus({ preventScroll: true }); };
+{ const pick = ACTS.tab; ACTS.tab = id => { pick(id); scrollTo(0, 0); $("main h1")?.focus({ preventScroll: true }); }; }
+</script></body></html>
