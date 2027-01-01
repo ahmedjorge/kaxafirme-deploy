@@ -7,7 +7,7 @@ _kxf() {
   local cur="${COMP_WORDS[COMP_CWORD]}" first="${COMP_WORDS[1]}"
   COMPREPLY=()
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "auth init run stop dev watch check env context domains bin service reinstall promote sign desk home version completion help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "auth init run stop dev watch check env context domains bin service self reinstall promote sign desk home version completion help" -- "$cur") )
     return
   fi
   if [ "$first" = env ]; then
@@ -191,6 +191,12 @@ _kxf() {
           if [[ "$cur" == -* ]]; then COMPREPLY=( $(compgen -W "--all" -- "$cur") ); return; fi ;;
       esac
       COMPREPLY=( $(compgen -W "$(kxf service __ids 2>/dev/null)" -- "$cur") ) ;;
+    self)
+      if [ "$COMP_CWORD" -eq 2 ]; then
+        COMPREPLY=( $(compgen -W "pull redeploy update --help" -- "$cur") )
+      elif [ "$COMP_CWORD" -eq 3 ]; then
+        COMPREPLY=( $(compgen -W "--help" -- "$cur") )
+      fi ;;
     desk) COMPREPLY=( $(compgen -W "start stop restart status logs" -- "$cur") ) ;;
     reinstall) COMPREPLY=( $(compgen -W "cli desk" -- "$cur") ); [ -z "$cur" ] && COMPREPLY+=( "'*'" ) ;;
     home) COMPREPLY=( $(compgen -W "set" -- "$cur") ) ;;

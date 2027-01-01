@@ -59,6 +59,8 @@ func TestRootCompletion(t *testing.T) {
 		cword       int
 	}{
 		{"kaxf au", "auth", 1},
+		{"kaxf sel", "self", 1},
+		{"kaxf self re", "redeploy", 2},
 		{"kxf auth ''", "create copy setup list ls -h --help", 2},
 		{"kaxf auth co", "copy", 2},
 		{"kaxf auth setup --f", "--force", 3},

@@ -34,6 +34,7 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
 
   kxf bin <action>          build|release|publish|clean|install|uninstall|installer|unlock|control
   kxf service <command>      list|status|start|stop|restart|update|check|logs|open|control|uninstall of installed KXF apps
+  kxf self pull|redeploy|update [<stage>]
   kxf promote <args...>      build, run and promote stacks (native Go port of bin/promote)
   kxf auth create|copy|setup|list
   kxf init|run|stop|dev|watch|check|env|context [args...]
@@ -50,8 +51,8 @@ const usage = `kxf %s — KaxaFirme command line (alias: kaxf)
 func main() {
 	binary.SetBuild(version, stamp)
 	// Here and not in run, so that tests never touch the real home folder.
-	// guard runs inside a git push: it only checks it.
-	if cwd, err := os.Getwd(); err == nil && !(len(os.Args) > 1 && os.Args[1] == "guard") {
+	// guard only checks a git push; self works on the selected KXF checkout.
+	if cwd, err := os.Getwd(); err == nil && !(len(os.Args) > 1 && (os.Args[1] == "guard" || os.Args[1] == "self")) {
 		promote.MigrateCredentials(os.Getenv, cwd, os.Stderr)
 		guard.Install(cwd, os.Getenv, os.Stderr)
 	}
@@ -70,18 +71,22 @@ func run(args []string, getenv func(string) string, stdin io.Reader, stdout, std
 // Keep the footer on stderr so command output remains usable by scripts and completion.
 func printCompletion(out io.Writer, getenv func(string) string, started, finished time.Time) {
 	durationLabel, finishedLabel := "Execution time", "Finished at"
-	language := ""
-	for _, key := range []string{"KXF_LANG", "LC_ALL", "LANG"} {
-		if language = getenv(key); language != "" {
-			break
-		}
-	}
+	language := cliLanguage(getenv)
 	if language == "" || strings.HasPrefix(strings.ToLower(language), "pt") {
 		durationLabel, finishedLabel = "Tempo de execução", "Terminado em"
 	}
 	fmt.Fprintf(out, "\n%s: %s | %s: %s\n", durationLabel,
 		finished.Sub(started).Round(time.Millisecond), finishedLabel,
 		finished.Format("2006-01-02 15:04:05 -07:00"))
+}
+
+func cliLanguage(getenv func(string) string) string {
+	for _, key := range []string{"KXF_LANG", "LC_ALL", "LANG"} {
+		if lang := getenv(key); lang != "" {
+			return lang
+		}
+	}
+	return ""
 }
 
 func dispatch(args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -95,6 +100,8 @@ func dispatch(args []string, getenv func(string) string, stdin io.Reader, stdout
 		return binary.Run(rest, getenv, stdin, stdout, stderr)
 	case "service":
 		return updaterkit.ServiceCLI(rest, stdout, stderr)
+	case "self":
+		return selfCommand(rest, getenv, stdin, stdout, stderr)
 	case "promote":
 		return promote.Run(rest, getenv, stdin, stdout, stderr)
 	case "env":
