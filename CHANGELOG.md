@@ -1,11 +1,6 @@
 # Changelog
 
 ## Unreleased
-### Chat c6815a95-593a-41b8-b680-7b288a30ec7e (2026-12-31)
-
-_(reserved — no entries yet)_
-
-
 ### kxf bin: preparação própria por sistema (2026-12-29)
 
 - feat(bin): `prepare_os` substitui `prepare` no sistema que está a compilar, para um Windows poder preparar com PowerShell o que o Linux prepara com bash. / `prepare_os` replaces `prepare` on the host system.
