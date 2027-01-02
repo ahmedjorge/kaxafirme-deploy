@@ -436,6 +436,7 @@ the stack is updated in KXF. It is only the starting point: the operator can cha
 backup:
   before_update:
     enabled: true              # true: já ativo / already on; false (padrão / default): o utilizador ativa / the user turns it on
+    compression: medium        # none | low | medium (padrão / default) | high
     stages: [test, prod]       # só vem ativo nestes stages / comes on in these stages only
     components:
       - service: postgres      # nome do serviço no Compose / Compose service
@@ -455,6 +456,7 @@ backup:
 | --- | --- |
 | `enabled` | Backup ativo à partida. Padrão / default: `false`. |
 | `stages` | Stages em que vem ativo; nos outros o utilizador pode ativá-lo. Sem ele, todos. Uma stack sem `STAGE` só fica ativa sem esta lista. / Stages where it comes on; absent: all. |
+| `compression` | `none`, `low`, `medium` (padrão / default) ou `high`. Feita no servidor da stack, antes da rede. / Done on the stack's server, before the network. |
 | `components[].service`, `.volume`, `.stack` | Exatamente um por componente / exactly one per component. |
 | `components[].stages` | Stages em que o componente é proposto. Sem ele, todos. / Stages where the component is proposed; absent: all. |
 | `components[].methods` | Lista, ou uma lista por stage com `default`. Modalidades por preferência; usa-se a primeira que exista para o recurso. Sem ela, a rápida e segura. / In order of preference; without it, the quick and safe one. |
@@ -474,7 +476,7 @@ backup:
 `MYSQL_DATABASE`, `MONGO_INITDB_DATABASE`); se não a definir, escolher a modalidade de todas as bases.
 These copy the database named by the container's variables; without one, choose the all-databases method.
 
-O manifesto só aceita identificadores, nunca comandos. Os backups correm um de cada vez, com compressão leve e sem teste de
+O manifesto só aceita identificadores, nunca comandos. Os backups correm um de cada vez, com compressão moderada na origem e sem teste de
 restauro, e só depois a atualização é guardada e aplicada; se um falhar, nada é guardado nem aplicado. O Git pull é anterior.
 The manifest takes ids, never commands. If one backup fails, nothing is saved or applied. The Git pull runs earlier.
 

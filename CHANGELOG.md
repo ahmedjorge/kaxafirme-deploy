@@ -5,6 +5,9 @@
 
 - feat(stacks): «Atualizar stack» pode criar um backup rápido antes do redeploy. O utilizador escolhe os componentes (serviços, volumes ou toda a stack) e a modalidade de cada um (container, volumes, pg_dump, pg_dumpall, pgBackRest, mysqldump, mongodump, RDB...). Se um backup falhar, a atualização não é guardada nem aplicada. / "Update stack" can take a quick backup before the redeploy, with a method per component; a failed backup stops the update.
 - feat(manifest): `backup.before_update` no `kaxf.yml` marca os componentes críticos, as modalidades, os stages (por exemplo só `prod`, ou `test` e `prod`) e se o backup vem ativo; o utilizador pode alterar tudo ao atualizar. Ver `docs/kxf-manifest.md`. / The manifest proposes the critical components, methods, stages and whether the backup comes on.
+- feat(manifest): `backup.before_update.compression` (`none`, `low`, `medium`, `high`; por omissão `medium`) define a compressão do backup antes da atualização, que o utilizador pode mudar. / Sets the compression, which the operator can change.
+- perf(backups): os dumps e exportações de servidores remotos são comprimidos na origem, antes da rede (cerca de dez vezes menos dados num PostgreSQL de teste); sem `gzip` no servidor, comprimem-se à chegada. O backup antes da atualização usa compressão moderada. / Remote dumps are compressed on the server, before the network.
+- fix(backups): o progresso mostra os dados já recebidos e cancelar interrompe logo a geração do ficheiro. / Progress shows the data received, and cancelling stops the dump at once.
 - Segurança: o backup exige a permissão de executar backups, além da de gerir stacks; o manifesto só indica modalidades do catálogo, nunca comandos. / Running it requires the backups permission; the manifest cannot carry commands.
 
 

@@ -120,6 +120,7 @@ backup:
   before_update:
     enabled: true # true: já vem ativo; false: é o utilizador que o ativa
     stages: [test, prod]
+    compression: medium # feita na origem, antes da rede
     components:
       - service: postgres
         methods: [pg_dump]
