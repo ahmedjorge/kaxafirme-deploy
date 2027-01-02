@@ -33,9 +33,26 @@ As variáveis são reconhecidas pelo nome que as imagens oficiais usam, ou pela 
 
 Uma stack local (levantada à mão numa pasta) também pode usar serviços partilhados, sem conversão: ver [local-stacks.md](local-stacks.md).
 
+O utilizador e as bases podem estar escritos no próprio Compose (`mongodb://app:${PASSWORD}@mongo.dom/app_logs`): o KXF troca-os
+também no endereço.
+
+## Escolher no formulário
+
+- **Nova stack**: etapa «Infraestrutura». Se o projeto declarar `shared_services` no `kaxf.yml`
+  ([manifesto](kxf-manifest.md)), vem escolhido o primeiro partilhado compatível.
+- **Atualizar stack**: a mesma etapa, com o que o projeto recomenda. Uma mudança corre depois do backup e da atualização, com a
+  versão nova já a funcionar. Se a cópia falhar, a stack fica atualizada e com os seus próprios serviços.
+
+A escolha fica só no KXF. O projeto não muda, e um deploy local com `docker compose` usa sempre os seus próprios serviços.
+
+## Backup
+
+O «backup antes de atualizar» encontra as bases MongoDB da stack no serviço partilhado e copia só essas, um ficheiro por base.
+Nos outros tipos, avisa que o componente não foi encontrado: faça o backup do contentor partilhado, que inclui todas as stacks.
+
 ## Migrar uma stack existente
 
-No separador **Infraestrutura** da stack. A stack para enquanto os dados são copiados e a cópia é verificada antes de arrancar.
+No formulário de atualização ou no separador **Infraestrutura** da stack. A stack para enquanto os dados são copiados e a cópia é verificada antes de arrancar.
 Se algo falhar, volta a como estava. O volume antigo fica guardado ao passar para partilhado. No caminho de volta, o conteúdo
 desse volume é substituído pelos dados atuais.
 

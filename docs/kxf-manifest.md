@@ -483,6 +483,29 @@ The manifest takes ids, never commands. If one backup fails, nothing is saved or
 O stage é o que a stack tem **antes** da atualização (variável `STAGE`), porque é dele que são os dados.
 The stage is the one the stack has before the update.
 
+## Serviços partilhados / Shared services
+
+`shared_services` indica os serviços de infraestrutura do Compose que o projeto recomenda usar a partir de um
+[serviço partilhado](shared-services.md) do servidor. Só o KXF o lê: `docker compose up` e o resto do `kaxf` ignoram-no, e o
+projeto continua a declarar e a usar o seu próprio serviço. É uma proposta. Ao criar a stack, vem escolhido o primeiro
+partilhado compatível; ao atualizar, é recomendado e só se aplica se o utilizador o escolher, porque a stack para durante a cópia.
+
+`shared_services` lists the Compose services the project recommends to take from a shared one of the server. Only KXF reads it.
+A new stack starts with the first compatible shared service selected; an update only recommends it, since moving data stops the stack.
+
+```yaml
+shared_services:
+  - service: mongo          # nome do serviço no Compose / Compose service
+  - service: redis
+    stages: [main, test]    # opcional; sem ele, todos / optional; absent: all
+```
+
+Stacks Git apenas. As credenciais não se declaram aqui: o KXF reconhece-as no Compose, ou pela diretiva `# @shared`.
+Git stacks only. Credentials are not declared here: KXF reads them in the Compose files, or from `# @shared`.
+
+Com o serviço já partilhado, um componente `service` de `backup.before_update` copia só as bases dessa stack (MongoDB).
+Once shared, a `service` component of `backup.before_update` copies only that stack's databases (MongoDB).
+
 ## Inventário e limitações / Inventory and readiness
 
 | Serviço / Service | Tipo / Kind | Nativo no inventário / Native | Motivo / Reason |

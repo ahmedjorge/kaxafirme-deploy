@@ -8,6 +8,11 @@
 - feat(manifest): `backup.before_update.compression` (`none`, `low`, `medium`, `high`; por omissão `medium`) define a compressão do backup antes da atualização, que o utilizador pode mudar. / Sets the compression, which the operator can change.
 - perf(backups): os dumps e exportações de servidores remotos são comprimidos na origem, antes da rede (cerca de dez vezes menos dados num PostgreSQL de teste); sem `gzip` no servidor, comprimem-se à chegada. O backup antes da atualização usa compressão moderada. / Remote dumps are compressed on the server, before the network.
 - fix(backups): o progresso mostra os dados já recebidos e cancelar interrompe logo a geração do ficheiro. / Progress shows the data received, and cancelling stops the dump at once.
+- feat(shared-services): «Atualizar stack» permite passar serviços para um partilhado do servidor, com os dados, ou voltar atrás. Corre depois do backup e da atualização; se a cópia falhar, a stack fica atualizada com os seus próprios serviços. / The update form can move services to a shared one, with their data, or back. (v1.18.0)
+- feat(manifest): `shared_services` no `kaxf.yml` recomenda os serviços a partilhar, por stage. Só o KXF o lê; `docker compose` continua igual. / Recommends the services to share; only KXF reads it.
+- feat(backups): o backup antes de atualizar copia as bases que a stack tem num MongoDB partilhado, e só essas. / The backup before an update copies only the stack's databases in a shared MongoDB.
+- fix(shared-services): utilizador e bases escritos no endereço do Compose, com só a password em variável, também são trocados. / Names written in a Compose address also follow the shared service.
+- fix(security): a password do MongoDB deixa de aparecer na lista de processos do servidor durante um `mongodump`. / The MongoDB password no longer shows in the process list during a dump.
 - Segurança: o backup exige a permissão de executar backups, além da de gerir stacks; o manifesto só indica modalidades do catálogo, nunca comandos. / Running it requires the backups permission; the manifest cannot carry commands.
 
 
