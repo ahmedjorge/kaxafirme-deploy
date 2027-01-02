@@ -4,7 +4,7 @@ letra: O
 nome: Estúdio
 data: 2027-01-02 02:30
 base: nenhuma
-estado: à espera de decisão
+estado: a avaliar depois
 ---
 # Proposta O · Estúdio
 
@@ -28,4 +28,4 @@ formulários de `shared/forms`.
 
 ## Decisão
 
-À espera de decisão.
+Guardada pelo utilizador em 2027-01-02, para avaliar depois.
