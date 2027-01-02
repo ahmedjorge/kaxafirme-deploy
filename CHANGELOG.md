@@ -3,7 +3,9 @@
 ## Unreleased
 ### Chat 5d79ca0d-1f82-4fe9-ad28-ca822d8795de (2027-01-02)
 
-_(reserved — no entries yet)_
+- feat(stacks): «Atualizar stack» pode criar um backup rápido antes do redeploy. O utilizador escolhe os componentes (serviços, volumes ou toda a stack) e a modalidade de cada um (container, volumes, pg_dump, pg_dumpall, pgBackRest, mysqldump, mongodump, RDB...). Se um backup falhar, a atualização não é guardada nem aplicada. / "Update stack" can take a quick backup before the redeploy, with a method per component; a failed backup stops the update.
+- feat(manifest): `backup.before_update` no `kaxf.yml` marca os componentes críticos, as modalidades, os stages (por exemplo só `prod`, ou `test` e `prod`) e se o backup vem ativo; o utilizador pode alterar tudo ao atualizar. Ver `docs/kxf-manifest.md`. / The manifest proposes the critical components, methods, stages and whether the backup comes on.
+- Segurança: o backup exige a permissão de executar backups, além da de gerir stacks; o manifesto só indica modalidades do catálogo, nunca comandos. / Running it requires the backups permission; the manifest cannot carry commands.
 
 
 ### kxf bin: preparação própria por sistema (2026-12-29)

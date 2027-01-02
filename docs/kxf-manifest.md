@@ -369,6 +369,7 @@ Existing promotion blocks stay at the root; binary commands interpret project an
 | `dist` | Diretório de deployment do promote; não altera a saída fixa dist/<VERSION> dos binários. |
 | `secrets` | Declarações de geração de segredos por ambiente; não são valores literais nem tokens de assinatura. |
 | `compose_files` | Ficheiros Compose usados na orquestração do projeto. |
+| `backup` | Backup proposto antes de atualizar a stack; ver [Backup antes de atualizar](#backup-antes-de-atualizar--backup-before-updating). |
 | `dev` | Overrides, volumes e watchers do desenvolvimento; preservados no manifesto unificado. |
 
 Estrutura dos blocos existentes (caminhos, sem expor valores) / Existing key paths, values omitted:
@@ -420,6 +421,65 @@ dev.watch.backend[].path
 dev.watch.backend[].action
 dev.watch.backend[].exec
 ```
+
+## Backup antes de atualizar / Backup before updating
+
+`backup.before_update` marca os componentes críticos do projeto, a modalidade (estratégia) de backup de cada um e se o
+backup vem ativo quando a stack é atualizada no KXF («Atualizar stack»). É o ponto de partida: no momento da atualização
+o utilizador pode ativar ou desativar o backup, selecionar ou retirar componentes e trocar a modalidade.
+Lido do repositório da stack (raiz ou pasta do Compose); só se aplica a stacks Git.
+
+`backup.before_update` marks the critical components, the backup method of each one and whether the backup comes on when
+the stack is updated in KXF. It is only the starting point: the operator can change all of it. Git stacks only.
+
+```yaml
+backup:
+  before_update:
+    enabled: true              # true: já ativo / already on; false (padrão / default): o utilizador ativa / the user turns it on
+    stages: [test, prod]       # só vem ativo nestes stages / comes on in these stages only
+    components:
+      - service: postgres      # nome do serviço no Compose / Compose service
+        methods:               # lista única, ou uma por stage / one list, or one per stage
+          default: [pg_dump]
+          prod: [pg_dumpall]
+      - service: redis
+        methods: [redis_rdb_full]
+      - volume: uploads        # nome do volume no Compose / Compose volume
+        stages: [prod]         # só proposto em prod / proposed in prod only
+      - stack: true            # snapshot de toda a stack / whole stack
+        interruption: none
+        enabled: false         # crítico, mas não selecionado / critical, not selected
+```
+
+| Campo / Field | Efeito / Effect |
+| --- | --- |
+| `enabled` | Backup ativo à partida. Padrão / default: `false`. |
+| `stages` | Stages em que vem ativo; nos outros o utilizador pode ativá-lo. Sem ele, todos. Uma stack sem `STAGE` só fica ativa sem esta lista. / Stages where it comes on; absent: all. |
+| `components[].service`, `.volume`, `.stack` | Exatamente um por componente / exactly one per component. |
+| `components[].stages` | Stages em que o componente é proposto. Sem ele, todos. / Stages where the component is proposed; absent: all. |
+| `components[].methods` | Lista, ou uma lista por stage com `default`. Modalidades por preferência; usa-se a primeira que exista para o recurso. Sem ela, a rápida e segura. / In order of preference; without it, the quick and safe one. |
+| `components[].enabled` | Selecionado à partida. Padrão / default: `true`. |
+| `components[].interruption` | Só `stack`: `none`, `stack` (padrão / default) ou `all`. |
+
+| Recurso / Resource | Modalidades / Methods | Rápida e segura / Quick and safe |
+| --- | --- | --- |
+| Qualquer serviço / any service | `container`, `volume` (os volumes que usa / the volumes it mounts) | `volume` |
+| PostgreSQL, PostGIS, TimescaleDB | `pg_dump`, `pg_dumpall`, `pg_dump_schema`, `pgbackrest_full`, `pgbackrest_diff`, `pgbackrest_incr` | `pg_dump` |
+| MySQL, Percona | `mysqldump`, `mysqldump_all`, `mysqldump_schema`, `xtrabackup_full`, `xtrabackup_diff`, `xtrabackup_incr` | `mysqldump` |
+| MariaDB | `mysqldump`, `mysqldump_all`, `mysqldump_schema`, `mariadb-backup_full`, `mariadb-backup_diff`, `mariadb-backup_incr` | `mysqldump` |
+| MongoDB | `mongodump`, `mongodump_oplog`, `mongodump_db` | `mongodump` |
+| Redis, Valkey, KeyDB | `redis_rdb_*`, `valkey_rdb_*`, `keydb_rdb_*` (`full`, `diff`, `incr`) | `*_rdb_full` |
+
+`pg_dump`, `mysqldump` e `mongodump_db` copiam a base indicada nas variáveis do container (`POSTGRES_DB`,
+`MYSQL_DATABASE`, `MONGO_INITDB_DATABASE`); se não a definir, escolher a modalidade de todas as bases.
+These copy the database named by the container's variables; without one, choose the all-databases method.
+
+O manifesto só aceita identificadores, nunca comandos. Os backups correm um de cada vez, com compressão leve e sem teste de
+restauro, e só depois a atualização é guardada e aplicada; se um falhar, nada é guardado nem aplicado. O Git pull é anterior.
+The manifest takes ids, never commands. If one backup fails, nothing is saved or applied. The Git pull runs earlier.
+
+O stage é o que a stack tem **antes** da atualização (variável `STAGE`), porque é dele que são os dados.
+The stage is the one the stack has before the update.
 
 ## Inventário e limitações / Inventory and readiness
 

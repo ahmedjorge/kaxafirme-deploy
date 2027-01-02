@@ -115,6 +115,16 @@ dev:
         exec:
           - npx prisma generate
 
+# Backup rápido proposto ao atualizar a stack no KXF. O utilizador confirma ou altera os componentes e as modalidades.
+backup:
+  before_update:
+    enabled: true # true: já vem ativo; false: é o utilizador que o ativa
+    stages: [test, prod]
+    components:
+      - service: postgres
+        methods: [pg_dump]
+      - volume: backend_config_data
+
 # Native binary builds / Compilação de binários nativos (KXF)
 bin:
   # Logo PNG embutido nos binários e nos instaladores (kxf bin).
