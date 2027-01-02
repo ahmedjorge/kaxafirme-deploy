@@ -12,6 +12,7 @@
 - feat(manifest): `shared_services` no `kaxf.yml` recomenda os serviços a partilhar, por stage. Só o KXF o lê; `docker compose` continua igual. / Recommends the services to share; only KXF reads it.
 - feat(backups): o backup antes de atualizar copia as bases que a stack tem num MongoDB partilhado, e só essas. / The backup before an update copies only the stack's databases in a shared MongoDB.
 - fix(shared-services): utilizador e bases escritos no endereço do Compose, com só a password em variável, também são trocados. / Names written in a Compose address also follow the shared service.
+- fix(shared-services): a passagem de um MongoDB com registos que expiram sozinhos já não falha na conferência da cópia. / Moving a MongoDB whose records expire by themselves no longer fails the copy check. (v1.18.1)
 - fix(security): a password do MongoDB deixa de aparecer na lista de processos do servidor durante um `mongodump`. / The MongoDB password no longer shows in the process list during a dump.
 - Segurança: o backup exige a permissão de executar backups, além da de gerir stacks; o manifesto só indica modalidades do catálogo, nunca comandos. / Running it requires the backups permission; the manifest cannot carry commands.
 
